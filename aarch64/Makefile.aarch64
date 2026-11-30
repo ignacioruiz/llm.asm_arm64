@@ -1,0 +1,108 @@
+# Makefile.aarch64 — Stage 0 build rules for the AArch64 tree.
+# Included by the top-level Makefile via `make ARM=1 <target>` (integration
+# pending colima), or invoked directly inside the build container:
+#   make -f aarch64/Makefile.aarch64 <target>
+#
+# Toolchain: binutils-aarch64-linux-gnu in the container (distro as/ld).
+# Everything is freestanding: no libc, no sysroot needed.
+
+AS      ?= aarch64-linux-gnu-as
+LD      ?= aarch64-linux-gnu-ld
+OD      ?= aarch64-linux-gnu-objdump
+BUILD   := aarch64/build
+AINC    := -I aarch64
+
+# Stage 0 gate
+$(BUILD)/hello: aarch64/hello.s | $(BUILD)
+	$(AS) $(AINC) -o $(BUILD)/hello.o $<
+	$(LD) --build-id=none -o $@ $(BUILD)/hello.o
+
+$(BUILD):
+	mkdir -p $(BUILD)
+
+# Disassembly review artifact (merge gate per PORTING.md §9)
+$(BUILD)/hello.dis: $(BUILD)/hello
+	$(OD) -d $< > $@
+
+# Stage 1a: syscalls + tokenizer + loader-lite driver
+S1A_OBJS := $(BUILD)/syscalls.o $(BUILD)/tokenizer.o $(BUILD)/test_stage1a.o
+
+$(BUILD)/syscalls.o: aarch64/syscalls.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(AINC) -o $@ $<
+
+$(BUILD)/tokenizer.o: aarch64/tokenizer.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(AINC) -o $@ $<
+
+$(BUILD)/test_stage1a.o: aarch64/test_stage1a.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(AINC) -o $@ $<
+
+$(BUILD)/test_stage1a: $(S1A_OBJS)
+	$(LD) --build-id=none -o $@ $(S1A_OBJS)
+
+$(BUILD)/test_stage1a.dis: $(BUILD)/test_stage1a
+	$(OD) -d $< > $@
+
+# Stage 1c: math kernels + test driver
+MATH_OBJS := $(BUILD)/math.o $(BUILD)/test_math.o $(BUILD)/syscalls.o
+
+$(BUILD)/math.o: aarch64/math.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(AINC) -o $@ $<
+
+$(BUILD)/test_math.o: aarch64/test_math.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(AINC) -o $@ $<
+
+$(BUILD)/matmul.o: aarch64/matmul.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(AINC) -o $@ $<
+
+$(BUILD)/test_math: $(MATH_OBJS) $(BUILD)/matmul.o
+	$(LD) --build-id=none -o $@ $(MATH_OBJS) $(BUILD)/matmul.o
+
+# Stage 1e/1f: thread pool + transformer + full inference binary
+CORE_OBJS := $(BUILD)/syscalls.o $(BUILD)/tokenizer.o $(BUILD)/math.o $(BUILD)/matmul.o $(BUILD)/threads.o $(BUILD)/transformer.o
+
+$(BUILD)/threads.o: aarch64/threads.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(AINC) -o $@ $<
+
+$(BUILD)/transformer.o: aarch64/transformer.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(AINC) -o $@ $<
+
+$(BUILD)/main.o: aarch64/main.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(AINC) -o $@ $<
+
+$(BUILD)/asm-llm: $(CORE_OBJS) $(BUILD)/main.o
+	$(LD) --build-id=none -o $@ $(CORE_OBJS) $(BUILD)/main.o
+
+$(BUILD)/asm-llm.dis: $(BUILD)/asm-llm
+	$(OD) -d $< > $@
+
+.PHONY: gate dis test1a testmath llm
+gate: $(BUILD)/hello
+dis: $(BUILD)/hello.dis
+test1a: $(BUILD)/test_stage1a
+testmath: $(BUILD)/test_math
+llm: $(BUILD)/asm-llm
+
+# ----------------------------------------------------------------------------
+# prof: instrumented engine (asm-llm-prof). Same sources with PROF_ENABLED=1;
+# prof.s provides the cntvct_el0 phase profiler (see prof.s.inc). The
+# production `llm` target is untouched (macros expand to nothing).
+# ----------------------------------------------------------------------------
+PBUILD  := aarch64/build-prof
+PAFLAGS := $(AINC) --defsym PROF_ENABLED=1
+
+prof: $(PBUILD)/asm-llm-prof
+
+$(PBUILD):
+	mkdir -p $(PBUILD)
+
+$(PBUILD)/%.o: aarch64/%.s aarch64/constants.s.inc aarch64/prof.s.inc | $(PBUILD)
+	$(AS) $(PAFLAGS) -o $@ $<
+
+$(PBUILD)/asm-llm-prof: $(PBUILD)/syscalls.o $(PBUILD)/tokenizer.o $(PBUILD)/math.o \
+                        $(PBUILD)/matmul.o $(PBUILD)/threads.o $(PBUILD)/transformer.o \
+                        $(PBUILD)/main.o $(PBUILD)/prof.o
+	$(LD) --build-id=none -o $@ $^
+
+$(PBUILD)/prof.o: aarch64/prof.s aarch64/constants.s.inc aarch64/prof.s.inc | $(PBUILD)
+	$(AS) $(AINC) -o $@ $<
+.PHONY: prof

@@ -22,6 +22,7 @@
         .extern argmax_f32
         .extern sample_top_p
         .extern tp_init
+        .extern matmul_set_fast
         .extern tp_shutdown
         .extern tok_build_chat_prompt
         .extern tok_write_stdout
@@ -72,6 +73,8 @@ _start:
         adr_reg  x10, opt_think
         str     wzr, [x10]
         adr_reg  x10, opt_raw
+        str     wzr, [x10]
+        adr_reg  x10, opt_fast
         str     wzr, [x10]
         adr_reg  x10, opt_chat
         str     wzr, [x10]
@@ -203,8 +206,19 @@ main.chk_raw:
         adrp    x1, flg_raw
         add     x1, x1, :lo12:flg_raw
         bl      str_eq
-        cbz     x0, main.chk_tokens
+        cbz     x0, main.chk_fast
         adr_reg  x8, opt_raw
+        mov     w9, #1
+        str     w9, [x8]
+        b       main.arg_next
+
+main.chk_fast:
+        mov     x0, x22
+        adrp    x1, flg_fast
+        add     x1, x1, :lo12:flg_fast
+        bl      str_eq
+        cbz     x0, main.chk_tokens
+        adr_reg  x8, opt_fast
         mov     w9, #1
         str     w9, [x8]
         b       main.arg_next
@@ -341,6 +355,9 @@ main.args_done:
         adr_reg  x8, opt_threads
         ldr     x0, [x8]
         bl      tp_init
+        adr_reg  x8, opt_fast
+        ldr     x0, [x8]
+        bl      matmul_set_fast               // 0 = bit-exact (default), 1 = llama-style acc
         PROF_INIT
 
         // single-shot vs chat
@@ -642,6 +659,14 @@ run_tokens.ctx_ok:
         b.ls    run_tokens.plen_ok
         mov     x20, x9
 run_tokens.plen_ok:
+        adr_reg  x8, opt_fast                     // --fast banner: unconditional, before any opt branch
+        ldr     w9, [x8]
+        cbz     w9, run_tokens.ptoks
+        mov     x0, #2
+        adrp    x1, msg_fast_banner
+        add     x1, x1, :lo12:msg_fast_banner
+        bl      write_cstr
+run_tokens.ptoks:
         adr_reg  x8, opt_print_toks
         ldr     w9, [x8]
         cbz     w9, run_tokens.prefill
@@ -1055,6 +1080,8 @@ flg_t:          .asciz "-t"
 flg_c:          .asciz "-c"
 flg_think:      .asciz "--think"
 flg_raw:        .asciz "--raw"
+flg_fast:       .asciz "--fast"
+msg_fast_banner: .asciz "[asm-llm] --fast: llama-style accumulator, NOT bit-exact with x86\n"
 flg_tokens:     .asciz "--tokens"
 flg_temp:       .asciz "--temp"
 flg_topp:       .asciz "--topp"
@@ -1097,7 +1124,7 @@ msg_think_off:  .asciz "[mode] think=0\n"
 msg_err_model:  .asciz "error: failed to load .asmbin model\n"
 msg_err_prompt: .asciz "error: empty prompt\n"
 msg_usage:
-        .asciz "asm-llm (AArch64 NEON+SDOT Qwen3-0.6B Q8_0, zero libc)\nUsage: asm-llm -m <model.asmbin> [-p prompt] [-n toks] [-t threads] [-c ctx] [--chat] [--think] [--raw] [--tokens csv] [--temp f] [--topp f] [--seed u] [--dump-logits path] [--print-tokens]\n"
+        .asciz "asm-llm (AArch64 NEON+SDOT Qwen3-0.6B Q8_0, zero libc)\nUsage: asm-llm -m <model.asmbin> [-p prompt] [-n toks] [-t threads] [-c ctx] [--chat] [--think] [--raw] [--fast] [--tokens csv] [--temp f] [--topp f] [--seed u] [--dump-logits path] [--print-tokens]\n\n--fast   llama-style 4-lane FP accumulator: faster single-thread decode,\n         no gain once bandwidth-bound. NOT bit-exact with the x86 engine:\n         token chains may diverge. Default = bit-exact.\n"
 
 // ----------------------------------------------------------------------------
         .bss
@@ -1115,6 +1142,7 @@ opt_temp:       .space 4
 opt_topp:       .space 4
 opt_think:      .space 4
 opt_raw:        .space 4
+opt_fast:       .space 4
 opt_chat:       .space 4
 opt_has_prompt: .space 4
 opt_print_toks: .space 4

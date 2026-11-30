@@ -18,6 +18,15 @@
 // Accumulation note: int32 block dots are exact (|dot| <= 32*127*127 < 2^24,
 // exactly representable in f32). A single sequential f32 accumulator per row
 // matches the NumPy reference's block order exactly.
+//
+// matmul_q8_0_range_fast (opt-in, --fast / matmul_set_fast(1)): same int8
+// dots, but scaled into a 4-lane f32 accumulator with ONE horizontal reduce
+// per row (llama.cpp's decode scheme). Removes per-block compute, so it pays
+// only while the engine is compute-bound (M2: +7.8% at t=1, flat at t>=2 where
+// the M2 is bandwidth-bound). The FP summation tree differs from x86, so it
+// is NOT bit-exact and must never be the default.
+// Dispatch: a single cbnz on g_fast at the top of matmul_q8_0_range (tail
+// call, args untouched) — covers all call sites (main slice, worker, 1-thread).
 // ============================================================================
 
         .arch   armv8.2-a+dotprod+fp16
@@ -29,6 +38,8 @@
         .global quantize_x_q8_0
         .global dequant_row_q8_0
         .global matmul_q8_0_range
+        .global matmul_q8_0_range_fast
+        .global matmul_set_fast
         .global matmul_f32_range
         .global dot_f32
         .global saxpy_f32
@@ -264,7 +275,20 @@ dequant_row_q8_0.done:
 //   total = sum_b sdot(w_q[b], x_q[b]) * (ws[b] * xs[b])   (f32, sequential)
 // Single sequential accumulator — matches the NumPy reference's block order.
 // ----------------------------------------------------------------------------
+// void matmul_set_fast(uint64 on)  x0 — select the llama-style 4-lane-acc kernel.
+// NOT bit-exact with x86 (different FP summation tree; changes ~86% of outputs
+// by ~1 ulp). Default = 0 = bit-exact kernel. See notes/06-g5-assessment.md.
+matmul_set_fast:
+        adrp    x8, g_fast
+        add     x8, x8, :lo12:g_fast
+        str     w0, [x8]
+        ret
+
 matmul_q8_0_range:
+        adrp    x8, g_fast
+        add     x8, x8, :lo12:g_fast
+        ldr     w8, [x8]
+        cbnz    w8, matmul_q8_0_range_fast    // tail-call: args untouched
         stp     x19, x30, [sp, #-64]!
         stp     x20, x21, [sp, #16]
         stp     x22, x23, [sp, #32]
@@ -718,10 +742,175 @@ saxpy_f32.done:
         ret
 
 // ----------------------------------------------------------------------------
+// matmul_q8_0_range_fast — SAME ABI as matmul_q8_0_range, llama-style scheme:
+// per block, the int32 dot (4 lanes) is converted and scaled straight into a
+// 4-LANE f32 accumulator (fmla); ONE horizontal reduce per row at the end.
+// Removes the per-block faddp x2 + scalar fadd (the measured compute cost).
+// NOT bit-exact with the x86 engine (summation tree differs). Opt-in via
+// matmul_set_fast(1). Reg map: acc v0,v1 | w loads v8-v11 | x loads v12-v15 |
+// scales s16-s19 (bcast v16-v19) | row acc extract s20 | ptrs x0-x13.
+// ----------------------------------------------------------------------------
+matmul_q8_0_range_fast:
+        stp     x19, x30, [sp, #-64]!
+        stp     x20, x21, [sp, #16]
+        stp     x22, x23, [sp, #32]
+
+        subs    x21, x5, x4
+        b.le    matmul_q8_0_range_fast.exit
+        lsl     x22, x4, #2
+        add     x22, x2, x22                    // out ptr
+        lsr     x23, x3, #5                     // nb
+
+        adrp    x24, g_fp16_scales
+        add     x24, x24, :lo12:g_fp16_scales
+        ldr     w24, [x24]                      // is_fp16
+
+        mov     x25, x3
+        cbnz    x24, matmul_q8_0_range_fast.stride16
+        lsr     x25, x25, #3
+        b       matmul_q8_0_range_fast.stride_ok
+matmul_q8_0_range_fast.stride16:
+        lsr     x25, x25, #4
+matmul_q8_0_range_fast.stride_ok:
+        add     x25, x25, x3
+        mul     x8, x4, x25
+        add     x19, x0, x8                     // w ptr row0
+
+        mov     x20, x21
+matmul_q8_0_range_fast.row_lp:
+        mov     x8, x19                         // w
+        add     x9, x19, x3                     // ws
+        adrp    x10, q8_xq
+        add     x10, x10, :lo12:q8_xq
+        adrp    x11, q8_xs
+        add     x11, x11, :lo12:q8_xs
+        movi    v0.4s, #0                       // 4-lane acc A
+        movi    v1.4s, #0                       // 4-lane acc B
+        mov     x12, x23
+        lsr     x13, x23, #1                    // pairs
+
+        cbnz    w24, matmul_q8_0_range_fast.lp_v2
+
+        // ---- v1 (fp32 scales) ----
+        cbz     x13, matmul_q8_0_range_fast.tail_v1
+matmul_q8_0_range_fast.lp_v1:
+        ldr     q8, [x8], #16
+        ldr     q9, [x8], #16
+        ldr     q10, [x8], #16
+        ldr     q11, [x8], #16
+        ldr     q12, [x10], #16
+        ldr     q13, [x10], #16
+        ldr     q14, [x10], #16
+        ldr     q15, [x10], #16
+        movi    v2.4s, #0
+        movi    v3.4s, #0
+        sdot    v2.4s, v8.16b, v12.16b
+        sdot    v2.4s, v9.16b, v13.16b
+        sdot    v3.4s, v10.16b, v14.16b
+        sdot    v3.4s, v11.16b, v15.16b
+        scvtf   v2.4s, v2.4s
+        scvtf   v3.4s, v3.4s
+        ldr     s16, [x9], #4
+        ldr     s17, [x11], #4
+        ldr     s18, [x9], #4
+        ldr     s19, [x11], #4
+        fmul    s16, s16, s17
+        fmul    s18, s18, s19
+        fmul    v2.4s, v2.4s, v16.s[0]
+        fmul    v3.4s, v3.4s, v18.s[0]
+        fadd    v0.4s, v0.4s, v2.4s
+        fadd    v1.4s, v1.4s, v3.4s
+        subs    x13, x13, #1
+        b.ne    matmul_q8_0_range_fast.lp_v1
+        tbz     x12, #0, matmul_q8_0_range_fast.row_end
+matmul_q8_0_range_fast.tail_v1:
+        ldr     q8, [x8], #16
+        ldr     q9, [x8], #16
+        ldr     q12, [x10], #16
+        ldr     q13, [x10], #16
+        movi    v2.4s, #0
+        sdot    v2.4s, v8.16b, v12.16b
+        sdot    v2.4s, v9.16b, v13.16b
+        scvtf   v2.4s, v2.4s
+        ldr     s16, [x9], #4
+        ldr     s17, [x11], #4
+        fmul    s16, s16, s17
+        fmul    v2.4s, v2.4s, v16.s[0]
+        fadd    v0.4s, v0.4s, v2.4s
+        b       matmul_q8_0_range_fast.row_end
+
+        // ---- v2 (fp16 scales) — the engine's model format ----
+matmul_q8_0_range_fast.lp_v2:
+        ldr     q8, [x8], #16
+        ldr     q9, [x8], #16
+        ldr     q10, [x8], #16
+        ldr     q11, [x8], #16
+        ldr     q12, [x10], #16
+        ldr     q13, [x10], #16
+        ldr     q14, [x10], #16
+        ldr     q15, [x10], #16
+        movi    v2.4s, #0
+        movi    v3.4s, #0
+        sdot    v2.4s, v8.16b, v12.16b
+        sdot    v2.4s, v9.16b, v13.16b
+        sdot    v3.4s, v10.16b, v14.16b
+        sdot    v3.4s, v11.16b, v15.16b
+        scvtf   v2.4s, v2.4s
+        scvtf   v3.4s, v3.4s
+        ldr     h16, [x9], #2
+        fcvt    s16, h16
+        ldr     s17, [x11], #4
+        ldr     h18, [x9], #2
+        fcvt    s18, h18
+        ldr     s19, [x11], #4
+        fmul    s16, s16, s17
+        fmul    s18, s18, s19
+        fmul    v2.4s, v2.4s, v16.s[0]
+        fmul    v3.4s, v3.4s, v18.s[0]
+        fadd    v0.4s, v0.4s, v2.4s
+        fadd    v1.4s, v1.4s, v3.4s
+        subs    x13, x13, #1
+        b.ne    matmul_q8_0_range_fast.lp_v2
+        tbz     x12, #0, matmul_q8_0_range_fast.row_end
+matmul_q8_0_range_fast.tail_v2:
+        ldr     q8, [x8], #16
+        ldr     q9, [x8], #16
+        ldr     q12, [x10], #16
+        ldr     q13, [x10], #16
+        movi    v2.4s, #0
+        sdot    v2.4s, v8.16b, v12.16b
+        sdot    v2.4s, v9.16b, v13.16b
+        scvtf   v2.4s, v2.4s
+        ldr     h16, [x9], #2
+        fcvt    s16, h16
+        ldr     s17, [x11], #4
+        fmul    s16, s16, s17
+        fmul    v2.4s, v2.4s, v16.s[0]
+        fadd    v0.4s, v0.4s, v2.4s
+
+matmul_q8_0_range_fast.row_end:
+        // one horizontal reduce per row: (v0+v1) lanes -> (l0+l1)+(l2+l3)
+        fadd    v0.4s, v0.4s, v1.4s
+        faddp   v0.4s, v0.4s, v0.4s
+        faddp   v0.4s, v0.4s, v0.4s
+        mov     s20, v0.s[0]
+        str     s20, [x22], #4
+        add     x19, x19, x25
+        sub     x20, x20, #1
+        cbnz    x20, matmul_q8_0_range_fast.row_lp
+matmul_q8_0_range_fast.exit:
+        ldp     x22, x23, [sp, #32]
+        ldp     x20, x21, [sp, #16]
+        ldp     x19, x30, [sp], #64
+        ret
+
+
         .bss
         .balign 64
         .global g_fp16_scales
+        .global g_fast
 g_fp16_scales:  .space 4
+g_fast:         .space 4
         .balign 64
         .global q8_xq
 q8_xq:          .space 16384                    // Q8_MAX_K

@@ -299,10 +299,10 @@ matmul_q8_0_range.row_lp:
         adrp    x11, q8_xs
         add     x11, x11, :lo12:q8_xs           // xs ptr
 
-        movi    v16.4s, #0                      // f32 row accumulator (lane 0)
+        movi    v24.4s, #0                      // f32 row accumulator (lane 0)
         mov     x12, #0                         // b
 
-        cbnz    w24, matmul_q8_0_range.blk_v2
+        cbnz    w24, matmul_q8_0_range.blk2_v2
 
 // G5 finding (2026-11-29): 4-row interleaved variants (shared/unshared x-block)
 // win +7-22% in isolated benchmarks but LOSE ~18% in-engine (decode 53->44
@@ -310,30 +310,9 @@ matmul_q8_0_range.row_lp:
 // wider per-iteration footprint inverts the ILP/bandwidth tradeoff. The
 // original 1-row loop is the best measured in-engine kernel; both experiments
 // and the variant bench are preserved in golden/g5/ and bench_matmul.s.
-matmul_q8_0_range.blk_v1:
-        movi    v8.4s, #0                       // int32 dot accumulator
-        ldr     q9, [x8], #16
-        ldr     q10, [x8], #16
-        ldr     q11, [x10], #16
-        ldr     q12, [x10], #16
-        sdot    v8.4s, v9.16b, v11.16b
-        sdot    v8.4s, v10.16b, v12.16b
-        scvtf   v8.4s, v8.4s                    // int dots -> f32 (exact)
-        ldr     s13, [x9], #4                   // ws[b]
-        ldr     s14, [x11], #4                  // xs[b]
-        fmul    s13, s13, s14
-        dup     v13.4s, v13.s[0]
-        fmul    v8.4s, v8.4s, v13.4s
-        faddp   v8.4s, v8.4s, v8.4s
-        faddp   v8.4s, v8.4s, v8.4s
-        mov     s15, v8.s[0]
-        fadd    s16, s16, s15
-        add     x12, x12, #1
-        cmp     x12, x23
-        b.lo    matmul_q8_0_range.blk_v1
-        b       matmul_q8_0_range.row_end
-
-matmul_q8_0_range.blk_v2:
+        // odd nb: run one single block first so the pair loop stays aligned;
+        // accumulation order (b=0,1,2,...) is preserved either way.
+        tbz     x23, #0, matmul_q8_0_range.blk2_v1
         movi    v8.4s, #0
         ldr     q9, [x8], #16
         ldr     q10, [x8], #16
@@ -342,22 +321,132 @@ matmul_q8_0_range.blk_v2:
         sdot    v8.4s, v9.16b, v11.16b
         sdot    v8.4s, v10.16b, v12.16b
         scvtf   v8.4s, v8.4s
-        ldr     h13, [x9], #2                   // ws[b] fp16
-        fcvt    s13, h13
-        ldr     s14, [x11], #4                  // xs[b]
+        ldr     s13, [x9], #4
+        ldr     s14, [x11], #4
         fmul    s13, s13, s14
         dup     v13.4s, v13.s[0]
         fmul    v8.4s, v8.4s, v13.4s
         faddp   v8.4s, v8.4s, v8.4s
         faddp   v8.4s, v8.4s, v8.4s
         mov     s15, v8.s[0]
-        fadd    s16, s16, s15
-        add     x12, x12, #1
-        cmp     x12, x23
-        b.lo    matmul_q8_0_range.blk_v2
+        fadd    s24, s24, s15
+matmul_q8_0_range.blk2_v1:
+        // 2 blocks per iteration, INDEPENDENT chains (v8/v9), ordered adds:
+        // s16 += S(b) then S(b+1) — identical FP sequence to the 1-row loop,
+        // so results are bit-exact; the two chains' loads/FP overlap (G5 fix).
+        lsr     x12, x23, #1                    // pairs
+        cbz     x12, matmul_q8_0_range.row_end
+        // Reg map for both pair loops — scalars/broadcasts MUST live in the
+        // v18-v24 range: v8-v17 are load/acc temps here and an sN extract
+        // aliases the low lane of vN (the s16-vs-v16 collision produced
+        // garbage; see PORTING.md SS10/SS11).
+        //   loads: v10-v17 | dot temps: v8,v9 | row acc: s24 | extract: s22
+        //   ws: s18 + v18 bcast | ws2: s19 + v19 bcast | xs: s20, s21
+matmul_q8_0_range.blk_v1:
+        movi    v8.4s, #0
+        movi    v9.4s, #0
+        ldr     q10, [x8], #16
+        ldr     q11, [x8], #16
+        ldr     q12, [x8], #16
+        ldr     q13, [x8], #16
+        ldr     q14, [x10], #16
+        ldr     q15, [x10], #16
+        ldr     q16, [x10], #16
+        ldr     q17, [x10], #16
+        sdot    v8.4s, v10.16b, v14.16b
+        sdot    v8.4s, v11.16b, v15.16b
+        sdot    v9.4s, v12.16b, v16.16b
+        sdot    v9.4s, v13.16b, v17.16b
+        scvtf   v8.4s, v8.4s
+        scvtf   v9.4s, v9.4s
+        ldr     s18, [x9], #4                   // ws[b]
+        ldr     s20, [x11], #4                  // xs[b]
+        ldr     s19, [x9], #4                   // ws[b+1]
+        ldr     s21, [x11], #4                  // xs[b+1]
+        fmul    s18, s18, s20
+        dup     v18.4s, v18.s[0]
+        fmul    s19, s19, s21
+        dup     v19.4s, v19.s[0]
+        fmul    v8.4s, v8.4s, v18.4s
+        fmul    v9.4s, v9.4s, v19.4s
+        faddp   v8.4s, v8.4s, v8.4s
+        faddp   v8.4s, v8.4s, v8.4s
+        faddp   v9.4s, v9.4s, v9.4s
+        faddp   v9.4s, v9.4s, v9.4s
+        mov     s22, v8.s[0]
+        fadd    s24, s24, s22                   // block b (in order)
+        mov     s22, v9.s[0]
+        fadd    s24, s24, s22                   // block b+1 (in order)
+        subs    x12, x12, #1
+        b.ne    matmul_q8_0_range.blk_v1
+        b       matmul_q8_0_range.row_end
+
+        tbz     x23, #0, matmul_q8_0_range.blk2_v2
+        movi    v8.4s, #0
+        ldr     q9, [x8], #16
+        ldr     q10, [x8], #16
+        ldr     q11, [x10], #16
+        ldr     q12, [x10], #16
+        sdot    v8.4s, v9.16b, v11.16b
+        sdot    v8.4s, v10.16b, v12.16b
+        scvtf   v8.4s, v8.4s
+        ldr     h13, [x9], #2
+        fcvt    s13, h13
+        ldr     s14, [x11], #4
+        fmul    s13, s13, s14
+        dup     v13.4s, v13.s[0]
+        fmul    v8.4s, v8.4s, v13.4s
+        faddp   v8.4s, v8.4s, v8.4s
+        faddp   v8.4s, v8.4s, v8.4s
+        mov     s15, v8.s[0]
+        fadd    s24, s24, s15
+matmul_q8_0_range.blk2_v2:
+        // 2-block unroll, independent chains, ordered adds (bit-exact).
+        lsr     x12, x23, #1
+        cbz     x12, matmul_q8_0_range.row_end
+matmul_q8_0_range.blk_v2:
+        movi    v8.4s, #0
+        movi    v9.4s, #0
+        ldr     q10, [x8], #16
+        ldr     q11, [x8], #16
+        ldr     q12, [x8], #16
+        ldr     q13, [x8], #16
+        ldr     q14, [x10], #16
+        ldr     q15, [x10], #16
+        ldr     q16, [x10], #16
+        ldr     q17, [x10], #16
+        sdot    v8.4s, v10.16b, v14.16b
+        sdot    v8.4s, v11.16b, v15.16b
+        sdot    v9.4s, v12.16b, v16.16b
+        sdot    v9.4s, v13.16b, v17.16b
+        scvtf   v8.4s, v8.4s
+        scvtf   v9.4s, v9.4s
+        ldr     h18, [x9], #2                   // ws[b] fp16
+        fcvt    s18, h18
+        ldr     s20, [x11], #4                  // xs[b]
+        ldr     h19, [x9], #2                   // ws[b+1]
+        fcvt    s19, h19
+        ldr     s21, [x11], #4                  // xs[b+1]
+        fmul    s18, s18, s20
+        dup     v18.4s, v18.s[0]
+        fmul    s19, s19, s21
+        dup     v19.4s, v19.s[0]
+        fmul    v8.4s, v8.4s, v18.4s
+        fmul    v9.4s, v9.4s, v19.4s
+        faddp   v8.4s, v8.4s, v8.4s
+        faddp   v8.4s, v8.4s, v8.4s
+        faddp   v9.4s, v9.4s, v9.4s
+        faddp   v9.4s, v9.4s, v9.4s
+        mov     s22, v8.s[0]
+        fadd    s24, s24, s22                   // block b (in order)
+        mov     s22, v9.s[0]
+        fadd    s24, s24, s22                   // block b+1 (in order)
+        subs    x12, x12, #1
+        b.ne    matmul_q8_0_range.blk_v2
+        b       matmul_q8_0_range.row_end
 
 matmul_q8_0_range.row_end:
-        str     s16, [x22], #4
+        str     s24, [x22], #4
         add     x19, x19, x25                   // next row
         sub     x20, x20, #1
         cbnz    x20, matmul_q8_0_range.row_lp

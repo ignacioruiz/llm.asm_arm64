@@ -53,6 +53,7 @@ pname_tbl: .quad pname0, pname1, pname2, pname3, pname4, pname5, pname6, pname7
 ctx_names: .asciz "prefill"
 ctx_name2: .asciz "decode"
 csv_hdr:   .asciz "# ctx,phase,ns,calls,ns_per_call\n"
+        .equ    CSV_HDR_LEN, . - csv_hdr - 1        // 32 (was hard-coded 29: every capture lost "all\n", fusing the header with the first row)
 nl_b:      .byte 10
 
         .text
@@ -153,7 +154,7 @@ prof_dump.ctx:
         mov     x0, #2
         adrp    x1, csv_hdr
         add     x1, x1, :lo12:csv_hdr
-        mov     x2, #29
+        mov     x2, #CSV_HDR_LEN
         bl      sys_write_all
 prof_dump.ctx_lp:
         mov     x21, #0                          // slot

@@ -3,11 +3,15 @@
 # pending colima), or invoked directly inside the build container:
 #   make -f aarch64/Makefile.aarch64 <target>
 #
-# Toolchain: binutils-aarch64-linux-gnu in the container (distro as/ld).
-# Everything is freestanding: no libc, no sysroot needed.
+# Toolchain: binutils-aarch64-linux-gnu only (as, ld, objdump). Everything is
+# freestanding: no libc, no sysroot needed. The prefixed names are the native
+# tools on arm64 Debian and the cross tools on amd64 (binutils-aarch64-linux-gnu),
+# so the same `make` builds the engine on either host. NB: AS and LD are
+# GNU make built-ins (predefined as `as`/`ld`), so `?=` is a no-op for them;
+# plain assignments keep command-line overrides (`make AS=...`) working.
 
-AS      ?= aarch64-linux-gnu-as
-LD      ?= aarch64-linux-gnu-ld
+AS      = aarch64-linux-gnu-as
+LD      = aarch64-linux-gnu-ld
 OD      ?= aarch64-linux-gnu-objdump
 BUILD   := aarch64/build
 AINC    := -I aarch64

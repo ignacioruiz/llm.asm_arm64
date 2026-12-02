@@ -1,0 +1,100 @@
+
+=== 0. preflight ===
+os: Ubuntu 26.04.1 LTS  kernel 7.0.0-1018-aws  <aws-host>
+CPU(s): 4
+Model name: Neoverse-V3
+L1d cache: 256 KiB (4 instances)
+L2 cache: 8 MiB (4 instances)
+L3 cache: 48 MiB (1 instance)
+RAM: 7 GiB   free disk: 7G
+cpu flag: asimddp
+cpu flag: asimdhp
+cpu flag: i8mm
+cpu flag: bf16
+cpu flag: sve
+cpu flag: sve2
+cpu flag: svei8mm
+cpu flag: svebf16
+ec2 instance-type: c9g.xlarge   az: us-east-1b
+
+=== 1. build tools (apt, sudo) ===
+already present
+GNU assembler (GNU Binutils for Ubuntu) 2.46
+GNU Make 4.4.1 | cmake version 4.2.3 | g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0 | git version 2.53.0
+python3: Python 3.14.4
+[t+0s]
+
+=== 2. python venv ($WS/venv: numpy pyyaml gguf sentencepiece transformers torch) ===
+venv ok: numpy 2.5.5 torch 2.15.0+cpu transformers 5.24.1 gguf 0.19.0 sentencepiece 0.2.3
+[t+2s]
+
+=== 3. model: HF -> asmbin (sha256 prefix 14dc92c18dfd4182) ===
+have config.json
+have generation_config.json
+have tokenizer.json
+have tokenizer_config.json
+have vocab.json
+have merges.txt
+have model.safetensors
+ 
+726 config.json
+239 generation_config.json
+1671853 merges.txt
+1503300328 model.safetensors
+11422654 tokenizer.json
+9732 tokenizer_config.json
+2776833 vocab.json
+asmbin sha256 (first 16): 14dc92c18dfd4182  (614M)
+[t+3s]
+
+=== 4. llama.cpp @ f6d944f6 (llama-bench + llama-quantize, -march=armv8.2-a+dotprod+fp16+i8mm) ===
+build-llama: already built
+[t+3s]
+
+=== 5. GGUF: convert_hf_to_gguf (f16) + llama-quantize Q8_0 (sha256 prefix 563db96e8c701013) ===
+gguf sha256 (first 16): 563db96e8c701013  (768M)
+[t+3s]
+
+=== 6. engine build + kernel gates ===
+make: Nothing to be done for 'testmath'.
+make: Leaving directory '/home/ubuntu/llm-asm/repo'
+source 15580cc004a9a2b43d88aed9733ba87604cc149d269ed5c23ebc287e5d96e16a  /home/ubuntu/llm-asm/repo/aarch64/matmul.s
+source d3b3c5b257688dc6d1d99318d731f66af874b8a1711be8ee03ffa05a643d3912  /home/ubuntu/llm-asm/repo/aarch64/main.s
+gates: ALL STAGE 1C/1D GATES PASSED
+
+=== 7. verify_fast: default kernel == m2 logits oracle at t=1/2/4; --fast banner + chain ===
+=== 1. kernel gates (driver: ../scripts/test_math_a64.py) ===
+[PASS] gates
+=== 2. default path byte-identical to oracle (t=1/2/4) ===
+[PASS] t=1 logits == oracle
+[PASS] t=2 logits == oracle
+[PASS] t=4 logits == oracle
+=== 3. --fast banner (expect 0 1 1) ===
+banner counts: default=0 fast=1 fast+raw=1
+[PASS] no banner by default
+[PASS] banner exactly once with --fast
+=== 4. --fast rc + chain across thread counts ===
+t=1 rc=0 GEN_TOKENS:9707,0,2585,646,358,7789,498,3351,30
+t=2 rc=0 GEN_TOKENS:9707,0,2585,646,358,7789,498,3351,30
+t=4 rc=0 GEN_TOKENS:9707,0,2585,646,358,7789,498,3351,30
+[PASS] --fast chain identical across t=1/2/4
+=== 5. usage text ===
+[PASS] usage mentions --fast
+=== RESULT: ALL CHECKS PASSED ===
+[t+6s]
+
+=== 8. quiescence (boot-time background work must be over before measuring) ===
+status: done
+load1 0.42, apt/packagekit services still active: 0 (waited 5s); snapd seeded: active
+timer: Tue 2026-12-01 06:08:03 UTC 5h 28min Mon 2026-11-30 22:41:34 UTC         - apt-daily-upgrade.timer        apt-daily-upgrade.service
+timer: Tue 2026-12-01 16:51:44 UTC      16h Mon 2026-11-30 22:41:34 UTC         - apt-daily.timer                apt-daily.service
+timer: Wed 2026-12-02 00:12:08 UTC      23h Tue 2026-12-01 00:12:08 UTC 27min ago update-notifier-download.timer update-notifier-download.service
+timer: Mon 2026-12-07 22:41:02 UTC   6 days Mon 2026-11-30 22:41:34 UTC         - update-notifier-motd.timer     update-notifier-motd.service
+timer: -                                  - -                                   - snapd.snap-repair.timer        snapd.snap-repair.service
+
+=== HOST UP (total 6s) — G5 session from here, CWD=$WS ===
+cd /home/ubuntu/llm-asm && setsid nohup env BIN=/home/ubuntu/llm-asm/repo/aarch64/build/asm-llm W2P=/home/ubuntu/llm-asm/scripts/g5_w2_prompt.txt NRUNS=10 \
+  scripts/g5_host_session.sh graviton models/qwen3-0.6b-q8_0.asmbin models/qwen3-0.6b-q8_0.gguf \
+  /home/ubuntu/llm-asm/thirdparty/llama.cpp/build-llama/bin/llama-bench golden 3 180 dflt fast:--fast > golden/graviton_session.log 2>&1 < /dev/null &
+# progress: tail -3 /home/ubuntu/llm-asm/golden/graviton_session.log   (ends with "ALL DONE")
+HOST UP

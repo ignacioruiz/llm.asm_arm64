@@ -1,0 +1,7 @@
+  whole file:    767.5 MiB resident of 767.5 MiB (100.0 %)
+  header + KV + tokenizer         5.7 MiB resident of      5.7  (100.0 %)  [offset 0]
+  output.weight                 157.7 MiB resident of    157.7  (100.0 %)  [offset 5951328]
+  output_norm.weight              0.0 MiB resident of      0.0  (100.0 %)  [offset 171257696]
+  token_embd.weight             157.7 MiB resident of    157.7  (100.0 %)  [offset 171261792]
+  28 transformer blocks         446.5 MiB resident of    446.5  (100.0 %)  [offset 336568160]
+  whole file:    610.6 MiB resident of 613.7 MiB ( 99.5 %)

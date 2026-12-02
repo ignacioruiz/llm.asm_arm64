@@ -1,0 +1,16 @@
+perf_event_paranoid: 4   pmu: armv8_pmuv3_0 breakpoint kprobe software tracepoint uprobe 
+unprivileged perf_event_open failed -> using sudo
+=== calibration: bwprobe, 1 thread, reads a known 2.00 GiB (64 B per access) ===
+perf_event_open: Invalid argument
+=== llama-bench warm-up logic (source, for the record):
+376:    bool                             no_warmup;
+422:    /* no_warmup            */ false,
+442:    printf("  --no-warmup                                 skip warmup runs before benchmarking\n");
+543:    params.no_warmup            = cmd_params_defaults.no_warmup;
+--- llama-bench -t 1 -n 272 -r 1
+--- llama-bench -t 1 -n 272 -r 2
+--- asm-llm -t 1 -n 16 
+--- asm-llm -t 1 -n 272 
+--- asm-llm -t 1 -n 16 --fast
+--- asm-llm -t 1 -n 272 --fast
+[post4 06:01:09Z] POST4 DONE

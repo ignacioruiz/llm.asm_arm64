@@ -1,0 +1,46 @@
+=== 1. build (default) ===
+[PASS] make llm testmath test1a
+-rwxr-xr-x 1 root root 67576 Dec  2  2026 aarch64/build/asm-llm
+-rw-r--r-- 1 root root  7584 Dec  2 00:06 aarch64/build/strutil.o
+-rw-r--r-- 1 root root  6608 Dec  2  2026 aarch64/build/sys_linux.o
+-rwxr-xr-x 1 root root 36056 Dec  2  2026 aarch64/build/test_math
+-rwxr-xr-x 1 root root 22000 Dec  2  2026 aarch64/build/test_stage1a
+-rw-r--r-- 1 root root  5952 Dec  2 00:06 aarch64/build/tp_hal_linux.o
+svc sites per object: sys_linux=11 strutil=0 tp_hal_linux=4 threads=0 tokenizer=0 math=0 matmul=0 transformer=0 main=0 
+=== 2. verify_fast (kernel gates, logits == oracle, --fast chain) ===
+=== 1. kernel gates (driver: ../scripts/test_math_a64.py) ===
+[PASS] gates
+=== 2. default path byte-identical to oracle (t=1/2/4) ===
+[PASS] t=1 logits == oracle
+[PASS] t=2 logits == oracle
+[PASS] t=4 logits == oracle
+=== 3. --fast banner (expect 0 1 1) ===
+banner counts: default=0 fast=1 fast+raw=1
+[PASS] no banner by default
+[PASS] banner exactly once with --fast
+=== 4. --fast rc + chain across thread counts ===
+t=1 rc=0 GEN_TOKENS:9707,0,2585,646,358,7789,498,3351,30
+t=2 rc=0 GEN_TOKENS:9707,0,2585,646,358,7789,498,3351,30
+t=4 rc=0 GEN_TOKENS:9707,0,2585,646,358,7789,498,3351,30
+[PASS] --fast chain identical across t=1/2/4
+=== 5. usage text ===
+[PASS] usage mentions --fast
+=== RESULT: ALL CHECKS PASSED ===
+[PASS] verify_fast
+=== 3. --chat REPL smoke (stdin path = read_stdin_line, now in sys_linux.s) ===
+rc=0, 4 prompts seen, 465 bytes; tail:
+[asm-llm] decode : 9 tok in 108.00 ms (73.00 tok/s, threads=2) ctx=25/2048
+
+asm-llm> [PASS] --chat smoke
+=== 4. GEN_TOKENS identity vs the canonical engine (t=1/2/4, default and --fast) ===
+[PASS] t=1 default: chain identical to canonical
+[PASS] t=1 --fast: chain identical to canonical
+[PASS] t=2 default: chain identical to canonical
+[PASS] t=2 --fast: chain identical to canonical
+[PASS] t=4 default: chain identical to canonical
+[PASS] t=4 --fast: chain identical to canonical
+=== 5. byte-identity of the syscalls.s split ===
+[PASS] .text byte-identical: old 916 B == head 328 B of sys_linux + strutil 588 B
+[PASS] .rodata byte-identical: old 32 B == head 0 B of sys_linux + strutil 32 B
+  sys_linux .text tail = read_stdin_line: 136 B
+=== RESULT: ALL SEAM GATES PASSED ===

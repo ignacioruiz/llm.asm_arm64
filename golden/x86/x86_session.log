@@ -1,0 +1,20 @@
+[g5_host_session 23:30:22] host: Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz, 4 cpus, up 1 hour, 19 minutes
+[g5_host_session 23:30:22] engine: /home/vboxuser/llm-asm/build/asm-llm  model: /home/vboxuser/models-qwen3.asmbin  gguf: /home/vboxuser/models/qwen3-0.6b-q8_0.gguf  llama-bench: /home/vboxuser/llama.cpp/build/bin/llama-bench
+[g5_host_session 23:30:25] sha256 (first 16): model 14dc92c18dfd4182  gguf 563db96e8c701013
+[g5_host_session 23:30:25] passes: 3  cooldown: 180s  variants: dflt  NWARM=3 NRUNS=10
+[g5_host_session 23:30:25] === pass 1/3 ===
+[g5_host_session 23:30:25] cooldown 180s -> /home/vboxuser/golden/x86_dflt_pass1.csv (EXTRA='')
+MATRIX DONE -> /home/vboxuser/golden/x86_dflt_pass1.csv
+[g5_host_session 23:43:37] cooldown 180s -> llama-bench (pass 1)
+[g5_host_session 23:47:44] llama-bench rc=0, 3 csv rows -> /home/vboxuser/golden/x86_llama_pass1.csv
+[g5_host_session 23:47:44] === pass 2/3 ===
+[g5_host_session 23:47:44] cooldown 180s -> /home/vboxuser/golden/x86_dflt_pass2.csv (EXTRA='')
+MATRIX DONE -> /home/vboxuser/golden/x86_dflt_pass2.csv
+[g5_host_session 00:00:59] cooldown 180s -> llama-bench (pass 2)
+[g5_host_session 00:05:07] llama-bench rc=0, 3 csv rows -> /home/vboxuser/golden/x86_llama_pass2.csv
+[g5_host_session 00:05:07] === pass 3/3 ===
+[g5_host_session 00:05:07] cooldown 180s -> /home/vboxuser/golden/x86_dflt_pass3.csv (EXTRA='')
+MATRIX DONE -> /home/vboxuser/golden/x86_dflt_pass3.csv
+[g5_host_session 00:18:23] cooldown 180s -> llama-bench (pass 3)
+[g5_host_session 00:22:32] llama-bench rc=0, 3 csv rows -> /home/vboxuser/golden/x86_llama_pass3.csv
+[g5_host_session 00:22:32] ALL DONE -> /home/vboxuser/golden/x86_* (analyse: g5_stats.py /home/vboxuser/golden x86)

@@ -1,0 +1,2 @@
+--- llama-bench -t 1 -n 272 -r 1
+--- llama-bench -t 1 -n 272 -r 2

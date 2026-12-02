@@ -1,0 +1,19 @@
+[g5_host_session 19:10:17] host: -, 6 cpus, up 11 minutes
+[g5_host_session 19:10:17] engine: /llm/repo/aarch64/build/asm-llm  model: /llm/models-bin/qwen3-0.6b-q8_0.asmbin  gguf: /llm/models-bin/qwen3-0.6b-q8_0.gguf  llama-bench: /llm/thirdparty/llama.cpp/build-llama/bin/llama-bench
+[g5_host_session 19:10:20] sha256 (first 16): model 14dc92c18dfd4182  gguf 563db96e8c701013
+[g5_host_session 19:10:20] passes: 2  cooldown: 180s  variants: dflt fast:--fast  NWARM=3 NRUNS=10
+[g5_host_session 19:10:20] === pass 1/2 ===
+[g5_host_session 19:10:20] cooldown 180s -> /llm/golden/m4_dflt_pass1.csv (EXTRA='')
+MATRIX DONE -> /llm/golden/m4_dflt_pass1.csv
+[g5_host_session 19:16:16] cooldown 180s -> /llm/golden/m4_fast_pass1.csv (EXTRA='--fast')
+MATRIX DONE -> /llm/golden/m4_fast_pass1.csv
+[g5_host_session 19:22:12] cooldown 180s -> llama-bench (pass 1)
+[g5_host_session 19:25:27] llama-bench rc=0, 3 csv rows -> /llm/golden/m4_llama_pass1.csv
+[g5_host_session 19:25:27] === pass 2/2 ===
+[g5_host_session 19:25:27] cooldown 180s -> /llm/golden/m4_dflt_pass2.csv (EXTRA='')
+MATRIX DONE -> /llm/golden/m4_dflt_pass2.csv
+[g5_host_session 19:31:24] cooldown 180s -> /llm/golden/m4_fast_pass2.csv (EXTRA='--fast')
+MATRIX DONE -> /llm/golden/m4_fast_pass2.csv
+[g5_host_session 19:37:21] cooldown 180s -> llama-bench (pass 2)
+[g5_host_session 19:40:36] llama-bench rc=0, 3 csv rows -> /llm/golden/m4_llama_pass2.csv
+[g5_host_session 19:40:36] ALL DONE -> /llm/golden/m4_* (analyse: g5_stats.py /llm/golden m4)

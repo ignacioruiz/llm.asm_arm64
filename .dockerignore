@@ -1,0 +1,8 @@
+# Build context for infra/Dockerfile is the repository root. The image needs
+# only the AArch64 sources: aarch64/ (or <SRC>/aarch64/ with --build-arg SRC).
+# Everything else — models, golden artifacts, docs, build outputs — stays out
+# of the context.
+*
+!aarch64
+aarch64/build*
+aarch64/*.dis

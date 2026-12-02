@@ -1,0 +1,26 @@
+[g5_host_session 00:40:31] host: Neoverse-V3, 4 cpus, up 33 minutes
+[g5_host_session 00:40:31] engine: /home/ubuntu/llm-asm/repo/aarch64/build/asm-llm  model: models/qwen3-0.6b-q8_0.asmbin  gguf: models/qwen3-0.6b-q8_0.gguf  llama-bench: thirdparty/llama.cpp/build-llama/bin/llama-bench
+[g5_host_session 00:40:32] sha256 (first 16): model 14dc92c18dfd4182  gguf 563db96e8c701013
+[g5_host_session 00:40:32] passes: 3  cooldown: 180s  variants: dflt fast:--fast  NWARM=3 NRUNS=10
+[g5_host_session 00:40:32] === pass 1/3 ===
+[g5_host_session 00:40:32] cooldown 180s -> golden/graviton_dflt_pass1.csv (EXTRA='')
+MATRIX DONE -> golden/graviton_dflt_pass1.csv
+[g5_host_session 00:47:20] cooldown 180s -> golden/graviton_fast_pass1.csv (EXTRA='--fast')
+MATRIX DONE -> golden/graviton_fast_pass1.csv
+[g5_host_session 00:53:42] cooldown 180s -> llama-bench (pass 1)
+[g5_host_session 00:56:59] llama-bench rc=0, 3 csv rows -> golden/graviton_llama_pass1.csv
+[g5_host_session 00:56:59] === pass 2/3 ===
+[g5_host_session 00:56:59] cooldown 180s -> golden/graviton_dflt_pass2.csv (EXTRA='')
+MATRIX DONE -> golden/graviton_dflt_pass2.csv
+[g5_host_session 01:03:52] cooldown 180s -> golden/graviton_fast_pass2.csv (EXTRA='--fast')
+MATRIX DONE -> golden/graviton_fast_pass2.csv
+[g5_host_session 01:10:14] cooldown 180s -> llama-bench (pass 2)
+[g5_host_session 01:13:30] llama-bench rc=0, 3 csv rows -> golden/graviton_llama_pass2.csv
+[g5_host_session 01:13:30] === pass 3/3 ===
+[g5_host_session 01:13:30] cooldown 180s -> golden/graviton_dflt_pass3.csv (EXTRA='')
+MATRIX DONE -> golden/graviton_dflt_pass3.csv
+[g5_host_session 01:20:20] cooldown 180s -> golden/graviton_fast_pass3.csv (EXTRA='--fast')
+MATRIX DONE -> golden/graviton_fast_pass3.csv
+[g5_host_session 01:26:42] cooldown 180s -> llama-bench (pass 3)
+[g5_host_session 01:29:58] llama-bench rc=0, 3 csv rows -> golden/graviton_llama_pass3.csv
+[g5_host_session 01:29:58] ALL DONE -> golden/graviton_* (analyse: g5_stats.py golden graviton)

@@ -1,0 +1,35 @@
+[asm-llm] prefill: 31 tok in 594.00 ms (52.00 tok/s)
+[asm-llm] decode : 64 tok in 1620.00 ms (38.00 tok/s, threads=1)
+# ctx,phase,ns,calls,ns_per_call
+prefill:embed,368905,32,11528
+prefill:rope_cs,14509,31,468
+prefill:in_norm,166587,868,191
+prefill:qkv,151576509,868,174627
+prefill:qk_norm,650946,868,749
+prefill:rope,262814,868,302
+prefill:kv_copy,2738709,868,3155
+prefill:attention,9252059,868,10659
+prefill:o_proj,76817586,868,88499
+prefill:post_norm,242990,868,279
+prefill:gate_up,225021483,868,259241
+prefill:silu,4685114,868,5397
+prefill:down_proj,114468112,868,131875
+prefill:final_norm,173,1,173
+prefill:lm_head,8462260,1,8462260
+prefill:sample,36,1,36
+decode:embed,2273453,63,36086
+decode:rope_cs,32028,63,508
+decode:in_norm,312602,1764,177
+decode:qkv,303210765,1764,171888
+decode:qk_norm,1339262,1764,759
+decode:rope,538941,1764,305
+decode:kv_copy,5446862,1764,3087
+decode:attention,60876088,1764,34510
+decode:o_proj,155224829,1764,87995
+decode:post_norm,519676,1764,294
+decode:gate_up,451021827,1764,255681
+decode:silu,9506231,1764,5389
+decode:down_proj,230990056,1764,130946
+decode:final_norm,11410,63,181
+decode:lm_head,394913139,127,3109552
+decode:sample,4495260,65,69157

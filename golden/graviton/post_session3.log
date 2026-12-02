@@ -1,0 +1,30 @@
+
+=== 0. wait for post_session2.sh ===
+[post3 05:52:45Z] post_session2.sh is done
+
+=== 1. llama.cpp, cold: caches dropped -> llama-bench -t 1 -n 16 -r 1 -> mincore ===
+before:  whole file:    767.5 MiB resident of 767.5 MiB (100.0 %)
+before:  header + KV + tokenizer         5.7 MiB resident of      5.7  (100.0 %)  [offset 0]
+before:  output.weight                 157.7 MiB resident of    157.7  (100.0 %)  [offset 5951328]
+before:  output_norm.weight              0.0 MiB resident of      0.0  (100.0 %)  [offset 171257696]
+before:  token_embd.weight             157.7 MiB resident of    157.7  (100.0 %)  [offset 171261792]
+before:  28 transformer blocks         446.5 MiB resident of    446.5  (100.0 %)  [offset 336568160]
+Cached after drop_caches: 134 MiB
+dropped:  whole file:      0.0 MiB resident of 767.5 MiB (  0.0 %)
+dropped:  header + KV + tokenizer         0.0 MiB resident of      5.7  (  0.0 %)  [offset 0]
+dropped:  output.weight                   0.0 MiB resident of    157.7  (  0.0 %)  [offset 5951328]
+dropped:  output_norm.weight              0.0 MiB resident of      0.0  (  0.0 %)  [offset 171257696]
+dropped:  token_embd.weight               0.0 MiB resident of    157.7  (  0.0 %)  [offset 171261792]
+dropped:  28 transformer blocks           0.0 MiB resident of    446.5  (  0.0 %)  [offset 336568160]
+llama-bench rc=0  Cached after the run: 934 MiB   (cold 16-token run, not a rate measurement)
+  whole file:    767.5 MiB resident of 767.5 MiB (100.0 %)
+  header + KV + tokenizer         5.7 MiB resident of      5.7  (100.0 %)  [offset 0]
+  output.weight                 157.7 MiB resident of    157.7  (100.0 %)  [offset 5951328]
+  output_norm.weight              0.0 MiB resident of      0.0  (100.0 %)  [offset 171257696]
+  token_embd.weight             157.7 MiB resident of    157.7  (100.0 %)  [offset 171261792]
+  28 transformer blocks         446.5 MiB resident of    446.5  (100.0 %)  [offset 336568160]
+
+=== 2. control: the engine's asmbin (one table), cold, default kernel -n 16 -t 1 ===
+engine rc=0  Cached after the run: 750 MiB
+  whole file:    610.6 MiB resident of 613.7 MiB ( 99.5 %)
+[post3 05:53:03Z] POST3 DONE

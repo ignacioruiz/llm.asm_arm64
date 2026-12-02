@@ -1,0 +1,76 @@
+--- run 1, 13:58:04Z
+pid 3710: 3 matching VMA(s)
+VMA fa07d3552000-fa0828a00000 rw-p anon: Size 1397432 kB, Rss 1097636 kB, Referenced 1097636 kB
+  MADV_COLD over 1430970368 B -> 1430970368 errno 0 in 0.9 ms
+    +0.0 s: Referenced 16384 kB = 4096 pages (16 MiB)
+    +0.0 s: Referenced 485548 kB = 121387 pages (474 MiB)
+    +0.0 s: Referenced 772164 kB = 193041 pages (754 MiB)
+    +0.1 s: Referenced 776260 kB = 194065 pages (758 MiB)
+    +0.1 s: Referenced 780368 kB = 195092 pages (762 MiB)
+    +0.2 s: Referenced 784472 kB = 196118 pages (766 MiB)
+    +0.4 s: Referenced 790672 kB = 197668 pages (772 MiB)
+    +0.8 s: Referenced 800948 kB = 200237 pages (782 MiB)
+    +1.6 s: Referenced 825604 kB = 206401 pages (806 MiB)
+    +3.2 s: Referenced 850300 kB = 212575 pages (830 MiB)
+VMA fa0832d52000-fa0858649000 r--s /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.gguf: Size 615388 kB, Rss 615388 kB, Referenced 615388 kB
+  MADV_COLD over 630157312 B -> 630157312 errno 0 in 1.1 ms
+    +0.0 s: Referenced 960 kB = 240 pages (1 MiB)
+    +0.0 s: Referenced 4360 kB = 1090 pages (4 MiB)
+    +0.0 s: Referenced 6296 kB = 1574 pages (6 MiB)
+    +0.1 s: Referenced 6360 kB = 1590 pages (6 MiB)
+    +0.1 s: Referenced 6616 kB = 1654 pages (6 MiB)
+    +0.2 s: Referenced 6940 kB = 1735 pages (7 MiB)
+    +0.4 s: Referenced 7516 kB = 1879 pages (7 MiB)
+    +0.8 s: Referenced 8924 kB = 2231 pages (9 MiB)
+    +1.6 s: Referenced 10972 kB = 2743 pages (11 MiB)
+    +3.2 s: Referenced 15008 kB = 3752 pages (15 MiB)
+VMA fa0858978000-fa0858979000 r--s /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.gguf: Size 4 kB, Rss 4 kB, Referenced 4 kB
+  MADV_COLD over 4096 B -> 4096 errno 0 in 0.0 ms
+    +0.0 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.0 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.0 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.2 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.4 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.8 s: Referenced 0 kB = 0 pages (0 MiB)
+    +1.6 s: Referenced 0 kB = 0 pages (0 MiB)
+    +3.2 s: Referenced 0 kB = 0 pages (0 MiB)
+--- run 2, 13:58:17Z
+pid 3727: 3 matching VMA(s)
+VMA f24725352000-f2477a800000 rw-p anon: Size 1397432 kB, Rss 1097636 kB, Referenced 1097636 kB
+  MADV_COLD over 1430970368 B -> 1430970368 errno 0 in 0.9 ms
+    +0.0 s: Referenced 40960 kB = 10240 pages (40 MiB)
+    +0.0 s: Referenced 493568 kB = 123392 pages (482 MiB)
+    +0.0 s: Referenced 772156 kB = 193039 pages (754 MiB)
+    +0.1 s: Referenced 778300 kB = 194575 pages (760 MiB)
+    +0.1 s: Referenced 784468 kB = 196117 pages (766 MiB)
+    +0.2 s: Referenced 790656 kB = 197664 pages (772 MiB)
+    +0.4 s: Referenced 813204 kB = 203301 pages (794 MiB)
+    +0.8 s: Referenced 843960 kB = 210990 pages (824 MiB)
+    +1.6 s: Referenced 858376 kB = 214594 pages (838 MiB)
+    +3.2 s: Referenced 880992 kB = 220248 pages (860 MiB)
+VMA f24784b52000-f247aa449000 r--s /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.gguf: Size 615388 kB, Rss 615388 kB, Referenced 615388 kB
+  MADV_COLD over 630157312 B -> 630157312 errno 0 in 1.1 ms
+    +0.0 s: Referenced 704 kB = 176 pages (1 MiB)
+    +0.0 s: Referenced 4296 kB = 1074 pages (4 MiB)
+    +0.0 s: Referenced 6168 kB = 1542 pages (6 MiB)
+    +0.1 s: Referenced 6296 kB = 1574 pages (6 MiB)
+    +0.1 s: Referenced 6556 kB = 1639 pages (6 MiB)
+    +0.2 s: Referenced 6876 kB = 1719 pages (7 MiB)
+    +0.4 s: Referenced 7516 kB = 1879 pages (7 MiB)
+    +0.8 s: Referenced 8668 kB = 2167 pages (8 MiB)
+    +1.6 s: Referenced 11100 kB = 2775 pages (11 MiB)
+    +3.2 s: Referenced 14940 kB = 3735 pages (15 MiB)
+VMA f247aa778000-f247aa779000 r--s /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.gguf: Size 4 kB, Rss 4 kB, Referenced 4 kB
+  MADV_COLD over 4096 B -> 4096 errno 0 in 0.0 ms
+    +0.0 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.0 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.0 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.2 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.4 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.8 s: Referenced 0 kB = 0 pages (0 MiB)
+    +1.6 s: Referenced 0 kB = 0 pages (0 MiB)
+    +3.2 s: Referenced 0 kB = 0 pages (0 MiB)

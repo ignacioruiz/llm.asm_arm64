@@ -1,0 +1,11 @@
+--- llama-bench -t 1 -n 64 -r 1   [PAGEOUT evictor on: baseline]
+ru: elapsed 1.38 s   major faults       0   minor faults 6692
+--- llama-bench -t 1 -n 64 -r 1   [PAGEOUT evictor on: token_embd]
+ru: elapsed 1.41 s   major faults       0   minor faults 6509
+evictor: 0 PAGEOUT passes (last return 0, errno 0) over [171261792, 336568160)
+--- llama-bench -t 1 -n 64 -r 1   [PAGEOUT evictor on: output]
+ru: elapsed 1.42 s   major faults       0   minor faults 6280
+evictor: 0 PAGEOUT passes (last return 0, errno 0) over [5951328, 171257696)
+--- llama-bench -t 1 -n 64 -r 1   [PAGEOUT evictor on: token_embd_again]
+ru: elapsed 1.42 s   major faults       0   minor faults 6324
+evictor: 0 PAGEOUT passes (last return 0, errno 0) over [171261792, 336568160)

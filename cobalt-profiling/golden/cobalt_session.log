@@ -1,0 +1,16 @@
+[g5_host_session 15:25:45] host:                               Neoverse-N2, 4 cpus, up up 5 minutes
+[g5_host_session 15:25:45] engine: /home/azuser/llm-asm/aarch64/build/asm-llm  model: /home/azuser/models/qwen3-0.6b-q8_0.asmbin  gguf: /home/azuser/models/qwen3-0.6b-q8_0.gguf  llama-bench: /home/azuser/llama.cpp/build-llama/bin/llama-bench
+[g5_host_session 15:25:57] sha256 (first 16): model 14dc92c18dfd4182  gguf 563db96e8c701013
+[g5_host_session 15:25:57] === 1. engine matrix: 2 passes x {dflt, fast:--fast}, cooldown 180s before every matrix ===
+[g5_matrix] cooldown 180s -> /home/azuser/golden/cobalt_dflt_pass1.csv (EXTRA='') 15:25:57
+MATRIX DONE -> /home/azuser/golden/cobalt_dflt_pass1.csv
+[g5_matrix] cooldown 180s -> /home/azuser/golden/cobalt_fast_pass1.csv (EXTRA='--fast') 15:36:01
+MATRIX DONE -> /home/azuser/golden/cobalt_fast_pass1.csv
+[g5_matrix] cooldown 180s -> /home/azuser/golden/cobalt_dflt_pass2.csv (EXTRA='') 15:45:07
+MATRIX DONE -> /home/azuser/golden/cobalt_dflt_pass2.csv
+[g5_matrix] cooldown 180s -> /home/azuser/golden/cobalt_fast_pass2.csv (EXTRA='--fast') 15:55:09
+MATRIX DONE -> /home/azuser/golden/cobalt_fast_pass2.csv
+[g5_matrix] ALL DONE (2 passes x 2 variants) -> /home/azuser/golden/<variant>_pass<k>.csv
+[g5_host_session 16:04:30] === 2. llama-bench after 180s cooldown ===
+[g5_host_session 16:08:02] llama-bench rc=0, 0 csv rows -> /home/azuser/golden/cobalt_llama_bench.csv
+[g5_host_session 16:08:02] ALL DONE -> /home/azuser/golden/cobalt_{dflt,fast}_pass<k>.csv, cobalt_llama_bench.csv

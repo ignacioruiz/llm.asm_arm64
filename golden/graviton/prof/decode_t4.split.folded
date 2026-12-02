@@ -1,0 +1,16 @@
+decode;transformer_forward;embed 394734
+decode;transformer_forward;rope_cs 28668
+decode;transformer_forward;in_norm 539535
+decode;transformer_forward;qkv 96768082
+decode;transformer_forward;qk_norm 1266807
+decode;transformer_forward;rope 603362
+decode;transformer_forward;kv_copy 4115041
+decode;transformer_forward;attention 20077880
+decode;transformer_forward;o_proj 51864351
+decode;transformer_forward;post_norm 485922
+decode;transformer_forward;gate_up 136139988
+decode;transformer_forward;silu 9500601
+decode;transformer_forward;down_proj 73944204
+decode;transformer_forward;final_norm 16809
+decode;transformer_forward;lm_head 109961676
+decode;transformer_forward;sample 4479226

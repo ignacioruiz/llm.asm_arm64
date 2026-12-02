@@ -1,0 +1,367 @@
+=== G5 GATE: ARM engine vs llama.cpp NEON (identical VZ container, m2 M2) ===
+FINAL (2026-11-29, after kernel-variant experiment series — supersedes drafts)
+llama.cpp pinned f6d944f6d5d3fd08e21414811d592a68d1f2c558, -march=armv8.2-a+
+  dotprod+fp16, Metal OFF, OpenMP OFF; Q8_0 GGUF (804 MB untied output.weight)
+engine: .asmbin v2 Q8_0 fp16 scales (643 MB tied); W1 decode n=64; colima VZ
+  6 vCPU / 4 GB; 3 warmup + 7 measured per cell; 2 passes; cooldown 180 s
+  before each matrix; llama baseline = post-cooldown run (a heat-soaked run
+  read 48±9 tok/s vs true 76.7 — cooldown discipline is mandatory)
+
+--- decode tok/s (W1, n=64), engine = FINAL 1-row kernel ---
+t    engine p1 (med±iqr)   engine p2 (med±iqr)  llama.cpp (±sd)      ratio_raw  ratio_bw-norm
+1       53.1±  0.6           53.2±  0.2          76.7±0.88         0.69       0.87
+2       79.9±  0.9           79.2±  1.6          90.3±0.22         0.88       1.10
+4       77.1±  0.6           76.8±  1.6          95.0±8.38         0.81       1.01
+ratio_bw-norm adjusts for the untied GGUF (llama reads 805 vs our 643 MB/token).
+Floor caveat: single-core memcpy probe says 46.5 GB/s (floor 72 tok/s), but
+llama sustains 61.8 GB/s effective at t=1 — the probe underestimates real
+streaming BW; floors are ±20% context, not verdicts.
+
+=== VERDICT: G5 FAIL (raw 0.69/0.88/0.81; need >=0.90 at every t) ===
+At t=2/t=4 the bw-normalized engine is AT or ABOVE parity (1.10/1.01). The
+t=1 gap (0.69 raw / 0.87 norm) is single-thread efficiency.
+
+--- KERNEL-VARIANT EXPERIMENT SERIES (documented negative result) ---
+Hypothesis (from G5 draft analysis): matmul ILP — 1 SDOT accumulator in
+flight vs ggml 4-row interleaved blocks. Tested THREE engine variants with
+bit-exact per-row FP chains (all gates green, all GEN_TOKENS identical to
+golden — chat-long 32/32, raw-life 24/24):
+  1-row (original):      t1=53.2  t2=79.6  t4=77.0   <- BEST in-engine
+  4-row shared-x:        t1=44.4  t2=67.0  t4=70.3   (cooled, 2 passes)
+  4-row per-row-x:       t1=42.4  t2=66.1  t4=69.7   (cooled, 2 passes)
+Isolated kernel bench (bench_matmul.s, same shapes, DRAM-heavy lm-head
+M=151936/K=1024): 4-row variants +7..22% FASTER per kernel. Conclusion: the
+engine streams five disjoint cold weight regions per layer; in that pattern
+the wider per-iteration footprint of row-interleaving LOSES despite winning
+in single-region isolation. Isolated kernel benchmarks are NOT predictive
+for this engine. Engine reverted to the 1-row kernel (bit-exact, best).
+Artifacts: arm1r/arm4/arm4u/arm4c pass CSVs, bench_matmul.s.
+
+--- NEXT (per §9, remaining single-thread gap ~20-25%) ---
+Per-kernel time shares not yet measured. Plan: instrumented debug build
+accumulating per-phase ns per token (4 tp_matmul + tp_gqa_attn + lm head +
+sampler), then rank. Candidates ranked by byte-share: lm-head matvec (27%),
+qkv+gate/up+down+o (73%), attention scores loop (dot_f32 per head-position,
+42.5k calls/token at pos~95), quantize_x (5 calls/token). After profiling,
+candidate fixes: lm-head as fused vocab matvec with 2-way unroll; attention
+scores as one batched matmul over cached K rows; sampler skip (argmax already
+O(n) only).
+
+--- BARE-METAL EXTENSION: Azure Cobalt-100 (Neoverse-N2, 4 vCPU, 2026-11-30) ---
+First native (non-virtualized) run. Model re-exported on-VM from HF source,
+sha256 BIT-EXACT vs golden (14dc92c1...2796). Native smoke tokens identical:
+GEN_TOKENS:9707,0,2585,646,358,7789,498,3351,30 + raw-paris chain — G2 token
+identity now spans THREE architectures (x86/AVX2, M2/NEON, N2/NEON).
+llama.cpp pinned f6d944f6, built -march=armv8.2-a+dotprod+fp16+i8mm.
+Matrix: cooldown+2 passes, guards green (drift <=2.6%, tokens 7/7 identical).
+decode:  eng t1=16.2 t2=30.4 t4=55.6  vs  llama 27.1/49.1/86.1
+ratio:   0.60 / 0.62 / 0.65
+Bare-metal profile (cntvct profiler, 4165/4165 ms covered): matmuls = 96.4%
+(gate_up 28.6, lm_head 24.0, qkv 19.6, down 15.2, o_proj 9.0), attention 2.7%.
+Cross-uarch: engine degrades 3.28x m2->N2 while llama degrades 2.83x — the
+serial per-block FP chain suffers more on N2's higher DRAM latency, which
+RAISES the expected payoff of the block-unroll (latency-hiding) experiment.
+llama N2 scaling is near-linear (t4=86 = 3.2x t1) — cloud vCPUs scale BW with
+cores, unlike the M2's shared LPDDR.
+Files: golden/cobalt/ (passes CSVs, llama_bench_r2.csv, prof capture+flame).
+
+--- FINAL KERNEL: 2-block unroll (2026-11-30, supersedes the 1-row revert) ---
+Bit-exact by construction (independent per-block temp chains v8/v9, ordered
+s24 adds; scalars moved to the v18-v24 safe range after an s16-vs-v16 alias
+collision). Verified: gates 9.537e-07, logits byte-identical to oracle,
+chat-long 32/32 + raw-life 24/24 identical. Probes+matrices (cooled, 2 passes,
+guards green):
+  m2:     t1 53.2 -> 54.1 (+1.7%)  t2 79.6 -> 81.6 (+2.5%)  t4 77.0 -> 77.0 (=)
+          ratio 0.70 / 0.90 / 0.81
+  cobalt: t1 16.2 -> 17.1 (+5.6%)  t2 30.4 -> 32.4 (+6.6%)  t4 55.6 -> 58.3 (+4.9%)
+          ratio 0.60 -> 0.62 / 0.62 -> 0.65 / 0.65 -> 0.67
+As predicted: gain is larger on N2 (higher load latency, less OoO overlap).
+=== FINAL VERDICT: G5 FAIL (m2 0.70/0.90/0.81, cobalt 0.62/0.65/0.67) ===
+Gap is STRUCTURAL: ggml's mature register-blocked tiling vs our row-streaming
+kernel. Four variants tested across 6 cooled matrices (1-row, 4-row shared,
+4-row per-row-x, 2-block unroll) — full series preserved. Future work (out of
+scope): llama-style tile register blocking with f16 scale pairs, or an
+i8mm/SMMLA path (N2+/Apple-M4+ only). Files: golden/g5/arm2b_*.csv,
+golden/cobalt/cobalt_2b_*.csv.
+
+=== G5 RE-SCOPED VERDICT (2026-11-30; criterion of notes/05 §9; DEFAULT bit-exact engine) ===
+Criterion: (i) bandwidth-normalized decode ratio >= 0.90 at t in {2,4} AND
+           (ii) raw decode ratio >= 0.60 at t=1. Guards: pass drift < 5 %, tokens identical.
+Normalization was derived as 798.5 MB/token (assuming llama streamed both
+token_embd.weight and output.weight) vs our 633.2 MB/token -> factor 1.2611.
+Earlier tables used file sizes (1.2507). **CORRECTION (2026-12-01, notes/06 §12):**
+direct MADV_COLD + smaps chunk-map measurement on Graviton 5 proved both engines
+stream 633.2 MB/token (token_embd.weight is only row-indexed at ~25 pages/token;
+llama's streamed weight copy is 604 MiB = 633.2 MB). Factor 1.2611 is invalid;
+true equal-bytes factor is 1.0. Historical 1.2611 blocks below are preserved as
+recorded; see the 2026-12-01 audit block at the end for the corrected --bw 1.0 table.
+Pass-2 medians (raw t1/t2/t4  |  bw-norm t1/t2/t4):
+  m2 (M2, colima VZ):      0.70 / 0.90 / 0.81  |  0.88 / 1.14 / 1.02  -> PASS   (pass 1: 0.90/1.14/1.02)
+  cobalt (N2, bare metal): 0.62 / 0.65 / 0.67  |  0.79 / 0.82 / 0.85  -> FAIL   (pass 1: 0.84/0.86)  (i) not met at t=2,4
+Mixed verdict: the re-scope holds on the protocol's venue (m2) and NOT on bare
+metal. Recorded as measured, not loosened a second time. (How to treat Cobalt
+was the open question at the time — superseded by the 2026-12-01 byte-accounting
+audit below, under which every host fails; final decision: notes/06 §12.3.)
+Reproduce:
+  FLOOR_BW=46.5 scripts/g5_collect.py golden/g5/arm2b_pass1.csv golden/g5/arm2b_pass2.csv golden/g5/llama_bench.csv <dir>
+  HOST="bare-metal Azure Cobalt-100, Neoverse-N2" LLAMA_MARCH=armv8.2-a+dotprod+fp16+i8mm \
+    scripts/g5_collect.py golden/cobalt/cobalt_2b_pass1.csv golden/cobalt/cobalt_2b_pass2.csv golden/cobalt/llama_bench_r2.csv <dir>
+
+--- --fast KERNEL (opt-in, llama-style 4-lane accumulator; NOT bit-exact; repo 9b406ed) ---
+m2, cooled interleaved A/B (scripts/g5_matrix.sh dflt fast:--fast: 180 s cooldown
+before EVERY matrix, default/fast/default/fast, 2 passes each, guards OK):
+  t    default p1/p2 (med)   fast p1/p2 (med)   pooled gain
+  1    54.7 / 53.9           59.4 / 58.6        +7.8%
+  2    80.8 / 80.3           82.1 / 81.0        +1.7%
+  4    77.0 / 77.1           77.7 / 77.0        +0.5%
+  W1 64-token chain identical for default and --fast at every t (divergence is
+  prompt-dependent: chat-long / raw-life chains diverge at token 9-10).
+  --fast vs llama: raw 0.76 / 0.90 / 0.81   bw-norm 0.96 / 1.13 / 1.02  -> current criterion PASS
+  same-session default control: raw 0.70 / 0.89 / 0.81   bw-norm 0.89 / 1.12 / 1.02  -> PASS
+  (the control reproduces the Nov-29 record within noise, so the A/B is sound)
+Reading: --fast removes per-block compute, so it pays only while the engine is
+compute-bound (t=1). At t>=2 on the M2 the engine is bandwidth-bound (~49-51
+GB/s) and the saving has nowhere to show. The uncooled "+8-11% at t2" probe
+was a thermal artifact -- cooled, interleaved measurement is the one that counts.
+cobalt (N2): measured later the same day -- see the next block.
+Files: golden/g5/armdflt_pass{1,2}.csv, armfast_pass{1,2}.csv, armfast_matrix.log;
+       scripts/g5_matrix.sh, scripts/g5_gain.py, scripts/verify_fast.sh
+
+--- COBALT SAME-SESSION PAIRING (2026-11-30, second session; repo 9b406ed on N2) ---
+VM had been deallocated and restarted (same disk; model sha256 14dc92c1...2796).
+Fully same-session: scripts/g5_host_session.sh = interleaved default/--fast x 2
+passes (180 s cooldown before every matrix), then llama-bench re-measured after a
+180 s cooldown (two runs: r3a markdown 27.08/48.64/82.77; r3b csv 26.23/47.37/81.02,
+the second warmer). Native pre-checks: scripts/verify_fast.sh ALL PASSED -- default
+logits BYTE-IDENTICAL to the m2 oracle on N2 at t=1/2/4.
+  t    default p1/p2 (med)   fast p1/p2 (med)   pooled gain
+  1    15.6 / 15.5           18.5 / 18.2        +17.6%
+  2    29.0 / 29.4           34.9 / 34.7        +19.2%
+  4    52.8 / 52.8           61.2 / 59.9        +15.3%
+  guards OK; W1 64-token chain identical for default and --fast at every t.
+Ratios vs the session's llama-bench (pass-2 medians vs r3b):
+  default: raw 0.59 / 0.62 / 0.65   bw-norm 0.75 / 0.78 / 0.82  -> FAIL
+  --fast:  raw 0.69 / 0.73 / 0.74   bw-norm 0.87 / 0.92 / 0.93  -> PASS (marginal)
+Margin over every engine pass x both llama runs:
+  --fast  bw-norm t2 in [0.899, 0.929]  (5/6 combos pass; one misses by 0.001)
+          bw-norm t4 in [0.912, 0.953]  raw t1 0.67-0.70
+  default bw-norm t2 in [0.751, 0.783]  t4 in [0.804, 0.821]  raw t1 0.57-0.60
+          -> fails every combination; (ii) now fails too (passed last session at 0.62)
+Host variance: the default engine came back 8-10% slower than the first Cobalt
+session (17.1 -> 15.5 at t1) while llama was unchanged at t1 and 4-6% lower at t4.
+Same VM disk, binaries, model. Cloud bare-metal results are reproducible to about
++/-10% per boot; a verdict within that band of a threshold is fragile either way.
+Reading: --fast pays at EVERY t on N2 (compute-bound everywhere), exactly as the
+kernel probe predicted (+12-19%); on the M2 it pays only at t=1.
+Files: golden/cobalt/cobalt_{dflt,fast}_pass{1,2}.csv, cobalt_session.log,
+       cobalt_llama_rerun.log, llama_bench_r3.csv (= r3b);
+       scripts/g5_host_session.sh
+
+--- UNCERTAINTY: bootstrap of the ratio (scripts/g5_stats.py, 2026-11-30) ---
+The ratio has two measured parts (engine runs, llama runs). 10 000 resamples:
+engine runs resampled over all passes; llama drawn from its measured runs
++- sd/sqrt(7). Per pass the engine and llama medians are PAIRED (same thermal
+state) where a per-pass llama file exists. Criterion = current (notes/05 §9).
+  m2 (arm_{dflt,fast}_pass{1,2}.csv; llama_bench.csv 76.74/90.29/95.00):
+    default: t1 raw 0.710 [0.701,0.716]  t2 norm 1.124 [1.117,1.133]  t4 norm 1.023 [0.959,1.095]
+             criterion holds in 100% of resamples -> PASS
+    --fast:  t1 raw 0.765 [0.757,0.776]  t2 norm 1.143 [1.133,1.147]  t4 norm 1.029 [0.965,1.098]
+             criterion holds in 100% of resamples -> PASS
+  cobalt session 1 (cobalt_{dflt,fast}_pass{1,2}.csv; llama r3a + r3b):
+    default: t1 raw 0.583 [0.566,0.601]  t2 norm 0.767 [0.750,0.785]  t4 norm 0.812 [0.792,0.835]
+             criterion holds in   0% of resamples -> FAIL
+    --fast:  t1 raw 0.686 [0.664,0.709]  t2 norm 0.914 [0.882,0.947]  t4 norm 0.937 [0.915,0.963]
+             P(norm>=0.90) t2 = 78.8%, t4 = 100%; criterion holds in 78.8% -> INCONCLUSIVE
+  cobalt2 (3-pass re-run, 10 runs/cell, llama paired per pass): see block below.
+  Reproduce: python3 scripts/g5_stats.py golden/g5 arm --variants dflt fast --llama golden/g5/llama_bench.csv
+             python3 scripts/g5_stats.py golden/cobalt cobalt --variants dflt fast \
+                 --llama golden/cobalt/llama_bench_r3a.csv golden/cobalt/llama_bench_r3.csv
+  (llama_bench_r3a.csv = the markdown-table run transcribed into the CSV shape.)
+
+=== FOURTH HOST: APPLE M4 (Mac mini Mac16,10, base M4 4P+6E, 24 GiB; 2026-11-30) ===
+Same venue as m2 (colima VZ 6 vCPU / 4 GB, infra/Dockerfile.a64-perf image, llama.cpp
+f6d944f6 Release -march=armv8.2-a+dotprod+fp16 GGML_NATIVE=OFF METAL=OFF OPENMP=OFF),
+same session protocol (scripts/g5_host_session.sh: 2 paired passes, 10 runs/cell,
+llama-bench paired per pass, 180 s cooldowns). Fresh-machine setup: 14 min.
+Pre-checks: scripts/verify_fast.sh ALL PASSED -- default logits BYTE-IDENTICAL to the
+m2 oracle at t=1/2/4 (G2 identity now spans x86 AVX2 / M2 / N2 / M4). W1 chain identical
+for default and --fast. (Gate driver scripts/test_math_a64.py had been stale in the
+repo since Nov 29 -- fixed 0b44dab; it failed on the fresh host with "Extra output
+bytes: 72".)
+  t    default p1/p2 (med)   fast p1/p2 (med)    --fast gain   llama p1 / p2
+  1    70.7 / 70.1           71.6 / 71.2         +1.6%         90.55 / 90.79
+  2    95.4 / 95.5           95.7 / 95.9         +0.2%        102.37 / 102.53
+  4    91.6 / 91.7           90.5 / 90.5         -1.2%        104.23 / 104.30
+Bootstrap (scripts/g5_stats.py, 2 passes x 10 runs, 10k resamples):
+  default: raw  0.774 [0.768,0.778]  0.932 [0.928,0.936]  0.879 [0.878,0.880]
+           norm 0.976 [0.969,0.982]  1.176 [1.171,1.181]  1.108 [1.107,1.110]
+           current criterion holds in 100% of resamples -> PASS
+           (retired stricter criterion, norm >= 0.90 at every t, also holds)
+  --fast:  norm 0.991 [0.985,0.997]  1.178 [1.176,1.183]  1.095 [1.093,1.096] -> PASS
+Cross-host, same default kernel (single-thread bw-norm ratio | --fast gain at t1):
+  Cobalt N2 0.73 | +17.6%     M2 0.90 | +7.8%     M4 0.98 | +1.6%
+M2 -> M4: engine +30% single-threaded, llama +18%. The per-block reduce that --fast
+removes costs 12-19% of the kernel on N2, ~8% on M2, ~0 on the M4 core. The G2/G5
+tension is a property of the HOST; on the M4 the bit-exact default is at bandwidth
+parity single-threaded and --fast buys nothing. See notes/06 §10.
+Files: golden/m4/m4_{dflt,fast}_pass{1,2}.csv, m4_llama_pass{1,2}.csv, m4_session.log
+
+--- COBALT STATISTICAL RE-RUN "cobalt2" (2026-11-30; 3 PAIRED passes, 10 runs/cell) ---
+Same boot as the first session, same binaries/model (sha256 14dc92c1...2796).
+Each pass = cooldown -> default matrix -> cooldown -> --fast matrix -> cooldown ->
+llama-bench (llama paired with the engine at the same thermal state). Guards OK;
+W1 64-token chain identical across all 5 Cobalt passes for both kernels.
+  t    default p1/p2/p3 (med)     fast p1/p2/p3 (med)      --fast gain (pooled p1-2)
+  1    15.7 / 15.4 / 15.4         18.4 / 18.6 / 18.5       +19.4%
+  2    29.2 / 28.3 / 29.1         34.0 / 34.5 / 34.4       +20.4%
+  4    52.7 / 52.4 / 52.9         60.3 / 61.9 / 60.0       +16.4%
+  llama-bench per pass: t1 26.11 / 27.09 / 27.17   t2 46.18 / 47.41 / 47.51
+                        t4 77.88+-9.40 / 81.15+-1.58 / 82.75+-0.62
+Bootstrap (scripts/g5_stats.py, 10k resamples), --fast:
+                              session 1 (2 passes)   cobalt2 (3 paired)   all 5 passes x 5 llama runs
+  bw-norm t2                  0.914 [0.882, 0.947]   0.924 [0.901, 0.951]  0.917 [0.890, 0.951]
+  bw-norm t4                  0.937 [0.915, 0.963]   0.948 [0.913, 1.051]  0.946 [0.915, 1.040]
+  raw t1                      0.686 [0.664, 0.709]   0.691 [0.674, 0.715]  0.690 [0.672, 0.712]
+  criterion holds in          78.8% INCONCLUSIVE       98.0% PASS            82.2% INCONCLUSIVE
+Default kernel: 0% in all three analyses (norm t2 ~0.77, t4 ~0.82, raw t1 ~0.58) -> FAIL.
+Reading: the t2 point estimate is stable at 0.91-0.92 in every analysis; more passes
+narrowed the CI (half-width 0.033 -> 0.025) but its lower edge stays at 0.89-0.90.
+Within one boot --fast clears t2 by ~2-3% at ~95% confidence; the margin is smaller
+than the host's boot-to-boot variance (+-10%). More passes will not change this.
+Files: golden/cobalt/cobalt2_{dflt,fast}_pass{1,2,3}.csv, cobalt2_llama_pass{1,2,3}.csv,
+       cobalt2_session.log.  Reproduce: python3 scripts/g5_stats.py golden/cobalt cobalt2
+
+--- FIFTH HOST: AWS GRAVITON 5 (Neoverse-V3, 4 vCPU Nitro VM, 8 GiB; 2026-11-30 EST / 12-01 UTC) ===
+Native Linux (Ubuntu 26.04.1, no container), engine built on the host, llama.cpp
+f6d944f6 Release -march=armv8.2-a+dotprod+fp16+i8mm GGML_NATIVE=OFF METAL=OFF OPENMP=OFF
+(same flags as Cobalt; cmake feature tests: HAVE_DOTPROD ok, HAVE_SVE failed -> no SVE code).
+Brought up by scripts/host_up_linux.sh (asmbin exported on the host, sha-exact; GGUF = the
+canonical file copied from m2). Pre-checks: kernel gates PASSED, verify_fast.sh ALL PASSED --
+default logits BYTE-IDENTICAL to the m2 oracle at t=1/2/4 (G2 identity now spans
+x86 AVX2 / M2 / N2 / M4 / V3).
+Same session protocol (scripts/g5_host_session.sh: 3 paired passes, 10 runs/cell,
+llama-bench paired per pass, 180 s cooldowns). Session 00:40-01:30 UTC, 33 min after boot.
+  t    default p1/p2/p3 (med)     fast p1/p2/p3 (med)      --fast gain (p1/p2/p3)     llama p1 / p2 / p3
+  1    39.06 / 37.89 / 38.94      45.54 / 45.15 / 45.13   +16.6 / 19.2 / 15.9 %    52.27 / 53.03 / 52.51
+  2    71.67 / 65.09 / 70.76      79.65 / 79.55 / 79.80   +11.1 / 22.5 / 12.8 %    86.33 / 94.63 / 93.38
+  4    119.63 / 115.21 / 116.59   135.17 / 136.17 / 137.93 +13.0 / 18.2 / 18.3 %  149.93 / 148.84 / 147.52
+Bootstrap (scripts/g5_stats.py, 3 passes x 10 runs, 10k resamples):
+  default: raw  0.737 [0.728,0.746]  0.774 [0.742,0.824]  0.796 [0.775,0.809]
+           norm 0.930 [0.918,0.940]  0.976 [0.935,1.038]  1.004 [0.977,1.020]
+           current criterion holds in 100% of resamples -> PASS
+           (retired stricter criterion, norm >= 0.90 at every t, also holds)
+  --fast:  raw  0.862 [0.851,0.870]  0.871 [0.838,0.925]  0.919 [0.907,0.932]
+           norm 1.087 [1.073,1.098]  1.098 [1.057,1.167]  1.159 [1.144,1.175] -> PASS
+Guards: W1 64-token chain identical for default and --fast at every t in all 6 matrices.
+Per-pass paired norm (default) t1/t2/t4: p1 0.942/1.047/1.006, p2 0.901/0.867/0.976 (transient:
+W1-t2 bimodal, 930 vs 1100 ms; cause unidentified, multi-tenant VM), p3 0.935/0.956/0.997.
+llama's t2 itself moves 86 <-> 94 tok/s between passes (+-0.4..0.9 within a pass).
+Margins over the floors: bw-norm t2 +8.4%, t4 +11.6%, raw t1 +23% (inside the +-10%
+boot-to-boot band of Cobalt -> see the cross-boot control pass below).
+Cross-host, same default kernel (single-thread bw-norm ratio | --fast gain at t=1):
+  Cobalt N2 0.73 | +17.6%   M2 0.90 | +7.8%   M4 0.98 | +1.6%   Graviton V3 0.93 | +15.9%
+The bit-exact default PASSES on 3 of 4 hosts (M2, M4, Graviton 5) under the
+historical 1.2611 factor; only Cobalt-100 (N2) fails. **SUPERSEDED by the
+2026-12-01 byte-accounting audit below (notes/06 §12).**
+Files: golden/graviton/graviton_{dflt,fast}_pass{1,2,3}.csv, graviton_llama_pass{1,2,3}.csv,
+       graviton_session.log.  Reproduce: python3 scripts/g5_stats.py golden/graviton graviton --passes 1 2 3
+
+--- GRAVITON 5 FOLLOW-UPS + BYTE-ACCOUNTING AUDIT (2026-12-01; notes/06 §11.1, §12) ===
+1. Cross-boot control (boot B, pass 4, default engine + 2 llama runs, 180 s cooldowns):
+   engine: t1 39.86  t2 73.65  t4 124.03 (+2.2/+3.4/+5.0 % vs boot A clean passes)
+   llama:  t1 56.48/56.16  t2 101.69/89.63  t4 154.56/155.27 (t2 bimodal 86-90 vs 93-102)
+   Under historical 1.2611: paired raw t1 0.706, norm t2 0.913, norm t4 1.012 (boot B 100 %
+   PASS; pooled 4 passes 74.5 % INCONCLUSIVE because llama mixes two t2 states).
+2. SVE build of llama.cpp (-march=armv9-a+sve2+i8mm+bf16+sve-b16b16, 7,430 SVE insn lines):
+   ABAB vs pairing build in boot B -> SVE/pairing = 1.003 (t1), same bimodal (t2), 0.984 (t4).
+   The pairing flags do not handicap llama.cpp on V3.
+3. Instrumented profile (make prof, default kernel, W1 n=64, golden/graviton/prof/):
+   t=1 decode 1620.7 ms (38.9 tok/s; 0 overhead), matmuls 94.7 %, attention 3.8 %; every matmul
+   streams 25.3-26.6 GB/s regardless of tile size (2.2-82 MB) -> compute-bound directly.
+   t=4 decode 510.2 ms, matmuls 91.9 %, aggregate 78 GB/s (well under 116-139 GB/s 4-thread probe).
+4. **BYTE-ACCOUNTING AUDIT (post_session3..11.sh, notes/06 §12) — 1.2611 FACTOR INVALID:**
+   Direct MADV_COLD + /proc/<pid>/smaps Referenced count + 16 MiB per-chunk touch map (t=1, -n 4096):
+   - Engine control (asmbin): saturates at 154,664-154,683 pages = 633.5 MB (exact match to 633.23 MB);
+     chunk 0 = 1,665/4,096 pages (matches 0x9830c0 weight start = 1,661 pages to 4 pages).
+   - llama.cpp GGUF mapping (601.0 MiB, token_embd + 28 blocks): 0 full chunks; ~25-26 pages/token
+     (one embedding row lookup per token, never streamed).
+   - llama.cpp anon VMA (1,364.7 MiB, Rss 1,071.9 MiB): chunks 0-1 scratch (~10 MiB), chunks 2-18
+     unpopulated (272 MiB), chunks 19-47 = 28-layer fp16 KV cache (448 MiB resident; 2 MiB THP
+     explains post_session10's 193k jump and +512-page growth), tail of 47 + chunks 48-85 =
+     ~604 MiB (633.2 MB) repacked weights touched 100 % every token (28 blocks + ONE output.weight).
+   - Independent check: at 633.2 MB/token, llama t=1 on V3 streams 33.3 GB/s, matching the
+     32.8-33.2 GB/s 1-thread bandwidth probe (eliminating the earlier 42.0 GB/s anomaly).
+   BOTH ENGINES STREAM 633.2 MB/TOKEN -> TRUE NORMALIZATION FACTOR = 1.0 (equal bytes).
+
+=== CORRECTED FOUR-HOST TABLE AT EQUAL BYTES (--bw 1.0; scripts/g5_stats.py, 10k resamples) ===
+host / variant                          t1 [95% CI]          t2 [95% CI]          t4 [95% CI]          P(pass)  verdict
+M2 (VZ, 2p)           default           0.710 [0.701,0.716]  0.891 [0.886,0.898]  0.811 [0.760,0.868]    0.1%   FAIL
+M2 (VZ, 2p)           --fast            0.765 [0.757,0.776]  0.906 [0.898,0.909]  0.816 [0.765,0.871]    0.2%   FAIL
+M4 (VZ, 2p)           default           0.774 [0.768,0.778]  0.932 [0.928,0.936]  0.879 [0.878,0.880]    0.0%   FAIL
+M4 (VZ, 2p)           --fast            0.786 [0.781,0.791]  0.934 [0.932,0.938]  0.868 [0.867,0.869]    0.0%   FAIL
+Graviton 5 (V3, p1-3) default           0.737 [0.728,0.746]  0.774 [0.742,0.824]  0.796 [0.775,0.809]    0.0%   FAIL
+Graviton 5 (V3, p4)   default           0.708 [0.703,0.715]  0.770 [0.721,0.827]  0.801 [0.794,0.808]    0.0%   FAIL
+Graviton 5 (V3, p1-4) default           0.728 [0.687,0.748]  0.756 [0.696,0.828]  0.793 [0.766,0.813]    0.0%   FAIL
+Graviton 5 (V3, p1-3) --fast            0.862 [0.851,0.870]  0.871 [0.838,0.925]  0.919 [0.907,0.932]   33.7%   INCONCLUSIVE
+Cobalt-100 (N2, 3p)   default           0.578 [0.563,0.599]  0.612 [0.598,0.633]  0.653 [0.629,0.725]    0.0%   FAIL
+Cobalt-100 (N2, 3p)   --fast            0.691 [0.674,0.715]  0.733 [0.715,0.754]  0.752 [0.724,0.833]    0.0%   FAIL
+Under the true equal-bytes accounting, the default kernel FAILS >=0.90 at t in {2,4} on all 4 hosts.
+DECIDED 2026-12-01 (release 0.1): G5 = FAIL (non-blocking), recorded as measured (notes/06 §12.3).
+Files: golden/graviton/post_session{,2..11}.{sh,log}, graviton_chunkmap_*.txt, graviton_coldref*.txt,
+       graviton_roofprobe2.txt, graviton_llama_{pass4,native2,native3,sve1,sve2}.{csv,txt}, prof/.
+
+
+--- M4 ROOFPROBE: the per-block reduce costs ~0 on the M4 core (2026-12-01; notes/06 §12.4) ---
+scripts/roofprobe.c built natively on macOS (portable: mmap + NEON only), Apple clang 17,
+-O3 -march=armv8.2-a+dotprod+fp16, host quiet, no VM. Artifact: golden/m4/roofprobe_m4_native.txt
+  probe                          mode2 engine (reduce/block)   mode3 llama (1 reduce/row)   llama-engine
+  gate_proj cache-resident run1            60.01 GB/s                    59.70 GB/s             -0.5%
+                           run2            71.20                         76.71                  +7.7%
+                           run3 (steady)   82.82                         82.86                  +0.0%
+  lm_head DRAM-warm        run1            70.24                         72.98                  +3.9%
+                           run2            71.41                         65.82                  -7.8%
+Same probe on other cores (cache-resident): N2 +23%, V3 +14%. Confirms --fast = no-op on the M4.
+Methodology: macOS warm-up transient (60 -> 83 GB/s over the runs) exceeds the effect; read the steady run.
+
+=== Q-TABLE: PAIRED x86 RUN IN THE VIRTUALBOX VM (2026-12-01/02; notes/06 §13) ===
+Venue E-X (notes/05 §6): Intel Core i5-8265U (4 vCPU, AVX2+fma+f16c, no AVX-512/VNNI), Ubuntu 24.04,
+kernel 6.8.0-151, VirtualBox; facts in golden/x86/lscpu.txt.
+Engine  : upstream x86-64 asm-llm 14,712 B = the G2 binary (make inference FAST_Q8=1), the kernel the
+          AArch64 default reproduces (G2: token-exact on every high-margin position).
+llama   : pinned f6d944f6, GGML_NATIVE=OFF GGML_AVX2=ON GGML_OPENMP=OFF (the mirror of the ARM pairing
+          build), llama-bench -p 0 -n 64 -ngl 0 -r 7.
+Protocol: identical to the ARM hosts (scripts/g5_host_session.sh, passes 3, variant dflt, NWARM=3
+          NRUNS=10, cooldown 180 s, W1 31 prompt tokens / 64 generated). Log: golden/x86/x86_session.log.
+Files: golden/x86/x86_{dflt,llama}_pass{1,2,3}.{csv,txt}, prep.log, build-llama.log.
+
+=== G5 stats: x86  (bw-norm factor 1.0000, bootstrap 10000, seed 12345) ===
+llama-bench runs (mean±sd over 7 reps):
+  pass1  t1 16.84±0.20  t2 22.45±0.63  t4 22.66±0.19
+  pass2  t1 17.19±0.15  t2 22.27±0.63  t4 22.09±0.26
+  pass3  t1 16.92±0.15  t2 21.27±0.83  t4 22.03±0.22
+engine medians per pass (tok/s):
+  t1 22.46 21.90 21.94    t2 23.76 23.66 23.30    t4 23.43 23.43 23.08
+paired ratio asm-llm / llama-bench (pooled [95% CI], 10k resamples):
+  t1  1.298 [1.272, 1.329]
+  t2  1.074 [1.031, 1.135]
+  t4  1.048 [1.020, 1.071]
+
+Q-TABLE (decode tok/s ratio vs llama.cpp f6d944f6, same protocol, Qwen3-0.6B Q8_0, n=64):
+  host                        engine                  t1   [95% CI]            t2            t4
+  i5-8265U VM (x86-64 AVX2)   upstream FAST_Q8=1      1.298 [1.272,1.329]  1.074         1.048
+  Apple M2                     AArch64 default        0.710 [0.701,0.716]  0.891         0.811
+                               AArch64 --fast         0.765 [0.757,0.776]  0.906         0.816
+  Apple M4                     AArch64 default        0.774 [0.768,0.778]  0.932         0.879
+                               AArch64 --fast         0.786 [0.781,0.791]  0.934         0.868
+  AWS Graviton 5 (Neoverse-V3) AArch64 default        0.737 [0.728,0.746]  0.774         0.796
+                               AArch64 --fast         0.862 [0.851,0.870]  0.871         0.919
+  Azure Cobalt-100 (Neoverse-N2) AArch64 default      0.578 [0.563,0.599]  0.612         0.653
+                               AArch64 --fast         0.691 [0.674,0.715]  0.733         0.752
+Reading: upstream's single-thread claim reproduces in direction and magnitude on this VM
+(+29.8 % here vs +24.5 % claimed on an EPYC 7642 with an unpinned llama.cpp). At t>=2 the lead shrinks
+to +7 %/+5 %, where upstream claims +36 % (t4) on a 24-core EPYC: the VM is thread-scaling limited
+(engine t4/t1 = 1.06x, llama.cpp 1.31x), so the t>=2 cells are venue-limited. The t1 cell is the
+robust one: the kernel design that beats llama.cpp by ~30 % on x86-64 sits at 0.58-0.77 as the
+AArch64 default (instruction-stream-bound, notes/06 §11-12).
+Cross-check: the x86 engine's W1 chains (64 tokens at t=1/2/4) and W2 token are identical to all 30
+committed ARM engine matrices (default and --fast, M2/M4/V3/N2).

@@ -1,0 +1,19 @@
+GGUF: output.weight at 5951328, token_embd.weight at 171261792, 165306368 bytes each = 40358 pages; one 4 KiB page = 3.8 embedding rows
+warm-up run first, so that everything else is page-cached:
+  rc=0
+--- llama-bench -t 1 -n 16 -r 1   [evictor on: none]
+ru: elapsed 0.50 s   major faults      0   minor faults 6233
+--- llama-bench -t 1 -n 16 -r 1   [evictor on: token_embd]
+ru: elapsed 0.76 s   major faults      0   minor faults 6521
+evictor: 6161 DONTNEED passes over [171261792, 336568160) of qwen3-0.6b-q8_0.gguf in 25 s
+--- llama-bench -t 1 -n 16 -r 1   [evictor on: output]
+ru: elapsed 1.95 s   major faults      0   minor faults 6578
+evictor: 6154 DONTNEED passes over [5951328, 171257696) of qwen3-0.6b-q8_0.gguf in 25 s
+--- llama-bench -t 1 -n 16 -r 1   [evictor on: token_embd_again]
+ru: elapsed 1.95 s   major faults      0   minor faults 6242
+evictor: 6156 DONTNEED passes over [171261792, 336568160) of qwen3-0.6b-q8_0.gguf in 25 s
+--- control, our engine (asmbin: lm_head at 0x9830c0, streamed once per token)
+[asm-llm] prefill: 25 tok in 984.00 ms (25.00 tok/s)
+ru: elapsed 1.37 s   major faults     32   minor faults 7848
+evictor: 4908 DONTNEED passes over [9973952, 175280320) of qwen3-0.6b-q8_0.asmbin in 20 s
+[post5 06:07:29Z] POST5 DONE

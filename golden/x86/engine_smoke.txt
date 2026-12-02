@@ -1,0 +1,5 @@
+PROMPT_TOKENS:151644,872,198,13048,151645,198,151644,77091,198,151667,271,151668,271
+Hello! How can
+GEN_TOKENS:9707,0,2585,646
+[asm-llm] prefill: 13 tok in 460.10 ms (28.25 tok/s)
+[asm-llm] decode : 4 tok in 131.40 ms (22.83 tok/s, threads=1)

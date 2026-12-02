@@ -1,18 +1,27 @@
-.env
-*.o
-*.bin
+# llm.asm_arm64 — the AArch64 port plus its evaluation record. Never
+# commit: models, keys, binary dumps, build outputs.
+
+# models & large artifacts
+models/
+models-bin/
 *.asmbin
 *.gguf
 *.safetensors
-*.ckpt
-*.iso
-*.r1m
-*.sqlite*
-build/
-runs/
-models/
-data/
-checkpoints/
-.venv/
+
+# secrets
+*.pem
+*_key
+known_hosts*
+
+# debug dumps & binaries
+*.bin
+*.o
+aarch64/build*/
+repo/build*/
+dbg_*.bin
+core*
+
+# notes tmp
+notes_tmp_0000/
+.DS_Store
 __pycache__/
-*.log

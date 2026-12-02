@@ -1,0 +1,48 @@
+Prompt (25 tokens): 'Explain how a CPU cache works in 3 concise sentences.'
+Prompt IDs: [151644, 872, 198, 840, 20772, 1246, 264, 13940, 6500, 4278, 304, 220, 18, 63594, 22870, 13, 151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271]
+
+[Python .asmbin Q8_0 ref] (36.9s, 52 tokens):
+  top5 ids   : [32, 785, 16, 12, 31615]
+  top5 logits: [25.9168, 24.9683, 24.3802, 21.354, 17.9408]
+  gen ids    : [32, 13940, 6500, 374, 264, 2613, 3311, 315, 4938, 1483, 311, 3553, 13814, 24758, 821, 323, 11221, 13, 1084, 25271, 279, 1184, 369, 803, 4938, 553, 27572, 821, 429, 374, 24758, 1549, 6157, 13, 1096, 34950, 5068, 553, 76291, 279, 1372, 315, 3039, 821, 3880, 311, 387, 30403, 504, 1887, 4938, 13]
+  decoded    : 'A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It reduces the need for more memory by storing data that is accessed again quickly. This improves performance by minimizing the number of times data needs to be retrieved from main memory.'
+Prompt (25 tokens): 'Explain how a CPU cache works in 3 concise sentences.'
+Prompt IDs: [151644, 872, 198, 840, 20772, 1246, 264, 13940, 6500, 4278, 304, 220, 18, 63594, 22870, 13, 151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271]
+
+[Python .asmbin Q8_0 ref] (36.8s, 52 tokens):
+  top5 ids   : [32, 785, 16, 12, 31615]
+  top5 logits: [25.9168, 24.9683, 24.3802, 21.354, 17.9408]
+  gen ids    : [32, 13940, 6500, 374, 264, 2613, 3311, 315, 4938, 1483, 311, 3553, 13814, 24758, 821, 323, 11221, 13, 1084, 25271, 279, 1184, 369, 803, 4938, 553, 27572, 821, 429, 374, 24758, 1549, 6157, 13, 1096, 34950, 5068, 553, 76291, 279, 1372, 315, 3039, 821, 3880, 311, 387, 30403, 504, 1887, 4938, 13]
+  decoded    : 'A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It reduces the need for more memory by storing data that is accessed again quickly. This improves performance by minimizing the number of times data needs to be retrieved from main memory.'
+Traceback (most recent call last):
+  File "/Users/trader/Documents/ZCode/Porting/llm-asm/repo/scripts/verify_ref.py", line 458, in <module>
+    main()
+  File "/Users/trader/Documents/ZCode/Porting/llm-asm/repo/scripts/verify_ref.py", line 344, in main
+    chat_str = tok.apply_chat_template(
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/miniconda3/envs/llmport/lib/python3.12/site-packages/transformers/tokenization_utils_base.py", line 3146, in apply_chat_template
+    chat_template = self.get_chat_template(chat_template, tools)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/miniconda3/envs/llmport/lib/python3.12/site-packages/transformers/tokenization_utils_base.py", line 3384, in get_chat_template
+    raise ValueError(
+ValueError: Cannot use chat template functions because tokenizer.chat_template is not set and no template argument was passed! For information about writing templates and setting the tokenizer.chat_template attribute, please see the documentation at https://huggingface.co/docs/transformers/main/en/chat_templating
+W1128 22:14:58.179000 6247 site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Prompt (25 tokens): 'Explain how a CPU cache works in 3 concise sentences.'
+Prompt IDs: [151644, 872, 198, 840, 20772, 1246, 264, 13940, 6500, 4278, 304, 220, 18, 63594, 22870, 13, 151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271]
+
+[Python .asmbin Q8_0 ref] (62.2s, 52 tokens):
+  top5 ids   : [32, 785, 16, 12, 31615]
+  top5 logits: [25.9168, 24.9683, 24.3802, 21.354, 17.9408]
+  gen ids    : [32, 13940, 6500, 374, 264, 2613, 3311, 315, 4938, 1483, 311, 3553, 13814, 24758, 821, 323, 11221, 13, 1084, 25271, 279, 1184, 369, 803, 4938, 553, 27572, 821, 429, 374, 24758, 1549, 6157, 13, 1096, 34950, 5068, 553, 76291, 279, 1372, 315, 3039, 821, 3880, 311, 387, 30403, 504, 1887, 4938, 13]
+  decoded    : 'A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It reduces the need for more memory by storing data that is accessed again quickly. This improves performance by minimizing the number of times data needs to be retrieved from main memory.'
+
+[Tokenizer check vs HF] exact_match=True
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:02<11:17,  2.19s/it]Loading weights:  72%|███████▏  | 224/311 [00:02<00:00, 136.71it/s]Loading weights: 100%|██████████| 311/311 [00:02<00:00, 106.10it/s]
+
+[Python .asmbin Q8_0 vs PyTorch FP32]
+  max_abs_diff     : 0.478670
+  mean_abs_diff    : 0.114347
+  cosine_similarity: 0.9997449
+  top1_match       : True
+  greedy_prefix    : 19/52 tokens
+  PT decoded       : 'A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be accessed again quickly. The cache is organized in a way that allows it to store both data and instructions in memory, reducing the need for the CPU to fetch them from'

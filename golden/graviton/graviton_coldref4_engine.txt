@@ -1,0 +1,28 @@
+--- run 1, 13:58:29Z
+pid 3744: 1 matching VMA(s)
+VMA ef2111e00000-ef21383aa000 r--p /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.asmbin: Size 628392 kB, Rss 623756 kB, Referenced 619344 kB
+  MADV_COLD over 643473408 B -> 643473408 errno 0 in 1.4 ms
+    +0.0 s: Referenced 78464 kB = 19616 pages (77 MiB)
+    +0.0 s: Referenced 325852 kB = 81463 pages (318 MiB)
+    +0.0 s: Referenced 618656 kB = 154664 pages (604 MiB)
+    +0.1 s: Referenced 618664 kB = 154666 pages (604 MiB)
+    +0.1 s: Referenced 618668 kB = 154667 pages (604 MiB)
+    +0.2 s: Referenced 618684 kB = 154671 pages (604 MiB)
+    +0.4 s: Referenced 618696 kB = 154674 pages (604 MiB)
+    +0.8 s: Referenced 618708 kB = 154677 pages (604 MiB)
+    +1.6 s: Referenced 618720 kB = 154680 pages (604 MiB)
+    +3.2 s: Referenced 618724 kB = 154681 pages (604 MiB)
+--- run 2, 13:58:34Z
+pid 3758: 1 matching VMA(s)
+VMA ff109ba00000-ff10c1faa000 r--p /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.asmbin: Size 628392 kB, Rss 623756 kB, Referenced 619352 kB
+  MADV_COLD over 643473408 B -> 643473408 errno 0 in 1.4 ms
+    +0.0 s: Referenced 87236 kB = 21809 pages (85 MiB)
+    +0.0 s: Referenced 336288 kB = 84072 pages (328 MiB)
+    +0.0 s: Referenced 618656 kB = 154664 pages (604 MiB)
+    +0.1 s: Referenced 618660 kB = 154665 pages (604 MiB)
+    +0.1 s: Referenced 618668 kB = 154667 pages (604 MiB)
+    +0.2 s: Referenced 618688 kB = 154672 pages (604 MiB)
+    +0.4 s: Referenced 618696 kB = 154674 pages (604 MiB)
+    +0.8 s: Referenced 618708 kB = 154677 pages (604 MiB)
+    +1.6 s: Referenced 618720 kB = 154680 pages (604 MiB)
+    +3.2 s: Referenced 618732 kB = 154683 pages (604 MiB)

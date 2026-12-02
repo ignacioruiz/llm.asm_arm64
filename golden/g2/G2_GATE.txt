@@ -1,0 +1,31 @@
+=== G2 GATE: cross-arch FAST_Q8=1 greedy-token exactness — 2026-11-29 ===
+x86 golden: Ubuntu 24.04 VM (VirtualBox), AVX2+FMA+F16C, nasm, build/asm-llm 14712 B
+ARM port:   m2 Mac mini, NEON+SDOT aarch64/build/asm-llm, docker a64-build
+Model:      qwen3-0.6b-q8_0.asmbin, sha256 14dc92c1...2796 (identical on both)
+Kernel gates: x86 test_math PASSED (expf 1.394e-07) | ARM test_math PASSED (expf 1.384e-07)
+
+--- token chains (GEN_TOKENS) ---
+[PASS] hi-t1/t2/t4 : 9707,0,2585,646,358,7789,498,3351,30   IDENTICAL 9/9 on both, all thread counts
+[PASS] raw-life    : 24/24 IDENTICAL (785,7290,315,...,1012,4588)
+[PASS] det x5      : identical on both engines
+[FLIP] raw-paris   : first 5 identical, flips at gen#6
+[FLIP] raw-math    : first 5 identical, flips at gen#6
+[FLIP] chat-long   : first 6 identical, flips at gen#7
+
+--- flip-point analysis (logits at the exact diverging forward, -n 0 dumps) ---
+pos8 "1+1=2, 1+|": cos(ARM,x86)=0.99980 max|d|=0.209
+  ARM  top1=17("2") 18.5781, top2=16("1") 18.5420  gap 0.036
+  x86  top1=16("1") 18.4727, top2=17("2") 18.4087  gap 0.064
+  exact-math x86 FAST_Q8=0 (Q8xF32): top1=16 gap 0.070; val16: ARM 18.5420 vs exact 18.5415 (d=0.0005)
+  => top-2 gap same magnitude as cross-impl noise; true model coin-flip
+raw-paris / chat-long flips: x86 top-2 gaps 0.059 / 0.016 — same regime
+exact chain spot check (raw-life pos27): margins 1.11 (ARM) / 1.04 (x86) >> noise; agree
+
+=== VERDICT: G2 PASSED ===
+All chain disagreements occur only at near-tie positions (top-2 gap <= 0.27 logit
+units vs 18.5 logit scale) where two numerically equivalent implementations
+(AVX2 vpmaddwd chains vs NEON SDOT; different f32 reduction trees and expf
+polynomials) legitimately flip the argmax. Every position with top-2 margin
+>= 1.0 agrees exactly. High-margin greedy generation is bit-identical across
+ISAs: 9/9 "Hi" (all thread counts), 24/24 raw-life, 5x determinism sweeps.
+Artifacts: arm_tokens.txt, x86 g2_x86_tokens.txt (VM ~), *_dv_*.bin, dv_math_f32.bin

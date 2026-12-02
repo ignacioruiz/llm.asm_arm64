@@ -1,0 +1,8 @@
+[g5_host_session 16:08:47] host: Neoverse-N2, 4 cpus, up 48 minutes
+[g5_host_session 16:08:47] engine: /home/azuser/llm-asm/aarch64/build/asm-llm  model: /home/azuser/models/qwen3-0.6b-q8_0.asmbin  gguf: /home/azuser/models/qwen3-0.6b-q8_0.gguf  llama-bench: /home/azuser/llama.cpp/build-llama/bin/llama-bench
+[g5_host_session 16:08:48] sha256 (first 16): model 14dc92c18dfd4182  gguf 563db96e8c701013
+[g5_host_session 16:08:48] === 1. engine matrix: 0 passes x {dflt, fast:--fast}, cooldown 180s before every matrix ===
+[g5_matrix] ALL DONE (0 passes x 2 variants) -> /home/azuser/golden/<variant>_pass<k>.csv
+[g5_host_session 16:08:48] === 2. llama-bench after 180s cooldown ===
+[g5_host_session 16:12:20] llama-bench rc=0, 3 csv rows -> /home/azuser/golden/cobalt_llama_bench.csv
+[g5_host_session 16:12:20] ALL DONE -> /home/azuser/golden/cobalt_{dflt,fast}_pass<k>.csv, cobalt_llama_bench.csv

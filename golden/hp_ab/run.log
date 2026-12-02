@@ -1,0 +1,46 @@
+[hp_ab 22:51:24] A copy: cp /Users/trader/Documents/ZCode/Porting/llm-asm/models-bin/qwen3-0.6b-q8_0.asmbin -> /tmp/hp_ab2/model4k.asmbin
+[hp_ab 22:51:26] engine: /tmp/colima/seam/repo/aarch64/build-thp/asm-llm (68312 B)
+[hp_ab 22:51:26] THP: always [madvise] never | shmem: always within_size advise [never] deny force
+[hp_ab] mount: tmpfs /mnt/hp_never tmpfs rw,relatime,size=716800k,inode64 0 0
+[hp_ab] mount: tmpfs /mnt/hp_always tmpfs rw,relatime,size=716800k,inode64,huge=always 0 0
+[hp_ab] mount: tmpfs /mnt/hp_always2 tmpfs rw,relatime,size=716800k,inode64,huge=always 0 0
+[hp_ab] model: -rw-r--r-- 1 root   root   643469504 Dec  1 18:00 /mnt/hp_always2/model.asmbin
+[hp_ab] model: -rw-r--r-- 1 trader trader 643469504 Dec  1 22:51 /tmp/hp_ab2/model4k.asmbin
+[hp_ab] meminfo: AnonHugePages:         0 kB
+[hp_ab] meminfo: ShmemHugePages:  1050624 kB
+[hp_ab] meminfo: FileHugePages:         0 kB
+[hp_ab] meminfo: Hugepagesize:       2048 kB
+[hp_ab 22:51:26] === B2: does the THP engine map the model with 2 MiB entries? ===
+[hp_ab 22:51:29] B huge=always tmpfs (/mnt/hp_always2/model.asmbin), pid 40647, 3 s into the decode:
+[hp_ab]   ecf3db600000-ecf3f7768000 rw-p 00000000 00:00 0
+[hp_ab]      size=449MiB KernelPageSize=4 kB Rss=101636 kB ShmemHugePages=None ShmemPmdMapped=0 kB AnonHugePages=69632 kB
+[hp_ab]   ecf3f7800000-ecf41ddaa000 r--p 00000000 00:30 2                          /mnt/hp_always2/model.asmbin
+[hp_ab]      size=613MiB KernelPageSize=4 kB Rss=628392 kB ShmemHugePages=None ShmemPmdMapped=477184 kB AnonHugePages=0 kB
+[hp_ab 22:51:29] B huge=always tmpfs: model ShmemPmdMapped = 477184 kB
+[hp_ab 22:51:32] A ext4 copy (/tmp/hp_ab2/model4k.asmbin), pid 40656, 3 s into the decode:
+[hp_ab]   fa22d7400000-fa22f3568000 rw-p 00000000 00:00 0
+[hp_ab]      size=449MiB KernelPageSize=4 kB Rss=126544 kB ShmemHugePages=None ShmemPmdMapped=0 kB AnonHugePages=98304 kB
+[hp_ab]   fa22f3600000-fa2319baa000 r--p 00000000 fd:01 262527                     /tmp/hp_ab2/model4k.asmbin
+[hp_ab]      size=613MiB KernelPageSize=4 kB Rss=625704 kB ShmemHugePages=None ShmemPmdMapped=0 kB AnonHugePages=0 kB
+[hp_ab 22:51:32] A ext4 copy: model ShmemPmdMapped = 0 kB
+[hp_ab 22:51:32] B has 466 MiB of the model under 2 MiB entries; A has 0 MiB
+[hp_ab 22:51:32] === B3: matrix A B A B, cooldown 120s between passes ===
+[hp_ab 22:51:32] pass never_pass1 -> /tmp/colima/seam/out/hp_ab/hp_never_pass1.csv (/tmp/hp_ab2/model4k.asmbin, NRUNS=10)
+MATRIX DONE -> /tmp/colima/seam/out/hp_ab/hp_never_pass1.csv
+[hp_ab 22:55:02] cooldown 120s
+[hp_ab 22:57:05] pass always2_pass1 -> /tmp/colima/seam/out/hp_ab/hp_always2_pass1.csv (/mnt/hp_always2/model.asmbin, NRUNS=10)
+MATRIX DONE -> /tmp/colima/seam/out/hp_ab/hp_always2_pass1.csv
+[hp_ab 23:00:28] cooldown 120s
+[hp_ab 23:02:31] pass never_pass2 -> /tmp/colima/seam/out/hp_ab/hp_never_pass2.csv (/tmp/hp_ab2/model4k.asmbin, NRUNS=10)
+MATRIX DONE -> /tmp/colima/seam/out/hp_ab/hp_never_pass2.csv
+[hp_ab 23:06:00] cooldown 120s
+[hp_ab 23:08:02] pass always2_pass2 -> /tmp/colima/seam/out/hp_ab/hp_always2_pass2.csv (/mnt/hp_always2/model.asmbin, NRUNS=10)
+MATRIX DONE -> /tmp/colima/seam/out/hp_ab/hp_always2_pass2.csv
+[hp_ab 23:11:26] outputs:
+total 48
+-rw-r--r-- 1 trader trader 10022 Dec  1 23:00 hp_always2_pass1.csv
+-rw-r--r-- 1 trader trader 10022 Dec  1  2026 hp_always2_pass2.csv
+-rw-r--r-- 1 trader trader 10022 Dec  1 22:55 hp_never_pass1.csv
+-rw-r--r-- 1 trader trader 10022 Dec  1 23:06 hp_never_pass2.csv
+[hp_ab 23:11:26] HPAB DONE
+HPAB DONE

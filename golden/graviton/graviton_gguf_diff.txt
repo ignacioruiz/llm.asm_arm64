@@ -1,0 +1,16 @@
+A = models/qwen3-0.6b-q8_0.vmconvert.gguf
+B = models/qwen3-0.6b-q8_0.gguf
+A: GGUF v3 b'GGUF', 33 KV fields, 311 tensors, metadata + tensor directory = 5951424 bytes, tensor bytes = 798801920
+B: GGUF v3 b'GGUF', 30 KV fields, 311 tensors, metadata + tensor directory = 5951328 bytes, tensor bytes = 798801920
+
+-- KV only in A:
+  general.sampling.temp (FLOAT32) = [0.6000000238418579]
+  general.sampling.top_k (INT32) = [20]
+  general.sampling.top_p (FLOAT32) = [0.949999988079071]
+-- KV only in B:
+-- KV in both but different:
+  GGUF.kv_count: A ('UINT64', '[33]')  |  B ('UINT64', '[30]')
+
+-- tensors: 311 vs 311; 311 with identical name/type/shape/size (data offsets compared below); 0 otherwise different
+   data-offset shifts (B - A) among those: [-96]
+-- tensor bytes by type (A): {'Q8_0': 798539776, 'F32': 262144}

@@ -1,0 +1,26 @@
+[g5_host_session 16:23:33] host: Neoverse-N2, 4 cpus, up 1 hour, 3 minutes
+[g5_host_session 16:23:33] engine: /home/azuser/llm-asm/aarch64/build/asm-llm  model: /home/azuser/models/qwen3-0.6b-q8_0.asmbin  gguf: /home/azuser/models/qwen3-0.6b-q8_0.gguf  llama-bench: /home/azuser/llama.cpp/build-llama/bin/llama-bench
+[g5_host_session 16:23:34] sha256 (first 16): model 14dc92c18dfd4182  gguf 563db96e8c701013
+[g5_host_session 16:23:34] passes: 3  cooldown: 180s  variants: dflt fast:--fast  NWARM=3 NRUNS=10
+[g5_host_session 16:23:34] === pass 1/3 ===
+[g5_host_session 16:23:34] cooldown 180s -> /home/azuser/golden/cobalt2_dflt_pass1.csv (EXTRA='')
+MATRIX DONE -> /home/azuser/golden/cobalt2_dflt_pass1.csv
+[g5_host_session 16:35:41] cooldown 180s -> /home/azuser/golden/cobalt2_fast_pass1.csv (EXTRA='--fast')
+MATRIX DONE -> /home/azuser/golden/cobalt2_fast_pass1.csv
+[g5_host_session 16:46:35] cooldown 180s -> llama-bench (pass 1)
+[g5_host_session 16:50:09] llama-bench rc=0, 3 csv rows -> /home/azuser/golden/cobalt2_llama_pass1.csv
+[g5_host_session 16:50:09] === pass 2/3 ===
+[g5_host_session 16:50:09] cooldown 180s -> /home/azuser/golden/cobalt2_dflt_pass2.csv (EXTRA='')
+MATRIX DONE -> /home/azuser/golden/cobalt2_dflt_pass2.csv
+[g5_host_session 17:02:19] cooldown 180s -> /home/azuser/golden/cobalt2_fast_pass2.csv (EXTRA='--fast')
+MATRIX DONE -> /home/azuser/golden/cobalt2_fast_pass2.csv
+[g5_host_session 17:13:18] cooldown 180s -> llama-bench (pass 2)
+[g5_host_session 17:16:50] llama-bench rc=0, 3 csv rows -> /home/azuser/golden/cobalt2_llama_pass2.csv
+[g5_host_session 17:16:50] === pass 3/3 ===
+[g5_host_session 17:16:50] cooldown 180s -> /home/azuser/golden/cobalt2_dflt_pass3.csv (EXTRA='')
+MATRIX DONE -> /home/azuser/golden/cobalt2_dflt_pass3.csv
+[g5_host_session 17:28:59] cooldown 180s -> /home/azuser/golden/cobalt2_fast_pass3.csv (EXTRA='--fast')
+MATRIX DONE -> /home/azuser/golden/cobalt2_fast_pass3.csv
+[g5_host_session 17:39:56] cooldown 180s -> llama-bench (pass 3)
+[g5_host_session 17:43:28] llama-bench rc=0, 3 csv rows -> /home/azuser/golden/cobalt2_llama_pass3.csv
+[g5_host_session 17:43:28] ALL DONE -> /home/azuser/golden/cobalt2_* (analyse: g5_stats.py /home/azuser/golden cobalt2)

@@ -1,0 +1,18 @@
+pidfd_open -> 4 errno 0
+before: {}
+MADV_COLD over 955961344 B -> 955961344 errno 0 in 0.5 ms
+  +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.2 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.4 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.8 s: Referenced 0 kB = 0 pages (0 MiB)
+  +1.6 s: Referenced 0 kB = 0 pages (0 MiB)
+  +3.2 s: Referenced 0 kB = 0 pages (0 MiB)
+pidfd_open -> 4 errno 0
+before: {}
+MADV_COLD over 955961344 B -> 955961344 errno 0 in 0.6 ms
+  +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.2 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.4 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.8 s: Referenced 0 kB = 0 pages (0 MiB)
+  +1.6 s: Referenced 0 kB = 0 pages (0 MiB)
+  +3.2 s: Referenced 0 kB = 0 pages (0 MiB)

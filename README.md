@@ -1,243 +1,186 @@
-# llm.asm
+# llm.asm_arm64 — Qwen3-0.6B inference in pure AArch64 assembly
 
-**Three complete LLM projects written in 100% pure x86-64 NASM assembly.**
-Zero C, zero C++, zero Rust, zero libc, zero libm, zero runtime dependencies.
+A pure-AArch64 reimplementation of [alesha-pro/llm.asm](https://github.com/alesha-pro/llm.asm)'s
+Qwen3-0.6B inference engine: hand-written GNU-as assembly, zero libc, zero
+runtime dependencies, **bit-exact with the x86-64 original**. This repository
+holds the port (`aarch64/`), the evaluator image (`infra/Dockerfile`, §5) and
+the complete evaluation record — notes, gate artifacts, benchmark matrices
+and scripts. The port's own history, one commit per experiment, follows
+upstream's in `git log`.
 
-Assembled directly with `nasm` and linked with `ld`. Every math kernel (`expf`, `sincosf`, `RMSNorm`, `RoPE`, `SiLU`, `Softmax`), AVX2+FMA+F16C GEMM/GEMV engine, BPE tokenizer, `clone()`/`futex()` thread pool, bare-metal SMP kernel, analytical backward pass, AdamW optimizer, and live Unicode Braille TUI is hand-written x86-64 assembly (`17,252` lines total across all three projects).
+**Status: preview release.** Correctness gates G1/G2 pass on five
+architectures. The performance gate G5 (≥ 90 % of `llama.cpp`) **fails,
+non-blocking** — recorded as measured; see §3. Stage 5 (a bare-metal AArch64
+OS) is planned, not built (`notes/07`).
 
-## The Projects
+## 1. What is in this repository
 
-| Project | Binary | Size | Deps | Key Numbers |
-|---|---|---:|---:|---|
-| **[01-qwen3-inference/](01-qwen3-inference/)** | `build/asm-llm` | **14,712 B** *(14,008 B `FAST_Q8=0`)* | **0** | Pure x86-64 NASM static Linux ELF running `Qwen/Qwen3-0.6B` (Q8_0, built-in BPE tokenizer, GQA + QK-Norm + RoPE + SwiGLU, single-shot & `--chat` multi-turn KV-cache REPL). **`FAST_Q8=1` (default):** **126.8 tok/s** decode at 40T (**20.7 tok/s** at 1T), **+18% to +36% faster than `llama.cpp` CPU (`Q8_0`) across 1..40T**, **`0.99965`** cosine & **64/64** exact greedy tokens vs PyTorch FP32. |
-| **[02-baremetal-os/](02-baremetal-os/)** | `build/asm-llm-os.elf` | **24,252 B** *(23,612 B `FAST_Q8=0`)* | **0** | Pure x86-64 NASM bootable bare-metal `Qwen3-0.6B` OS with no Linux or Windows. Multiboot 1 -> Long Mode -> AVX2/FMA/F16C -> ACPI/APIC SMP -> VGA + PS/2 + COM1 multi-turn KV-cache chat (`/clear`, `/think`, `/bench`). **74–94 ms** boot, **134.9 tok/s** KVM EPYC (**23.7 tok/s** 1 vCPU, **136.6 tok/s** peak), **55.4 tok/s** live on Proxmox Xeon E5-2670 v3 with **0 GB** disk. |
-| **[03-minigpt-train/](03-minigpt-train/)** | `build/asm-gpt-train` | **32,944 B** | **0** | Pure x86-64 NASM FP32 Mini-GPT trainer and sampler. Register-blocked `6x16` AVX2+FMA SGEMM, full analytical backward pass (**`1.0000000000`** cosine across all 21 gradient tensors vs PyTorch CPU), decoupled AdamW, **27,662 train tok/s**, live 80x24 Braille TUI, `val_loss 4.19 -> 1.51` on TinyShakespeare in 4 min. |
-| **[04-ring1-kernel-surgeon/](04-ring1-kernel-surgeon/)** | `04-ring1-kernel-surgeon/build/surgeon.elf` | **75,424 B** | **0** *(freestanding NASM + zero-libc C)* | Bare-metal Type-1 AMD SVM hypervisor (`Ring -1`) running beneath unmodified Linux `5.15` (`Ring 0`) with an embedded **MiniCPM5-2B `Q4_K_M`** engine across 24 LAPIC SMP cores, NPT memory isolation, live `efifb` HUD, static x86-64 patch validator, and single-level KVM verifier RL. **97.54% pass@1** (`119/122` unseen test scenarios, `0%` dangerous continues) vs **16.39%** base. |
-| **[05-ebpf-jev/](05-ebpf-jev/)** | `05-ebpf-jev/ml/out/ebpf_jev_model.bin` | **21,280 B** *(INT8 weights)* | **0** *(in-kernel eBPF LSM)* | Fixed-point INT8 recurrent decision model (`64 -> 64 -> 4` + FNV-1a 3-gram embeddings) running directly inside four Linux `6.12.118` eBPF LSM hooks (`21,457` verified insns / 1M limit, `0` floats, `0` tail calls, `0` userspace RTT). Carries 32-byte `h[32]` state in `BPF_MAP_TYPE_TASK_STORAGE` across `fork()`/`execve()`, blocks secret exfiltration with `-EPERM` at **5.65 µs** median hook latency (**12.25 µs** p99), **0** false denies / 1,000 across 3,840 unseen workflows (**75%** strict-gate recall vs **50%** stateless, **0.947** evasion F1), **500/500** `0-LSB` parity, and live atomic weight hot-swap. |
+| Path | Contents |
+|---|---|
+| `README.md` | This file |
+| `aarch64/` | **The port**: kernels, transformer, engine CLI, thread pool, tests, profiler, `Makefile.aarch64`, `PORTING.md` (18 files; build: §5 or `make -f aarch64/Makefile.aarch64 llm`) |
+| `LICENSE` | MIT — upstream © alesha-pro, the AArch64 port © Ignacio Ruiz |
+| `docs/upstream-README.md` | The upstream x86-64 project's README, kept for context; its sources are at github.com/alesha-pro/llm.asm |
+| `REPORT.md`, `notes/01–06` | Review, security assessment, ARM64 feasibility study, style guide, G5 protocol, G5 assessment |
+| `notes/07-stage5-baremetal-a64.md` | Stage 5 plan (bare-metal AArch64 OS): the platform seam, proven on Linux; huge pages measured |
+| `PORT-PLAN.md` | The port plan: stages 0–6, gates G1–G7, environments, schedule |
+| `golden/` | Gate artifacts and every benchmark matrix (`g5/`, `cobalt/`, `m4/`, `graviton/`), profiles (`prof/`) |
+| `scripts/`, `tools/`, `infra/` | Build/gate drivers, benchmark protocol, bootstrap scripts for bare Linux ARM hosts, flamegraph tool, Dockerfiles (`infra/Dockerfile` = evaluator image, §5; `Dockerfile.a64-perf` = full dev/benchmark environment) |
+| `cobalt-profiling/` | All Cobalt-100 profiling material (phase profiles, flamegraphs, scheme probe) |
+| `golden/` also holds the seam gates (`seam/`), the huge-page A/B (`hp_ab/`) and the paired x86 run (`x86/`) |
 
----
+**The x86-64 original is not included** — it lives upstream; only its
+README is kept here (`docs/upstream-README.md`). The model file
+`qwen3-0.6b-q8_0.asmbin` (614 MiB) is a release asset, not in git.
 
-## Head-to-Head CPU Decode Benchmark: `llm.asm` vs `llama.cpp` (`Qwen3-0.6B Q8_0`)
+## 2. What was built and proven
 
-Measured on the same machine (**AMD EPYC 7642**, 47C online, 256 MiB L3, DDR4, CPU-only `-ngl 0`), same model (`Qwen3-0.6B Q8_0`: `613.66 MiB` `.asmbin` v2 FP16-scale vs `604.15 MiB` GGUF `Q8_0`), `34` prompt tokens / `64` generated tokens, `3`-run average:
+Stages 0–2 of `PORT-PLAN.md` are complete:
 
-| Threads | `llm.asm` (`FAST_Q8=0`, FP32 act) | `llama.cpp` (`Q8_0`, `-ngl 0`) | **`llm.asm` (`FAST_Q8=1`, 14.7 KB)** | **vs `llama.cpp`** | **Bare-Metal OS KVM (`FAST_Q8=1`)** |
-|---:|---:|---:|---:|---:|---:|
-| **1** | 7.18 tok/s | 16.63 tok/s | **20.70 tok/s** | **1.24x (+24.5%)** | **23.67 tok/s** |
-| **4** | 28.12 tok/s | 51.08 tok/s | **69.24 tok/s** | **1.36x (+35.6%)** | **78.89 tok/s** |
-| **8** | 53.09 tok/s | 80.79 tok/s | **103.64 tok/s** | **1.28x (+28.3%)** | **118.08 tok/s** |
-| **16** | 77.50 tok/s | 103.03 tok/s | **121.86 tok/s** | **1.18x (+18.3%)** | **134.94 tok/s** |
-| **24** | 91.88 tok/s | 104.11 tok/s | **123.72 tok/s** | **1.19x (+18.8%)** | **132.90 tok/s** |
-| **32** | 96.63 tok/s | 103.82 tok/s | **122.51 tok/s** | **1.18x (+18.0%)** | **133.75 tok/s** |
-| **40** | 98.50 tok/s | 105.08 tok/s | **125.86 tok/s** *(peak 126.81)* | **1.20x (+19.8%)** | — |
+| Stage | Deliverable | Gate |
+|---|---|---|
+| 0 | Toolchain (GNU `as`, `.arch armv8.2-a+dotprod+fp16`), x86 golden baseline | passed |
+| 1a | Syscalls (asm-generic numbers) + BPE tokenizer | tokenizer bit-exact vs golden |
+| 1c | 15 NEON math kernels (`expf`, `sincos`, RoPE, RMSNorm, softmax, SiLU, …) | `expf` 1.38e-7, RMSNorm 2.06e-7, SiLU 6.77e-8 (`golden/stage1c_math_gate.txt`) |
+| 1d | Q8_0 SDOT matmul (2× `sdot` per 32-byte block), quantize, dequant | 9.5e-7 (`golden/stage1d_matmul_gate.txt`) |
+| 1e | `clone()`+`futex()` thread pool with explicit AArch64 memory ordering | t=1/2/4 identical |
+| 1f | Transformer + `.asmbin` loader (format reused byte-for-byte) | end-to-end |
+| 2 | `asm-llm` Linux AArch64 CLI (`-m -p -n -t`, `--chat`, `--fast`) | **G2** |
 
-*(Note: `llama.cpp` uses batched GEMM for prompt prefill `pp34`, whereas `llm.asm` runs token-by-token GEMV. For autoregressive decode `tg64`, `llm.asm` (`FAST_Q8=1`) combines INT8xINT8 AVX2 `vpmaddubsw`/`vpmaddwd`, `.asmbin` v2 FP16 block scales (`F16C vcvtph2ps`), monotonic next-row prefetch, contiguous head-major KV-cache, and parallel GQA attention — beating `llama.cpp` by +18%..+36% across 1..40 threads while producing bit-exact deterministic outputs across all thread counts. The bare-metal OS gains another ~10% from 2 MiB huge-page identity mapping.)*
+**G2 — cross-architecture exactness — PASSED (2026-11-29).** `FAST_Q8=1`
+greedy tokens are identical x86 ↔ AArch64: 9/9 "Hi" at t=1/2/4, 24/24
+raw-life, 5× determinism. Three chains flip only at model coin-flip positions
+(top-2 gap ≤ 0.27 logit units vs cross-implementation noise ~0.2–0.5; an
+exact-math `FAST_Q8=0` control confirms). Gate record with the flip-point
+analysis: `golden/g2/G2_GATE.txt`; token chains: `golden/g2/arm_tokens.txt`.
+The ARM default kernel's logits are **byte-identical to the m2 oracle** on
+Apple M2, Apple M4, Azure Cobalt-100 (Neoverse-N2) and AWS Graviton 5
+(Neoverse-V3), at t=1/2/4 — the Graviton `verify_fast.sh` output is committed
+(`golden/graviton/host_up{2,3,4}.log`, "t=N logits == oracle"), and the
+64-token W1 chains are inside every G5 matrix.
 
----
+**G1 — kernel parity — PASSED** at the x86 tolerances (`golden/stage1*_*.txt`).
 
-## Live Output & Visual Proof
+`--fast` (opt-in, never default): a llama-style 4-lane FP accumulator kernel.
+Faster on some cores, **not** bit-exact with x86 — it exists for users who do
+not need cross-architecture exactness. W1 64-token chains are identical to the
+default kernel on every host and thread count measured.
 
-### Phase 2: Booting Qwen3-0.6B Directly on Bare Metal (QEMU KVM, 16 vCPUs)
+## 3. Performance: G5 = FAIL (non-blocking), recorded as measured
 
-![Bare-Metal Qwen3-0.6B OS VGA Console](assets/baremetal-vga.png)
+Measured per `notes/05-g5-perf-protocol.md`: same host, same session, paired
+per pass, cooled, 10 runs/cell, bootstrap 10 000 resamples over engine and
+`llama.cpp` runs. `llama.cpp` pinned at `f6d944f6`, CPU-only, same ISA flags.
+**Equal bytes per token for both engines (633.2 MB)** — established by direct
+memory-footprint measurement (`notes/06` §12; the earlier 1.2611 bandwidth
+factor, which assumed `llama.cpp` streams a second embedding table, was
+disproved and is invalid).
 
-### Phase 2: Running Live on a Proxmox VE VM (0 GB Disk, Intel Xeon E5-2670 v3, 12 Cores)
+| host (µarch) | kernel | t=1 | t=2 | t=4 |
+|---|---|---|---|---|
+| Apple M2 (container) | default (bit-exact) | 0.710 | 0.891 | 0.811 |
+| | `--fast` | 0.765 | **0.906** | 0.816 |
+| Apple M4 (container) | default (bit-exact) | 0.774 | **0.932** | 0.879 |
+| | `--fast` | 0.786 | **0.934** | 0.868 |
+| AWS Graviton 5 / Neoverse-V3 | default (bit-exact) | 0.737 | 0.774 | 0.796 |
+| | `--fast` | 0.862 | 0.871 | **0.919** |
+| Azure Cobalt-100 / Neoverse-N2 | default (bit-exact) | 0.578 | 0.612 | 0.653 |
+| | `--fast` | 0.691 | 0.733 | 0.752 |
 
-![Running on Real Proxmox VE VM (0 GB Disk, Intel Xeon KVM)](assets/proxmox-vm250-vga.png)
+*Decode tok/s ratio `asm-llm / llama-bench` on Qwen3-0.6B Q8_0; bold = the
+individual cells ≥ 0.90. Criterion ≥ 0.90 at t ∈ {2, 4}: **no host passes**;
+confidence intervals and per-pass values in `golden/g5/G5_RESULTS.txt`.*
 
-### Phase 3: Pure-Assembly Live 80x24 UTF-8 Braille TUI (`build/asm-gpt-train`)
+Reference point — the x86-64 original under the same protocol and
+`llama.cpp` pin (VirtualBox VM, i5-8265U, 4 vCPU): **1.298 / 1.074 / 1.048**
+at t=1/2/4 (`golden/x86/`, `notes/06` §13). Upstream's single-thread claim
+reproduces; at t ≥ 2 that VM does not scale threads (engine t4/t1 = 1.06×),
+so those cells are venue-limited.
 
-```text
-╭──────────────────────────────────────────────────────────────────────────────╮
-│ asm-gpt-train │ 100% Pure x86-64 Assembly (Zero libc, AVX2+FMA)              │
-│ L=6 D=192 H=6 FF=512 V=65 │ params=2681664 │ B=16 T=128 │ threads=20         │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ Loss Curve (0..400)    ⣿⣿⣿ train   ◆ val    best_val=1.8399                  │
-│ 4.34 ┤◆   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·  │
-│      │⡇                                                                      │
-│ 3.61 ┤⢱   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·  │
-│      │ ⢱                                                                     │
-│ 2.87 ┤· ⠣⣀·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·  │
-│      │    ⠑⠢⠤⣀◆                                                              │
-│ 2.14 ┤·   ·   ·⠉⠉⠑⠒⠒⠢⠤⠤◆⠤⣀⣀⣀⡀⣀⣀◆  ·   · ◆ ·   ·   ·   ·   ·   ·   ·   ·   ·  │
-│      │                      ⠈  ⠉⠉⠉⠊⠉⠊⠒⠊⠒⠊⠒⠔⠒⠢⠤⠤⠔⠢◆⠤⠤⠤⢄⣀⣀⢄◆⣀⣀⣀⣀⡀⣀⣀⢀◆⡀ ⡀⢀   ⣀◆ │
-│ 1.40 ┤·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ⠈  ⠁⠁⠈⠉⠈⠁⠉⠉⠉·⠈ │
-│      └step 0 ───────────────────────── 200 ────────────────────────── 400    │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ Step 400/400 [████████████████████████████] 100% │ elapsed 35.2s             │
-│ loss=1.6604  val=1.8399  best=1.8399  gnorm=0.53  lr=0.000200  25470 tok/s   │
-├─ Live Sample (step 400) ─────────────────────────────────────────────────────┤
-│ ROMEO:                                                                       │
-│ Nay, to lond, in if as my kears, some with death.                            │
-│                                                                              │
-│ DUKE VINCENTIO:                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-```
+What the campaign established (all measured, `notes/06`):
 
----
+- **The design is not what is slow on ARM.** The original kernel, which the
+  port reproduces token-for-token (G2), beats `llama.cpp` by 30 %
+  single-threaded on x86-64 (§13); as an
+  AArch64 default kernel it reaches 58–77 % (t=1). The gap is the AArch64
+  instruction stream below, not the Q8-dot approach.
+- **The cost is the per-block horizontal reduce, and it is µarch-dependent:**
+  12–20 % on N2/V3, ~8 % on M2, ≈0 on the M4 core. `--fast` removes it and
+  gains +16–20 % (N2), +12–19 % (V3), +7.8 % at t=1 (M2, bandwidth-bound at
+  t≥2), ≈0 (M4). Four bit-exact kernel variants × 6 cooled matrices did not
+  move it.
+- **Not the cause:** i8mm (no help), SVE (llama.cpp's own SVE build is a no-op
+  on V3), dot-chain ILP (zero gain).
+- **The bit-exact kernel is instruction-stream-bound:** every matmul streams
+  25.3–26.6 GB/s per core at t=1 regardless of tile size (2–82 MB).
+- **Huge pages are worth a few percent, not the gap.** With 76 % of the model
+  under 2 MiB page-table entries on the M2: +3.1 % / +4.9 % / +2.7 % at
+  t=1/2/4 (`notes/07` §7.1, `golden/hp_ab/`). On Linux this needs an opt-in
+  `THP=1` build (2 MiB-aligned mappings) and the model on a `huge=always`
+  tmpfs — a plain `MADV_HUGEPAGE` does nothing for a file mapping.
+- **Memory footprint** (Graviton 5, `-n 4096`): `asm-llm` ≈ 1.06 GiB RSS in a
+  static zero-dependency binary vs `llama-bench` ≈ 1.67 GiB (it keeps a
+  ~604 MiB private repacked copy of the weights next to the file mapping) —
+  the measured basis of the small-board / bare-metal direction.
 
-## Quick Start
-
-Clone the repo and build everything with `make all`:
+## 4. Reproduce
 
 ```bash
-git clone https://github.com/alesha-pro/llm.asm.git
-cd llm.asm
-make all
+# every statistic in §3, from the committed matrices:
+python3 scripts/g5_stats.py golden/g5      arm      --llama golden/g5/llama_bench.csv --bw 1.0
+python3 scripts/g5_stats.py golden/m4      m4       --bw 1.0
+python3 scripts/g5_stats.py golden/graviton graviton --passes 1 2 3          --bw 1.0
+python3 scripts/g5_stats.py golden/cobalt  cobalt2  --bw 1.0
+python3 scripts/g5_stats.py golden/x86     x86      --bw 1.0   # the reference row
 ```
 
-### 1. Run Qwen3-0.6B Inference in 14 KB (`01-qwen3-inference/`)
+On a new ARM Linux host: `scripts/host_up_linux.sh` brings up the pinned
+`llama.cpp` pairing build, exports the model, builds the engine and runs the
+gates; then `scripts/g5_host_session.sh` runs the paired session.
+
+## 5. Evaluate in Docker
+
+`infra/Dockerfile` builds the engine and ships nothing else: a **92 kB** image
+holding the ~67 kB static ELF (`FROM scratch` — zero libc, zero runtime
+dependencies). Building only assembles and links, so it runs natively on an
+**x86-64 or ARM64** Docker host — no emulation to build. *Running* needs
+ARM64 Linux: Apple Silicon or an ARM cloud host natively; an x86-64 host with
+QEMU binfmt (slow — correctness checks, not speed). Both build paths are
+verified: the x86-64 cross-build and the ARM64 build produce byte-identical
+binaries.
+
+Requires BuildKit: included in Docker Desktop; Homebrew `brew install
+docker-buildx`; Debian/Ubuntu `apt install docker-buildx-plugin` (check:
+`docker buildx version`).
 
 ```bash
-# Export compact .asmbin v2 (FP16 block scales, 613.66 MiB; or --scale-dtype fp32 for legacy v1)
-python3 scripts/export_weights.py --model-dir models/qwen3-0.6b-bf16 --out models/qwen3-0.6b-q8_0.asmbin --scale-dtype fp16
-# Build with FAST_Q8=1 (default: INT8xINT8 AVX2 + parallel GQA) or FAST_Q8=0 (exact FP32 activations)
-make inference FAST_Q8=1
-./build/asm-llm -m models/qwen3-0.6b-q8_0.asmbin -p "Explain how a CPU cache works in 3 concise sentences." -n 128 -t 16
-# Or start an interactive multi-turn chat preserving the KV-cache across turns:
-./build/asm-llm -m models/qwen3-0.6b-q8_0.asmbin --chat -t 16
+# 1. the model (614 MiB, not in git): qwen3-0.6b-q8_0.asmbin in models/
+#    sha256 14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796
+mkdir -p models && cp /path/to/qwen3-0.6b-q8_0.asmbin models/
+
+# 2. build, from the repository root (.dockerignore ships only aarch64/ to
+#    the builder; with the sources elsewhere add --build-arg SRC=<dir>)
+docker build --platform linux/arm64 -t llm-asm-a64 -f infra/Dockerfile .
+
+# 3. run
+docker run --rm --platform linux/arm64 -v "$PWD/models:/m:ro" llm-asm-a64 \
+    -m /m/qwen3-0.6b-q8_0.asmbin -p "Hi" -n 32 -t 4 --print-tokens
 ```
 
-Full step-by-step setup, model download, CLI flags, and benchmarks: **[01-qwen3-inference/README.md](01-qwen3-inference/README.md)**.
+Expected: `Hello! How can I assist you today?` and
+`GEN_TOKENS:9707,0,2585,646,358,7789,498,3351,30` — the same nine tokens the
+x86-64 original produces (G2, §2), on any ARM64 host. `-h` prints the other
+flags (`--chat`, `--raw`, `-t`). On an x86-64 host, step 3 needs ARM
+user-space emulation once: `docker run --privileged --rm tonistiigi/binfmt
+--install arm64`.
 
-### 2. Boot Bare-Metal Qwen3-0.6B OS in 24 KB (`02-baremetal-os/`)
+The full development/benchmark environment — gates, NumPy reference, the
+`llama.cpp` pairing build; Linux arm64 only — is `infra/Dockerfile.a64-perf`.
 
-```bash
-make os FAST_Q8=1
-make os-run MODEL=models/qwen3-0.6b-q8_0.asmbin SMP=16
-# Or build a bootable BIOS+UEFI ISO for QEMU / Proxmox VE:
-make os-iso MODEL=models/qwen3-0.6b-q8_0.asmbin
-```
+## 6. Maintainer / contact
 
-Full QEMU KVM, bootable ISO, and 0 GB disk Proxmox VE deployment guide: **[02-baremetal-os/README.md](02-baremetal-os/README.md)**.
-
-### 3. Train Mini-GPT from Scratch in 32 KB (`03-minigpt-train/`)
-
-Zero Python required to train or run inference:
-
-```bash
-mkdir -p data checkpoints && curl -fsSL https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt -o data/tinyshakespeare.txt
-make train
-./build/asm-gpt-train --data data/tinyshakespeare.txt --steps 400 --seq 128 -t 16 --save checkpoints/shakespeare.ckpt
-```
-
-Full training, live Braille TUI, checkpoint chat loop, and PyTorch gradient check guide: **[03-minigpt-train/README.md](03-minigpt-train/README.md)**.
-
-### 4. Live-Patch Linux Ring 0 Crashes from Ring `-1` (`04-ring1-kernel-surgeon/`)
-
-```bash
-cd 04-ring1-kernel-surgeon
-make hv                                # Build 75 KB freestanding Ring -1 AMD SVM hypervisor (surgeon.elf)
-python3 verifier/kvm_verifier.py --selftest
-```
-
-Full architecture, QEMU nested-SVM + VNC demo, SFT/GRPO training, and KVM verifier guide: **[04-ring1-kernel-surgeon/README.md](04-ring1-kernel-surgeon/README.md)**.
-
----
-
-## Repository Layout
-
-```text
-llm.asm/
-├── LICENSE                        # MIT License
-├── Makefile                       # Single build file: inference, os, os-iso, train, all, check
-├── README.md                      # You are here
-├── assets/
-│   ├── baremetal-vga.png          # QEMU KVM 80x25 VGA text-mode capture (EPYC 7642, 16 cores)
-│   └── proxmox-vm250-vga.png      # Real Proxmox VE 0 GB disk VM capture (Xeon E5-2670 v3, 12 cores)
-├── shared/                        # Pure x86-64 NASM core reused across phases (3,857 lines)
-│   ├── constants.inc              # Linux syscalls, .asmbin v1/v2 header, runtime context offsets
-│   ├── syscalls.asm               # Raw Linux syscalls + string/number formatting helpers
-│   ├── math.asm                   # AVX2/SSE2 expf, sincosf, FP64 RoPE, RMSNorm, Softmax, SiLU, argmax, top-p
-│   ├── matmul.asm                 # FAST_Q8=1 INT8xINT8 AVX2+F16C & FAST_Q8=0 Q8_0xFP32 matmul, dequant, dot, saxpy
-│   ├── threads.asm                # Zero-libc Linux clone() + hybrid spin/futex thread pool (matmul + GQA attn)
-│   ├── tokenizer.asm              # Fibonacci-hashed BPE encoder, UTF-8 decoder, Qwen3 chat template
-│   └── transformer.asm            # Full 28-layer Qwen3 forward pass (v1/v2 auto-detect, contiguous KV, parallel GQA)
-├── 01-qwen3-inference/            # Phase 1: 14 KB static Linux ELF inference engine + --chat (1,251 lines)
-│   ├── README.md
-│   ├── main.asm
-│   └── test_math.asm
-├── 02-baremetal-os/               # Phase 2: 24 KB bare-metal bootable LLM OS (4,167 lines)
-│   ├── README.md
-│   ├── boot.asm                   # Multiboot 1 -> 4-level paging -> Long Mode -> AVX2/FMA -> IDT
-│   ├── drivers.asm                # COM1 115200, 80x25 Color VGA, PS/2 keyboard, PIT+RDTSC, ACPI poweroff
-│   ├── kernel.asm                 # Kernel entrypoint, CPUID banner, cmdline parser, multi-turn chat REPL
-│   ├── linker.ld                  # Bare-metal linker script at 0x00100000
-│   ├── os_constants.inc           # Hardware, Multiboot 1, Local APIC, and SMP constants
-│   ├── runtime.asm                # Multiboot mmap bump allocator + bare-metal formatting runtime
-│   └── smp.asm                    # ACPI MADT + 16->32->64 AP trampoline + INIT-SIPI-SIPI spin-barrier
-├── 03-minigpt-train/              # Phase 3: 32 KB Mini-GPT trainer + inference engine (7,977 lines)
-│   ├── README.md
-│   ├── train_constants.inc        # Training context offsets, SGEMM flags, .gptckpt format
-│   ├── sgemm.asm                  # Thread pool + register-blocked 6x16 AVX2+FMA FP32 SGEMM (NN/TN/NT)
-│   ├── kernels.asm                # Forward/backward RMSNorm, RoPE, Causal MHA, SwiGLU, CE, AdamW, PRNG
-│   ├── model.asm                  # Arena layout, deterministic init, full fwd/bwd pass, sampler
-│   ├── tui.asm                    # ioctl(TCGETS) TTY detect + flicker-free 80x24 ANSI/Braille TUI
-│   └── main.asm                   # CLI, auto char-vocab, 90/10 split, .gptckpt I/O, train/sample loop
-├── 04-ring1-kernel-surgeon/       # Phase 4: Ring -1 AMD SVM hypervisor + MiniCPM5-2B live kernel patcher
-│   ├── README.md
-│   ├── ARCHITECTURE.md            # Physical memory map, NPT isolation, SVM intercepts
-│   ├── Makefile                   # Builds surgeon.elf, surgeon_crash.ko, initramfs, UEFI ISO
-│   ├── hv/                        # Bare-metal Ring -1 hypervisor (NASM + freestanding zero-libc C)
-│   ├── guest/                     # Ring 0 fault-injection test module (crash_mod) & KVM verifier module (bench_mod)
-│   ├── dataset/                   # 48-pilot & 600-scenario corpus + DeepSeek distillation script
-│   ├── verifier/                  # 3-tier single-level QEMU/KVM + Capstone safety verifier
-│   ├── training/                  # MiniCPM5-2B LoRA SFT, KVM-verified GRPO, eval, TensorBoard logger
-│   ├── dashboard/                 # Live FastAPI training & verifier telemetry dashboard
-│   └── scripts/                   # Initramfs/ISO builders, QEMU/VNC demos, GGUF/.r1m packers
-├── 05-ebpf-jev/                   # Phase 5: 21 KB INT8 recurrent decision model inside Linux 6.12 eBPF LSM
-│   ├── README.md
-│   ├── SPEC_CONTRACT.md           # Frozen binary weight pack & bit-exact fixed-point math contract
-│   ├── Makefile                   # Builds eBPF object, libbpf skeleton, warden, parity_check
-│   ├── bpf/                       # 4 LSM hooks + bpf_loop INT8 forward pass + ringbuf telemetry
-│   ├── src/                       # Userspace warden loader, --reload-weights hot-swap, parity & latency tools
-│   ├── ml/                        # Dataset generator, INT8 recurrent & GBDT trainers, 10s CPU aligner, pretrained 21 KB pack
-│   ├── demo/                      # Live curses kernel HUD, loopback listeners, 4 demo scripts
-│   └── testbed/                   # Disposable Debian trixie Linux 6.12 KVM builder, split-screen demo & 7-check verifier
-└── scripts/
-    ├── export_weights.py          # Offline HuggingFace Qwen3-0.6B -> .asmbin (Q8_0) converter
-    ├── mkiso.sh                   # Bootable BIOS+UEFI hybrid GRUB Multiboot 1 ISO builder
-    ├── test_math.py               # Automated SIMD & math kernel unit test driver
-    ├── verify_ref.py              # Independent NumPy Q8_0 + PyTorch FP32 parity harness
-    ├── verify_os.py               # Phase 2 parity, SMP determinism, KVM benchmark & VGA capture suite
-    └── verify_train_ref.py        # Phase 3 per-tensor PyTorch CPU grad-check & AdamW trajectory suite
-```
-
----
-
-## System Requirements
-
-- **CPU:** x86-64 with **AVX2 + FMA + F16C** (Intel Haswell / AMD Excavator or newer).
-- **Build tools:** `nasm` and GNU `binutils` (`ld`, `objcopy`).
-  ```bash
-  sudo apt install nasm binutils
-  ```
-- **Phase 1 & 3 runtime:** Any Linux x86-64 kernel. Zero shared libraries (`readelf -d` reports no dynamic section).
-- **Phase 2 runtime (optional):** `qemu-system-x86_64` with KVM, or any x86-64 hypervisor/bare-metal machine (Proxmox VE, VirtualBox, real hardware). Building bootable ISOs uses `grub-mkrescue` (`grub-pc-bin`, `grub-efi-amd64-bin`, `mtools`, `xorriso`).
-- **Offline tooling (optional):** `python3` + `numpy` only for one-time `Qwen3-0.6B` `.asmbin` export and reference verification (`torch` + `transformers` only if running PyTorch parity checks).
-
----
-
-## Architecture & Verification Summary
-
-Every phase is built on the same engineering rules: no runtime libraries, deterministic parallel partitioning, and numerical verification against independent Python/PyTorch references.
-
-- **Shared assembly core (`shared/`):** Phase 2 compiles the exact same `math.asm`, `matmul.asm`, `tokenizer.asm`, and `transformer.asm` with `-DBARE_METAL` (swapping Linux `mmap`/`clone`/`write` for physical Multiboot modules, APIC spin-barriers, and VGA+COM1 drivers). Phase 3 reuses `syscalls.asm` and `math.asm`.
-- **Phase 1 verification:** All math/SIMD kernels pass unit tests within `1e-7..1e-6` (`init_rope_freqs` FP64 `< 5e-14`) for both `FAST_Q8=1` and `FAST_Q8=0` across v1 FP32 and v2 FP16 scale formats. `FAST_Q8=1` matches PyTorch FP32 `Qwen3-0.6B` with `cosine = 0.9996517` and **64/64 exact greedy tokens** (`FAST_Q8=0` matches the Python Q8_0 reference with `cosine = 1.000000000`). Bit-exact deterministic from `1T` to `40T`.
-- **Phase 2 verification:** **100% token-exact and byte-for-byte identical** to Phase 1 across 5 test prompts (English, Russian UTF-8, arithmetic, `--think` mode), multi-turn KV-cache recall + `/clear`, and across `1..32` KVM vCPUs (`134.9 tok/s` at 16 vCPUs). Verified on both QEMU KVM (AMD EPYC 7642) and a real Proxmox VE VM (Intel Xeon E5-2670 v3, 0 GB disk, BIOS GRUB ISO).
-- **Phase 3 verification:** Verified against PyTorch FP32 CPU on all **21 parameter tensors** (`worst max_abs_diff = 3.35e-8`, `min cosine_sim = 1.0000000000`), 10-step AdamW + cosine LR + grad-clip trajectory (`max_loss_diff = 4.77e-7`), and bit-exact determinism across `1T`, `8T`, and `16T`.
-- **Phase 4 verification (`04-ring1-kernel-surgeon/`):** MiniCPM5-2B GRPO achieves **`97.54%` pass@1 (`119/122`)** on unseen held-out fault scenarios (`16.39%` base) with **`0%` dangerous continues** under the 3-tier QEMU/KVM verifier, and runs end-to-end inside Ring `-1` (`75 KB` `surgeon.elf`, 24 LAPIC SMP cores, 2 GiB read-only NVDIMM unmapped in AMD NPT) to live-patch `#PF`/`#DE`/`#UD`, delegate `extable`, and freeze `lock_held` faults.
-- **Phase 5 verification (`05-ebpf-jev/`):** Passed the real Linux `6.12.118` eBPF verifier across all 4 LSM hooks (`74` / `5,775` / `6,035` / `21,457` insns out of 1M, `0` floats, `0` tail calls), `500/500` `0-LSB` bit-exact Python/C/eBPF parity, `7/7` live KVM acceptance checks, `5.65 µs` median (`12.25 µs` p99) hook latency over 10,000 UDP `connect()` calls, `0` false denies / 1,000 across 3,840 unseen workflows (`75%` strict-gate recall vs `50%` stateless, `0.947` evasion F1), and live atomic weight hot-swap (`gen #1 -> gen #2`).
-
-See each project's README for full tables, memory layouts, and reproduction steps:
-- [01-qwen3-inference/README.md](01-qwen3-inference/README.md)
-- [02-baremetal-os/README.md](02-baremetal-os/README.md)
-- [03-minigpt-train/README.md](03-minigpt-train/README.md)
-- [04-ring1-kernel-surgeon/README.md](04-ring1-kernel-surgeon/README.md)
-- [05-ebpf-jev/README.md](05-ebpf-jev/README.md)
-
----
-
-## License
-
-MIT License. See [LICENSE](LICENSE).
+Maintained by Ignacio Ruiz. **License:** MIT (`LICENSE`) — upstream © 2026
+Alexey Fateev (alesha-pro); the AArch64 port, the evaluator image and the
+evaluation record © 2026 Ignacio Ruiz. **Weights:** Qwen3-0.6B, Apache-2.0
+(Alibaba) — the `.asmbin` release asset is derived from it. Issues and pull
+requests welcome here; the upstream x86-64 project is separate.

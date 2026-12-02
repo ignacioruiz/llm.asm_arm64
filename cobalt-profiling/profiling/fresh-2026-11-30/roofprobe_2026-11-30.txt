@@ -1,0 +1,19 @@
+# roofprobe on                              Neoverse-N2, 2026-11-30T19:56:46Z, gcc 13.3.0, -O3 -march=armv8.2-a+dotprod+fp16
+# usage: roofprobe <model> <offset_hex> <M> <K> <scale_bytes> <iters>; modes: 1=loads+SDOT (1 cvt/row) 2=engine FP reduce/block 3=llama fmla 1 reduce/row
+# --- lm_head (offset 0x9830c0, M=151936, K=1024), DRAM-COLD: caches dropped before each run, iters=1 ---
+mode1 loads+SDOT (1 cvt/row)        1351.51 ms     0.12 GB/s
+mode2 engine: FP reduce/block         10.03 ms    16.48 GB/s
+mode3 llama: fmla, 1 reduce/row        8.90 ms    18.57 GB/s
+mode1 loads+SDOT (1 cvt/row)        1353.06 ms     0.12 GB/s
+mode2 engine: FP reduce/block          9.77 ms    16.93 GB/s
+mode3 llama: fmla, 1 reduce/row        8.87 ms    18.63 GB/s
+mode1 loads+SDOT (1 cvt/row)        1354.82 ms     0.12 GB/s
+mode2 engine: FP reduce/block          9.76 ms    16.93 GB/s
+mode3 llama: fmla, 1 reduce/row        8.74 ms    18.91 GB/s
+# --- gate_proj layer 0 (offset 0xad89cc0, M=3072, K=1024), CACHE-RESIDENT: no drop, iters=200 ---
+mode1 loads+SDOT (1 cvt/row)          50.63 ms    13.20 GB/s
+mode2 engine: FP reduce/block         30.04 ms    22.25 GB/s
+mode3 llama: fmla, 1 reduce/row       24.40 ms    27.39 GB/s
+mode1 loads+SDOT (1 cvt/row)          15.63 ms    42.78 GB/s
+mode2 engine: FP reduce/block         30.04 ms    22.25 GB/s
+mode3 llama: fmla, 1 reduce/row       24.49 ms    27.30 GB/s

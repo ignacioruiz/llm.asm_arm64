@@ -1,0 +1,27 @@
+# roofprobe on Neoverse-V3 (<aws-host>, 4 cpus), 2026-12-01T05:22:44Z, gcc 15.2.0, -O3 -march=armv8.2-a+dotprod+fp16
+# usage: roofprobe <model> <offset_hex> <M> <K> <scale_bytes> <iters>; modes: 1=loads+SDOT (1 cvt/row) 2=engine FP reduce/block 3=llama fmla 1 reduce/row
+# mode1 on a DRAM-cold tensor is page-fault bound (first touch of the mmap), not a bandwidth figure
+# --- read bandwidth (g5_bwprobe.c: 2 GB, 64-byte sweep, threads start on a barrier; 3 runs each) ---
+bwprobe threads=1     33.18 GB/s
+bwprobe threads=1     33.16 GB/s
+bwprobe threads=1     32.84 GB/s
+bwprobe threads=4    135.90 GB/s
+bwprobe threads=4    115.71 GB/s
+bwprobe threads=4    139.29 GB/s
+# --- lm_head (offset 0x9830c0, M=151936, K=1024), DRAM-COLD: caches dropped before each run, iters=1 ---
+mode1 loads+SDOT (1 cvt/row)         639.59 ms     0.26 GB/s
+mode2 engine: FP reduce/block          4.92 ms    33.63 GB/s
+mode3 llama: fmla, 1 reduce/row        4.52 ms    36.59 GB/s
+mode1 loads+SDOT (1 cvt/row)         797.10 ms     0.21 GB/s
+mode2 engine: FP reduce/block          4.93 ms    33.54 GB/s
+mode3 llama: fmla, 1 reduce/row        4.62 ms    35.80 GB/s
+mode1 loads+SDOT (1 cvt/row)        1293.71 ms     0.13 GB/s
+mode2 engine: FP reduce/block          4.92 ms    33.63 GB/s
+mode3 llama: fmla, 1 reduce/row        5.05 ms    32.74 GB/s
+# --- gate_proj layer 0 (offset 0xad89cc0, M=3072, K=1024), CACHE-RESIDENT: no drop, iters=200 ---
+mode1 loads+SDOT (1 cvt/row)          28.07 ms    23.81 GB/s
+mode2 engine: FP reduce/block         18.05 ms    37.04 GB/s
+mode3 llama: fmla, 1 reduce/row       15.63 ms    42.77 GB/s
+mode1 loads+SDOT (1 cvt/row)          12.80 ms    52.24 GB/s
+mode2 engine: FP reduce/block         17.99 ms    37.15 GB/s
+mode3 llama: fmla, 1 reduce/row       16.03 ms    41.69 GB/s

@@ -1,0 +1,50 @@
+=== build: is the pairing llama.cpp built with mmap model loading? ===
+480:    printf("  -lm, --load-mode <auto|none|mmap|mlock|mmap+mlock|dio> (default: %s)\n", join(transform_to_str(cmd_params_defaults.load_mode, llama_load_mode_name), ",").c_str());
+795:                    } else if (m == "mmap") {
+796:                        mode = LLAMA_LOAD_MODE_MMAP;
+799:                    } else if (m == "mmap+mlock") {
+800:                        mode = LLAMA_LOAD_MODE_MMAP_MLOCK;
+=== llama.cpp: llama-bench -t 1 -p 0 -n 1024 -r 1 ===
+pid 3014; largest VMA f6f86ac53000-f6f8a3c00000 = 933556 kB; VMAs >= 50 MB:
+     911 MB  f6f86ac53000-f6f8a3c00000 rw-p 00000000 00:00 0      159 MB  f6f8a3f59000-f6f8adf52000 rw-p 00000000 00:00 0      600 MB  f6f8adf52000-f6f8d3849000 r--s 0a352000 103:01 355824                    /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.ggufpidfd_open -> 4 errno 0
+before: {}
+MADV_COLD over 955961344 B -> 955961344 errno 0 in 0.5 ms
+  +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.2 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.4 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.8 s: Referenced 0 kB = 0 pages (0 MiB)
+  +1.6 s: Referenced 0 kB = 0 pages (0 MiB)
+  +3.2 s: Referenced 0 kB = 0 pages (0 MiB)
+--- second measurement
+pidfd_open -> 4 errno 0
+before: {}
+MADV_COLD over 955961344 B -> 955961344 errno 0 in 0.6 ms
+  +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.2 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.4 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.8 s: Referenced 0 kB = 0 pages (0 MiB)
+  +1.6 s: Referenced 0 kB = 0 pages (0 MiB)
+  +3.2 s: Referenced 0 kB = 0 pages (0 MiB)
+Terminated                 "$LB" -m "$GGUF" -t 1 -p 0 -n 1024 -ngl 0 -r 1 -o csv > /dev/null 2>&1
+=== our engine: asm-llm -t 1 -n 1024 ===
+pid 3033; largest VMA e614ab400000-e614d19aa000 = 628392 kB; VMAs >= 50 MB:
+     449 MB  e6148f298000-e614ab400000 rw-p 00000000 00:00 0      613 MB  e614ab400000-e614d19aa000 r--p 00000000 103:01 349283                    /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.asmbinpidfd_open -> 4 errno 0
+before: {}
+MADV_COLD over 643473408 B -> 643473408 errno 0 in 1.4 ms
+  +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.2 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.4 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.8 s: Referenced 0 kB = 0 pages (0 MiB)
+  +1.6 s: Referenced 0 kB = 0 pages (0 MiB)
+  +3.2 s: Referenced 0 kB = 0 pages (0 MiB)
+--- second measurement
+pidfd_open -> 4 errno 0
+before: {}
+MADV_COLD over 643473408 B -> 643473408 errno 0 in 2.0 ms
+  +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.2 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.4 s: Referenced 0 kB = 0 pages (0 MiB)
+  +0.8 s: Referenced 0 kB = 0 pages (0 MiB)
+  +1.6 s: Referenced 0 kB = 0 pages (0 MiB)
+  +3.2 s: Referenced 0 kB = 0 pages (0 MiB)
+[post7 13:51:27Z] POST7 DONE

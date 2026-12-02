@@ -1,0 +1,18 @@
+=== llama.cpp: llama-bench -t 1 -p 0 -n 2048 -r 1  (two independent runs) ===
+pid 3277: 2 matching VMA(s)
+VMA eafdc5552000-eafdeae49000 r--s /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.gguf: Size 615388 kB, Rss 615388 kB, Referenced 615388 kB
+  MADV_COLD over 630157312 B -> 630157312 errno 0 in 1.6 ms
+    +0.1 s: Referenced 6564 kB = 1641 pages (6 MiB)
+    +0.2 s: Referenced 7204 kB = 1801 pages (7 MiB)
+    +0.4 s: Referenced 8036 kB = 2009 pages (8 MiB)
+    +0.8 s: Referenced 9508 kB = 2377 pages (9 MiB)
+    +1.6 s: Referenced 12196 kB = 3049 pages (12 MiB)
+    +3.2 s: Referenced 16612 kB = 4153 pages (16 MiB)
+VMA eafdeb178000-eafdeb179000 r--s /home/ubuntu/llm-asm/models/qwen3-0.6b-q8_0.gguf: Size 4 kB, Rss 4 kB, Referenced 4 kB
+  MADV_COLD over 4096 B -> 4096 errno 0 in 0.0 ms
+    +0.1 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.2 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.4 s: Referenced 0 kB = 0 pages (0 MiB)
+    +0.8 s: Referenced 0 kB = 0 pages (0 MiB)
+    +1.6 s: Referenced 0 kB = 0 pages (0 MiB)
+    +3.2 s: Referenced 0 kB = 0 pages (0 MiB)

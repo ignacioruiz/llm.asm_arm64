@@ -1,0 +1,9 @@
+[g5_matrix] cooldown 180s -> golden/g5/dflt_pass1.csv (EXTRA='') 06:26:54
+MATRIX DONE -> golden/g5/dflt_pass1.csv
+[g5_matrix] cooldown 180s -> golden/g5/fast_pass1.csv (EXTRA='--fast') 06:32:42
+MATRIX DONE -> golden/g5/fast_pass1.csv
+[g5_matrix] cooldown 180s -> golden/g5/dflt_pass2.csv (EXTRA='') 06:38:24
+MATRIX DONE -> golden/g5/dflt_pass2.csv
+[g5_matrix] cooldown 180s -> golden/g5/fast_pass2.csv (EXTRA='--fast') 06:44:12
+MATRIX DONE -> golden/g5/fast_pass2.csv
+[g5_matrix] ALL DONE (2 passes x 2 variants) -> golden/g5/<variant>_pass<k>.csv

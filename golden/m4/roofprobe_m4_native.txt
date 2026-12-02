@@ -1,0 +1,19 @@
+# roofprobe on Apple M4 (macOS 15.3.1, NATIVE — no VM, 10 cpus), 2026-12-01T23:10:14Z, Apple clang version 17.0.0 (clang-1700.0.13.5), flags: -O3 -march=armv8.2-a+dotprod+fp16
+# modes: 1=loads+SDOT (1 cvt/row) 2=engine FP reduce/block 3=llama fmla 1 reduce/row
+# --- gate_proj layer 0 (offset 0xad89cc0, M=3072, K=1024), CACHE-RESIDENT: iters=200, 3 runs ---
+mode1 loads+SDOT (1 cvt/row)          17.67 ms    37.83 GB/s
+mode2 engine: FP reduce/block         11.14 ms    60.01 GB/s
+mode3 llama: fmla, 1 reduce/row       11.20 ms    59.70 GB/s
+mode1 loads+SDOT (1 cvt/row)          12.45 ms    53.69 GB/s
+mode2 engine: FP reduce/block          9.39 ms    71.20 GB/s
+mode3 llama: fmla, 1 reduce/row        8.71 ms    76.71 GB/s
+mode1 loads+SDOT (1 cvt/row)           9.46 ms    70.65 GB/s
+mode2 engine: FP reduce/block          8.07 ms    82.82 GB/s
+mode3 llama: fmla, 1 reduce/row        8.07 ms    82.86 GB/s
+# --- lm_head (offset 0x9830c0, M=151936, K=1024), DRAM-warm (page cache warm; 158 MiB tile is LLC-cold on every pass), iters=2, 2 runs ---
+mode1 loads+SDOT (1 cvt/row)         177.37 ms     1.86 GB/s
+mode2 engine: FP reduce/block          4.71 ms    70.24 GB/s
+mode3 llama: fmla, 1 reduce/row        4.53 ms    72.98 GB/s
+mode1 loads+SDOT (1 cvt/row)          22.82 ms    14.49 GB/s
+mode2 engine: FP reduce/block          4.63 ms    71.41 GB/s
+mode3 llama: fmla, 1 reduce/row        5.02 ms    65.82 GB/s

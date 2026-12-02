@@ -1,16 +1,8 @@
 // ============================================================================
-// aarch64/syscalls.s — Raw Linux AArch64 syscall wrappers & formatting helpers
-// Port of shared/syscalls.asm. Zero libc, zero external libraries.
-//
-// KEY DIFFS vs x86 (see PORTING.md §5):
-//   * syscall # in w8 (not rax); `svc #0` (not `syscall`)
-//   * NUMBERS from the asm-generic table: write=64, mmap=222, openat=56,
-//     fstat=80, munmap=215, exit_group=94, clock_gettime=113
-//   * mmap's 6 args go in x0..x5 (x86: rdi,rsi,rdx,r10,r8,r9)
-//   * AArch64 SP must stay 16-byte aligned at call sites; no red zone —
-//     x86's `sub rsp, 24` frames become 32B frames
-//   * 64/64 division: udiv + msub (no combined quot/rem instruction)
-//   * GAS has no NASM-style local labels: all labels are function-prefixed
+// aarch64/strutil.s — platform-independent string/number formatting helpers.
+// Split out of syscalls.s on 2026-12-01 (notes/07 §4.6): no `svc` here, so this
+// file is shared verbatim by the Linux build (sys_linux.s) and the bare-metal
+// build (hal_bm.s). Port of the helpers of shared/syscalls.asm.
 // ============================================================================
 
         .arch   armv8.2-a+dotprod+fp16
@@ -18,16 +10,7 @@
 
         .text
 
-        .global sys_openat_ro
-        .global sys_openat_wr
-        .global sys_close
-        .global sys_fstat
-        .global sys_mmap_file
-        .global sys_mmap_anon
-        .global sys_munmap
-        .global sys_write_all
-        .global sys_clock_ns
-        .global sys_exit_group
+        .extern sys_write_all               // defined by the platform layer
         .global str_len
         .global str_eq
         .global parse_u64
@@ -35,143 +18,6 @@
         .global write_cstr
         .global write_u64
         .global write_f64_2dp
-
-// ----------------------------------------------------------------------------
-// int64 sys_openat_ro(const char *path)   x0=path -> x0=fd (or -errno)
-// ----------------------------------------------------------------------------
-sys_openat_ro:
-        mov     x1, x0                  // path
-        mov     x0, #AT_FDCWD           // dirfd = AT_FDCWD (-100)
-        mov     x2, #O_RDONLY
-        mov     x3, #0                  // mode
-        mov     w8, #SYS_openat         // 56
-        svc     #0
-        ret
-
-// ----------------------------------------------------------------------------
-// int64 sys_openat_wr(const char *path)
-// ----------------------------------------------------------------------------
-sys_openat_wr:
-        mov     x1, x0
-        mov     x0, #AT_FDCWD
-        mov     w2, #O_WRONLY_CREAT_TR  // 0x241
-        mov     w3, #MODE_0644          // 0x1a4
-        mov     w8, #SYS_openat
-        svc     #0
-        ret
-
-// ----------------------------------------------------------------------------
-// int64 sys_close(int fd)
-// ----------------------------------------------------------------------------
-sys_close:
-        mov     w8, #SYS_close          // 57
-        svc     #0
-        ret
-
-// ----------------------------------------------------------------------------
-// int64 sys_fstat(int fd, void *statbuf)
-// ----------------------------------------------------------------------------
-sys_fstat:
-        mov     w8, #SYS_fstat          // 80
-        svc     #0
-        ret
-
-// ----------------------------------------------------------------------------
-// void *sys_mmap_file(uint64 size, int fd)  x0=size, x1=fd
-// ----------------------------------------------------------------------------
-sys_mmap_file:
-        mov     x4, x1                  // fd
-        mov     x1, x0                  // length
-        mov     x0, #0                  // addr = NULL
-        mov     w2, #PROT_READ
-        mov     x3, #MAP_PRIVATE
-        mov     x5, #0                  // offset
-        mov     w8, #SYS_mmap           // 222
-        svc     #0
-        ret
-
-// ----------------------------------------------------------------------------
-// void *sys_mmap_anon(uint64 size)  x0=size -> zeroed, page-aligned
-// ----------------------------------------------------------------------------
-sys_mmap_anon:
-        mov     x1, x0                  // length
-        mov     x0, #0
-        mov     w2, #PROT_RW
-        mov     x3, #MAP_PRIV_ANON
-        mov     x4, #-1                 // fd = -1
-        mov     x5, #0
-        mov     w8, #SYS_mmap
-        svc     #0
-        ret
-
-// ----------------------------------------------------------------------------
-// int64 sys_munmap(void *addr, uint64 size)
-// ----------------------------------------------------------------------------
-sys_munmap:
-        mov     w8, #SYS_munmap         // 215
-        svc     #0
-        ret
-
-// ----------------------------------------------------------------------------
-// int64 sys_write_all(int fd, const void *buf, uint64 len)
-// Handles partial writes. Returns 0 on success, <0 on error.
-// ----------------------------------------------------------------------------
-sys_write_all:
-        stp     x19, x20, [sp, #-48]!   // frame: 48B, SP stays 16-aligned
-        stp     x21, x30, [sp, #16]
-        mov     x19, x0                 // fd
-        mov     x20, x1                 // buf
-        mov     x21, x2                 // remaining
-sys_write_all.loop:
-        cbz     x21, sys_write_all.done
-        mov     x0, x19
-        mov     x1, x20
-        mov     x2, x21
-        mov     w8, #SYS_write          // 64
-        svc     #0
-        cmn     x0, #4                  // x0 == -EINTR ?
-        b.eq    sys_write_all.loop
-        cbz     x0, sys_write_all.err   // x86 `jle` covers 0 too
-        tbnz    x0, #63, sys_write_all.err
-        add     x20, x20, x0
-        sub     x21, x21, x0
-        b       sys_write_all.loop
-sys_write_all.done:
-        mov     x0, #0
-        ldp     x21, x30, [sp, #16]
-        ldp     x19, x20, [sp], #48
-        ret
-sys_write_all.err:
-        ldp     x21, x30, [sp, #16]
-        ldp     x19, x20, [sp], #48
-        ret                             // x0 < 0 already
-
-// ----------------------------------------------------------------------------
-// uint64 sys_clock_ns(void) — CLOCK_MONOTONIC in nanoseconds
-// ----------------------------------------------------------------------------
-sys_clock_ns:
-        sub     sp, sp, #32             // 16-aligned (x86 used 24!)
-        mov     w0, #CLOCK_MONOTONIC
-        mov     x1, sp                  // &timespec {tv_sec, tv_nsec}
-        mov     w8, #SYS_clock_gettime  // 113
-        svc     #0
-        ldr     x0, [sp]                // tv_sec
-        mov     x9, #0xCA00             // 1e9 = 0x3B9ACA00
-        movk    x9, #0x3B9A, lsl #16
-        mul     x0, x0, x9              // wraps like x86 imul
-        ldr     x10, [sp, #8]           // tv_nsec
-        add     x0, x0, x10
-        add     sp, sp, #32
-        ret
-
-// ----------------------------------------------------------------------------
-// void sys_exit_group(int code)
-// ----------------------------------------------------------------------------
-sys_exit_group:
-        mov     w8, #SYS_exit_group     // 94
-        svc     #0
-        brk     #0x1000                 // unreachable (x86 `hlt`)
-
 // ----------------------------------------------------------------------------
 // uint64 str_len(const char *s)
 // ----------------------------------------------------------------------------

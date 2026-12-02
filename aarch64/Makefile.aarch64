@@ -11,10 +11,19 @@ LD      ?= aarch64-linux-gnu-ld
 OD      ?= aarch64-linux-gnu-objdump
 BUILD   := aarch64/build
 AINC    := -I aarch64
+# THP=1: the platform layer opts its mappings into transparent huge pages
+# (MADV_HUGEPAGE after mmap, sys_linux.s). Build it into its own directory:
+#   make -f aarch64/Makefile.aarch64 BUILD=aarch64/build-thp THP=1 llm
+# The default build is untouched (no THP symbol defined).
+EXTRA_AFLAGS ?=
+ifeq ($(THP),1)
+EXTRA_AFLAGS += --defsym THP=1
+endif
+ASFLAGS := $(AINC) $(EXTRA_AFLAGS)
 
 # Stage 0 gate
 $(BUILD)/hello: aarch64/hello.s | $(BUILD)
-	$(AS) $(AINC) -o $(BUILD)/hello.o $<
+	$(AS) $(ASFLAGS) -o $(BUILD)/hello.o $<
 	$(LD) --build-id=none -o $@ $(BUILD)/hello.o
 
 $(BUILD):
@@ -25,16 +34,28 @@ $(BUILD)/hello.dis: $(BUILD)/hello
 	$(OD) -d $< > $@
 
 # Stage 1a: syscalls + tokenizer + loader-lite driver
-S1A_OBJS := $(BUILD)/syscalls.o $(BUILD)/tokenizer.o $(BUILD)/test_stage1a.o
+S1A_OBJS := $(BUILD)/sys_linux.o $(BUILD)/strutil.o $(BUILD)/tokenizer.o $(BUILD)/test_stage1a.o
 
-$(BUILD)/syscalls.o: aarch64/syscalls.s aarch64/constants.s.inc | $(BUILD)
-	$(AS) $(AINC) -o $@ $<
+# Platform seam (notes/07 §4.6): sys_linux.o = the syscall wrappers (the only
+# Linux-dependent object of the core), strutil.o = platform-independent helpers,
+# tp_hal_linux.o = the thread-pool HAL (clone + futex). A bare-metal build
+# replaces sys_linux.o -> hal_bm.o and tp_hal_linux.o -> tp_hal_bm.o.
+SYS_OBJS := $(BUILD)/sys_linux.o $(BUILD)/strutil.o
+
+$(BUILD)/sys_linux.o: aarch64/sys_linux.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+$(BUILD)/strutil.o: aarch64/strutil.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+$(BUILD)/tp_hal_linux.o: aarch64/tp_hal_linux.s aarch64/constants.s.inc | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/tokenizer.o: aarch64/tokenizer.s aarch64/constants.s.inc | $(BUILD)
-	$(AS) $(AINC) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/test_stage1a.o: aarch64/test_stage1a.s aarch64/constants.s.inc | $(BUILD)
-	$(AS) $(AINC) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/test_stage1a: $(S1A_OBJS)
 	$(LD) --build-id=none -o $@ $(S1A_OBJS)
@@ -43,31 +64,31 @@ $(BUILD)/test_stage1a.dis: $(BUILD)/test_stage1a
 	$(OD) -d $< > $@
 
 # Stage 1c: math kernels + test driver
-MATH_OBJS := $(BUILD)/math.o $(BUILD)/test_math.o $(BUILD)/syscalls.o
+MATH_OBJS := $(BUILD)/math.o $(BUILD)/test_math.o $(SYS_OBJS)
 
 $(BUILD)/math.o: aarch64/math.s aarch64/constants.s.inc | $(BUILD)
-	$(AS) $(AINC) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/test_math.o: aarch64/test_math.s aarch64/constants.s.inc | $(BUILD)
-	$(AS) $(AINC) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/matmul.o: aarch64/matmul.s aarch64/constants.s.inc | $(BUILD)
-	$(AS) $(AINC) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/test_math: $(MATH_OBJS) $(BUILD)/matmul.o
 	$(LD) --build-id=none -o $@ $(MATH_OBJS) $(BUILD)/matmul.o
 
 # Stage 1e/1f: thread pool + transformer + full inference binary
-CORE_OBJS := $(BUILD)/syscalls.o $(BUILD)/tokenizer.o $(BUILD)/math.o $(BUILD)/matmul.o $(BUILD)/threads.o $(BUILD)/transformer.o
+CORE_OBJS := $(SYS_OBJS) $(BUILD)/tokenizer.o $(BUILD)/math.o $(BUILD)/matmul.o $(BUILD)/threads.o $(BUILD)/tp_hal_linux.o $(BUILD)/transformer.o
 
 $(BUILD)/threads.o: aarch64/threads.s aarch64/constants.s.inc | $(BUILD)
-	$(AS) $(AINC) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/transformer.o: aarch64/transformer.s aarch64/constants.s.inc | $(BUILD)
-	$(AS) $(AINC) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/main.o: aarch64/main.s aarch64/constants.s.inc | $(BUILD)
-	$(AS) $(AINC) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/asm-llm: $(CORE_OBJS) $(BUILD)/main.o
 	$(LD) --build-id=none -o $@ $(CORE_OBJS) $(BUILD)/main.o
@@ -88,7 +109,7 @@ llm: $(BUILD)/asm-llm
 # production `llm` target is untouched (macros expand to nothing).
 # ----------------------------------------------------------------------------
 PBUILD  := aarch64/build-prof
-PAFLAGS := $(AINC) --defsym PROF_ENABLED=1
+PAFLAGS := $(ASFLAGS) --defsym PROF_ENABLED=1
 
 prof: $(PBUILD)/asm-llm-prof
 
@@ -98,11 +119,11 @@ $(PBUILD):
 $(PBUILD)/%.o: aarch64/%.s aarch64/constants.s.inc aarch64/prof.s.inc | $(PBUILD)
 	$(AS) $(PAFLAGS) -o $@ $<
 
-$(PBUILD)/asm-llm-prof: $(PBUILD)/syscalls.o $(PBUILD)/tokenizer.o $(PBUILD)/math.o \
-                        $(PBUILD)/matmul.o $(PBUILD)/threads.o $(PBUILD)/transformer.o \
+$(PBUILD)/asm-llm-prof: $(PBUILD)/sys_linux.o $(PBUILD)/strutil.o $(PBUILD)/tokenizer.o $(PBUILD)/math.o \
+                        $(PBUILD)/matmul.o $(PBUILD)/threads.o $(PBUILD)/tp_hal_linux.o $(PBUILD)/transformer.o \
                         $(PBUILD)/main.o $(PBUILD)/prof.o
 	$(LD) --build-id=none -o $@ $^
 
 $(PBUILD)/prof.o: aarch64/prof.s aarch64/constants.s.inc aarch64/prof.s.inc | $(PBUILD)
-	$(AS) $(AINC) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $<
 .PHONY: prof

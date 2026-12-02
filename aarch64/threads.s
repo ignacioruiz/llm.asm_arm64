@@ -14,6 +14,14 @@
 //   P4  waiters inc/dec: ldaxr/stlxr loop (atomic)
 //   P5  all_done: dmb ish                -> belt-and-braces before returning
 //
+// PLATFORM SEAM (2026-12-01, notes/07 §4.6): this file contains NO syscall.
+// The four things the pool needs from the platform live in a HAL object:
+// tp_hal_spawn (start a worker on a private stack), tp_hal_sleep /
+// tp_hal_wake (the blocking pair behind the spin-then-sleep protocol) and
+// tp_hal_exit_worker. Linux links tp_hal_linux.s (clone + futex); the bare-
+// metal build links tp_hal_bm.s (PSCI CPU_ON + wfe/sev) and this file stays
+// byte-for-byte the same.
+//
 // NOTE: LDAR/STLR take base-register-only addressing — no reg offsets.
 // Any site changed here must keep its "pair:" annotation (PORTING.md §6).
 // ============================================================================
@@ -26,7 +34,12 @@
         .global tp_shutdown
         .global tp_matmul_q8_0
         .global tp_gqa_attn
+        .global tp_worker_entry             // entered by the HAL's worker start
 
+        .extern tp_hal_spawn
+        .extern tp_hal_sleep
+        .extern tp_hal_wake
+        .extern tp_hal_exit_worker
         .extern matmul_q8_0_range
         .extern gqa_attn_range
         .extern quantize_x_q8_0
@@ -89,15 +102,9 @@ tp_init.spawn_lp:
         sub     x1, x1, #16
         str     x19, [x1]
 
-        mov     x0, #0x0F00                      // CLONE_VM|FS|FILES|SIGHAND|THREAD
-        movk    x0, #0x1, lsl #16                // | CLONE_THREAD (0x10000)
-        mov     x2, #0                           // parent_tid
-        mov     x3, #0                           // tls      (arm64 arg order!)
-        mov     x4, #0                           // child_tid
-        mov     w8, #SYS_clone                   // 220
-        svc     #0
-        cbz     x0, tp_init.worker_entry         // CHILD -> worker loop
-        tbnz    x0, #63, tp_init.spawn_fail      // parent: errno -> fewer workers
+        mov     x0, x19                          // tid (x1 = stack top)
+        bl      tp_hal_spawn                     // CHILD never returns; parent: 0 / -1
+        tbnz    x0, #63, tp_init.spawn_fail      // parent: failure -> fewer workers
         add     x19, x19, #1
         b       tp_init.spawn_lp
 
@@ -112,7 +119,7 @@ tp_init.done:
 // ----------------------------------------------------------------------------
 // Worker entry — runs on its private mmap stack; tid popped from stack top.
 // ----------------------------------------------------------------------------
-tp_init.worker_entry:
+tp_worker_entry:
         ldr     x20, [sp]                        // x20 = worker tid (slot at top-16)
         mov     x21, #0                          // x21 = my_gen
         adrp    x27, tp_gen
@@ -144,13 +151,8 @@ tp_init.w_inc:
         cmp     w8, w21
         b.ne    tp_init.unwait
         mov     x0, x27                          // uaddr = &tp_gen
-        mov     x1, #FUTEX_WAIT_PRIVATE
-        mov     x2, x21                          // val = my_gen
-        mov     x3, #0                           // timeout
-        mov     x4, #0
-        mov     x5, #0
-        mov     w8, #SYS_futex                   // 98
-        svc     #0
+        mov     x1, x21                          // val = my_gen
+        bl      tp_hal_sleep
 tp_init.unwait:
         adrp    x9, tp_waiters
         add     x9, x9, :lo12:tp_waiters
@@ -220,9 +222,7 @@ tp_init.job_done:
         b       tp_init.worker_wait
 
 tp_init.worker_exit:
-        mov     x0, #0
-        mov     w8, #SYS_exit                    // 93
-        svc     #0
+        bl      tp_hal_exit_worker               // never returns
         brk     #0x100
 
 // ----------------------------------------------------------------------------
@@ -249,14 +249,7 @@ tp_shutdown.gen_inc:
         stlxr   w12, w11, [x9]                   // release-publish stop+gen
         cbnz    w12, tp_shutdown.gen_inc
         mov     x0, x9                           // uaddr = &tp_gen
-        mov     x1, #FUTEX_WAKE_PRIVATE
-        movz    x2, #0x7FFF, lsl #16             // FUTEX_WAKE_ALL = INT_MAX
-        movk    x2, #0xFFFF
-        mov     x3, #0
-        mov     x4, #0
-        mov     x5, #0
-        mov     w8, #SYS_futex
-        svc     #0
+        bl      tp_hal_wake
 tp_shutdown.ret:
         ldp     x29, x30, [sp], #16
         ret
@@ -328,14 +321,7 @@ tp_matmul_q8_0.gen_inc:
         adrp    x9, tp_gen
         add     x9, x9, :lo12:tp_gen
         mov     x0, x9
-        mov     x1, #FUTEX_WAKE_PRIVATE
-        movz    x2, #0x7FFF, lsl #16
-        movk    x2, #0xFFFF
-        mov     x3, #0
-        mov     x4, #0
-        mov     x5, #0
-        mov     w8, #SYS_futex
-        svc     #0
+        bl      tp_hal_wake
 
 tp_matmul_q8_0.main_slice:
         adrp    x8, tp_n_threads
@@ -453,14 +439,7 @@ tp_gqa_attn.gen_inc:
         adrp    x9, tp_gen
         add     x9, x9, :lo12:tp_gen
         mov     x0, x9
-        mov     x1, #FUTEX_WAKE_PRIVATE
-        movz    x2, #0x7FFF, lsl #16
-        movk    x2, #0xFFFF
-        mov     x3, #0
-        mov     x4, #0
-        mov     x5, #0
-        mov     w8, #SYS_futex
-        svc     #0
+        bl      tp_hal_wake
 
 tp_gqa_attn.main_slice:
         adrp    x8, tp_n_threads

@@ -8,6 +8,7 @@
         .include "prof.s.inc"
 
         .extern g_ctx
+        .extern read_stdin_line
         .extern sys_openat_wr
         .extern sys_write_all
         .extern sys_clock_ns
@@ -961,49 +962,6 @@ run_tokens.stats_close_single:
         bl      write_cstr
 run_tokens.rt_done:
         ldp     x24, x25, [sp, #48]
-        ldp     x22, x23, [sp, #32]
-        ldp     x20, x21, [sp, #16]
-        ldp     x29, x30, [sp], #64
-        ret
-
-// ----------------------------------------------------------------------------
-// int64 read_stdin_line(char *buf, uint64 max_len)  x0, x1
-// ----------------------------------------------------------------------------
-read_stdin_line:
-        stp     x29, x30, [sp, #-64]!
-        stp     x20, x21, [sp, #16]
-        stp     x22, x23, [sp, #32]
-        mov     x20, x0                         // buf
-        sub     x21, x1, #1                     // max-1
-        mov     x22, #0                         // len
-read_stdin_line.lp:
-        add     x1, sp, #48                     // 1-byte scratch in frame tail
-        mov     x0, #0                          // stdin
-        mov     x2, #1
-        mov     w8, #SYS_read                   // 63
-        svc     #0
-        cmn     x0, #4                          // EINTR
-        b.eq    read_stdin_line.lp
-        cmp     x0, #0
-        b.le    read_stdin_line.eof
-        ldrb    w9, [sp, #48]
-        cmp     w9, #10                         // '\n'
-        b.eq    read_stdin_line.done
-        cmp     w9, #13                         // '\r'
-        b.eq    read_stdin_line.lp
-        cmp     x22, x21
-        b.hs    read_stdin_line.lp
-        strb    w9, [x20, x22]
-        add     x22, x22, #1
-        b       read_stdin_line.lp
-read_stdin_line.eof:
-        cbnz    x22, read_stdin_line.done
-        mov     x0, #-1
-        b       read_stdin_line.ret
-read_stdin_line.done:
-        strb    wzr, [x20, x22]
-        mov     x0, x22
-read_stdin_line.ret:
         ldp     x22, x23, [sp, #32]
         ldp     x20, x21, [sp, #16]
         ldp     x29, x30, [sp], #64

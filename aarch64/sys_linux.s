@@ -16,7 +16,7 @@
 //   * GAS has no NASM-style local labels: all labels are function-prefixed
 // ============================================================================
 
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
 
         .text
@@ -36,6 +36,7 @@
 // ----------------------------------------------------------------------------
 // int64 sys_openat_ro(const char *path)   x0=path -> x0=fd (or -errno)
 // ----------------------------------------------------------------------------
+        .type   sys_openat_ro, %function
 sys_openat_ro:
         mov     x1, x0                  // path
         mov     x0, #AT_FDCWD           // dirfd = AT_FDCWD (-100)
@@ -44,10 +45,12 @@ sys_openat_ro:
         mov     w8, #SYS_openat         // 56
         svc     #0
         ret
+        .size   sys_openat_ro, . - sys_openat_ro
 
 // ----------------------------------------------------------------------------
 // int64 sys_openat_wr(const char *path)
 // ----------------------------------------------------------------------------
+        .type   sys_openat_wr, %function
 sys_openat_wr:
         mov     x1, x0
         mov     x0, #AT_FDCWD
@@ -56,26 +59,32 @@ sys_openat_wr:
         mov     w8, #SYS_openat
         svc     #0
         ret
+        .size   sys_openat_wr, . - sys_openat_wr
 
 // ----------------------------------------------------------------------------
 // int64 sys_close(int fd)
 // ----------------------------------------------------------------------------
+        .type   sys_close, %function
 sys_close:
         mov     w8, #SYS_close          // 57
         svc     #0
         ret
+        .size   sys_close, . - sys_close
 
 // ----------------------------------------------------------------------------
 // int64 sys_fstat(int fd, void *statbuf)
 // ----------------------------------------------------------------------------
+        .type   sys_fstat, %function
 sys_fstat:
         mov     w8, #SYS_fstat          // 80
         svc     #0
         ret
+        .size   sys_fstat, . - sys_fstat
 
 // ----------------------------------------------------------------------------
 // void *sys_mmap_file(uint64 size, int fd)  x0=size, x1=fd
 // ----------------------------------------------------------------------------
+        .type   sys_mmap_file, %function
 sys_mmap_file:
         mov     x4, x1                  // fd
         mov     x1, x0                  // length
@@ -92,11 +101,16 @@ sys_mmap_file:
         // below needs it: lazy 2 MiB pages on first touch). No MADV_COLLAPSE:
         // it forces huge folios for any tmpfs file, ignoring the mount option
         // (shmem_is_huge(force) in __thp_vma_allowable_orders).
-        // x9/x10/x11 are scratch here, as in sys_clock_ns (no caller keeps them
-        // live); x4 (fd) survives `svc` like every register but x0.
-        add     x9, x1, #0xFFF          // L = length rounded up to 4 KiB
-        and     x9, x9, #-0x1000
+        // x9..x12 are scratch here; x4 (fd) and x5 (offset) survive `svc`.
+        cbz     x1, sys_mmap_file.skip_thp_sz
+        adrp    x9, g_page_size
+        add     x9, x9, :lo12:g_page_size
+        ldr     x9, [x9]                // page_size (4096 or 65536)
+        sub     x12, x9, #1             // page_mask = page_size - 1
+        add     x9, x1, x12
+        bic     x9, x9, x12             // L = (len + page_mask) & ~page_mask
         add     x1, x9, #0x200000       // request L + 2 MiB
+sys_mmap_file.skip_thp_sz:
 .endif
         mov     x0, #0                  // addr = NULL
         mov     w2, #PROT_READ
@@ -107,61 +121,68 @@ sys_mmap_file:
 .ifdef THP
         tbnz    x0, #63, sys_mmap_file.nothp     // mmap failed: return the error
         mov     x10, x0                 // base
-        add     x0, x10, #0x200000
-        and     x0, x0, #-0x200000      // 2 MiB-aligned start
+        movz    x12, #0xFFFF
+        movk    x12, #0x1F, lsl #16     // 0x1FFFFF (2 MiB - 1)
+        add     x11, x10, x12
+        bic     x11, x11, x12           // aligned = (base + 0x1FFFFF) & -0x200000
+        mov     x0, x11
         mov     x1, x9                  // L
-        mov     x3, #0x12               // MAP_PRIVATE | MAP_FIXED
+        mov     w2, #PROT_READ
+        mov     x3, #MAP_PRIV_FIXED     // MAP_PRIVATE | MAP_FIXED
         mov     w8, #SYS_mmap
         svc     #0                      // the file again, offset 0 at the boundary
         tbnz    x0, #63, sys_mmap_file.err_unreserve
-        mov     x1, x0
-        sub     x1, x1, x10             // head
+        sub     x1, x11, x10            // head = aligned - base
         cbz     x1, sys_mmap_file.nohead
         mov     x0, x10
         mov     w8, #SYS_munmap
         svc     #0                      // munmap(base, head)
 sys_mmap_file.nohead:
-        add     x0, x10, #0x200000
-        and     x0, x0, #-0x200000
-        add     x0, x0, x9              // aligned + L
-        mov     x1, x10
-        add     x1, x1, #0x200000
-        add     x1, x1, x9
-        sub     x1, x1, x0              // 2 MiB - head
+        add     x0, x11, x9             // aligned + L
+        add     x1, x10, x9
+        add     x1, x1, #0x200000       // base + L + 2 MiB
+        sub     x1, x1, x0              // tail = (base + L + 2 MiB) - (aligned + L)
+        cbz     x1, sys_mmap_file.notail
         mov     w8, #SYS_munmap
-        svc     #0                      // munmap(aligned + L, 2 MiB - head)
-        add     x0, x10, #0x200000
-        and     x0, x0, #-0x200000
-        mov     x1, x9
-        mov     x2, #14                 // MADV_HUGEPAGE
-        mov     w8, #233                // SYS_madvise
+        svc     #0                      // munmap(aligned + L, tail)
+sys_mmap_file.notail:
+        mov     x0, x11                 // aligned
+        mov     x1, x9                  // L
+        mov     x2, #MADV_HUGEPAGE      // 14
+        mov     w8, #SYS_madvise        // 233
         svc     #0                      // advice is best-effort: results discarded
-        add     x0, x10, #0x200000
-        and     x0, x0, #-0x200000      // return the mapping, never an advice result
+        mov     x0, x11                 // return the mapping, never an advice result
 sys_mmap_file.nothp:
 .endif
         ret
 .ifdef THP
 sys_mmap_file.err_unreserve:                    // fixed re-map failed: drop the reservation
-        mov     x11, x0
+        mov     x12, x0
         mov     x0, x10
-        mov     x1, x9
-        add     x1, x1, #0x200000
+        add     x1, x9, #0x200000
         mov     w8, #SYS_munmap
         svc     #0
-        mov     x0, x11
+        mov     x0, x12
         ret
 .endif
+        .size   sys_mmap_file, . - sys_mmap_file
 
 // ----------------------------------------------------------------------------
 // void *sys_mmap_anon(uint64 size)  x0=size -> zeroed, page-aligned
 // ----------------------------------------------------------------------------
+        .type   sys_mmap_anon, %function
 sys_mmap_anon:
         mov     x1, x0                  // length
 .ifdef THP
-        add     x9, x1, #0xFFF          // L = length rounded up to 4 KiB
-        and     x9, x9, #-0x1000
+        cbz     x1, sys_mmap_anon.skip_thp_sz
+        adrp    x9, g_page_size
+        add     x9, x9, :lo12:g_page_size
+        ldr     x9, [x9]                // page_size
+        sub     x12, x9, #1             // page_mask = page_size - 1
+        add     x9, x1, x12
+        bic     x9, x9, x12             // L = (len + page_mask) & ~page_mask
         add     x1, x9, #0x200000       // request L + 2 MiB (see sys_mmap_file)
+sys_mmap_anon.skip_thp_sz:
 .endif
         mov     x0, #0
         mov     w2, #PROT_RW
@@ -173,48 +194,50 @@ sys_mmap_anon:
 .ifdef THP
         tbnz    x0, #63, sys_mmap_anon.nothp     // mmap failed: return the error
         mov     x10, x0                 // base
-        add     x0, x10, #0x200000
-        and     x0, x0, #-0x200000      // 2 MiB-aligned start
-        mov     x1, x0
-        sub     x1, x1, x10             // head
+        movz    x12, #0xFFFF
+        movk    x12, #0x1F, lsl #16     // 0x1FFFFF (2 MiB - 1)
+        add     x11, x10, x12
+        bic     x11, x11, x12           // aligned = (base + 0x1FFFFF) & -0x200000
+        sub     x1, x11, x10            // head = aligned - base
         cbz     x1, sys_mmap_anon.nohead
         mov     x0, x10
         mov     w8, #SYS_munmap
         svc     #0
 sys_mmap_anon.nohead:
-        add     x0, x10, #0x200000
-        and     x0, x0, #-0x200000
-        add     x0, x0, x9
-        mov     x1, x10
-        add     x1, x1, #0x200000
-        add     x1, x1, x9
-        sub     x1, x1, x0              // 2 MiB - head
+        add     x0, x11, x9             // aligned + L
+        add     x1, x10, x9
+        add     x1, x1, #0x200000       // base + L + 2 MiB
+        sub     x1, x1, x0              // tail = (base + L + 2 MiB) - (aligned + L)
+        cbz     x1, sys_mmap_anon.notail
         mov     w8, #SYS_munmap
         svc     #0
-        add     x0, x10, #0x200000
-        and     x0, x0, #-0x200000
-        mov     x1, x9
-        mov     x2, #14                 // MADV_HUGEPAGE (the KV/activation arena)
-        mov     w8, #233
+sys_mmap_anon.notail:
+        mov     x0, x11                 // aligned
+        mov     x1, x9                  // L
+        mov     x2, #MADV_HUGEPAGE      // 14 (the KV/activation arena)
+        mov     w8, #SYS_madvise        // 233
         svc     #0                      // best-effort
-        add     x0, x10, #0x200000
-        and     x0, x0, #-0x200000      // return the mapping
+        mov     x0, x11                 // return the mapping
 sys_mmap_anon.nothp:
 .endif
         ret
+        .size   sys_mmap_anon, . - sys_mmap_anon
 
 // ----------------------------------------------------------------------------
 // int64 sys_munmap(void *addr, uint64 size)
 // ----------------------------------------------------------------------------
+        .type   sys_munmap, %function
 sys_munmap:
         mov     w8, #SYS_munmap         // 215
         svc     #0
         ret
+        .size   sys_munmap, . - sys_munmap
 
 // ----------------------------------------------------------------------------
 // int64 sys_write_all(int fd, const void *buf, uint64 len)
 // Handles partial writes. Returns 0 on success, <0 on error.
 // ----------------------------------------------------------------------------
+        .type   sys_write_all, %function
 sys_write_all:
         stp     x19, x20, [sp, #-48]!   // frame: 48B, SP stays 16-aligned
         stp     x21, x30, [sp, #16]
@@ -244,10 +267,12 @@ sys_write_all.err:
         ldp     x21, x30, [sp, #16]
         ldp     x19, x20, [sp], #48
         ret                             // x0 < 0 already
+        .size   sys_write_all, . - sys_write_all
 
 // ----------------------------------------------------------------------------
 // uint64 sys_clock_ns(void) — CLOCK_MONOTONIC in nanoseconds
 // ----------------------------------------------------------------------------
+        .type   sys_clock_ns, %function
 sys_clock_ns:
         sub     sp, sp, #32             // 16-aligned (x86 used 24!)
         mov     w0, #CLOCK_MONOTONIC
@@ -262,24 +287,29 @@ sys_clock_ns:
         add     x0, x0, x10
         add     sp, sp, #32
         ret
+        .size   sys_clock_ns, . - sys_clock_ns
 
 // ----------------------------------------------------------------------------
 // void sys_exit_group(int code)
 // ----------------------------------------------------------------------------
+        .type   sys_exit_group, %function
 sys_exit_group:
         mov     w8, #SYS_exit_group     // 94
         svc     #0
         brk     #0x1000                 // unreachable (x86 `hlt`)
+        .size   sys_exit_group, . - sys_exit_group
 
 // ----------------------------------------------------------------------------
 // int64 read_stdin_line(char *buf, uint64 max_len)  x0, x1
 // Moved from main.s (2026-12-01): the only inline syscall main.s had. The bare-
 // metal platform layer supplies the console version under the same name.
 // ----------------------------------------------------------------------------
+        .type   read_stdin_line, %function
 read_stdin_line:
         stp     x29, x30, [sp, #-64]!
         stp     x20, x21, [sp, #16]
         stp     x22, x23, [sp, #32]
+        cbz     x1, read_stdin_line.ret_zero
         mov     x20, x0                         // buf
         sub     x21, x1, #1                     // max-1
         mov     x22, #0                         // len
@@ -310,8 +340,22 @@ read_stdin_line.eof:
 read_stdin_line.done:
         strb    wzr, [x20, x22]
         mov     x0, x22
+        b       read_stdin_line.ret
+read_stdin_line.ret_zero:
+        mov     x0, #0
 read_stdin_line.ret:
         ldp     x22, x23, [sp, #32]
         ldp     x20, x21, [sp, #16]
         ldp     x29, x30, [sp], #64
         ret
+        .size   read_stdin_line, . - read_stdin_line
+
+        .data
+        .balign 8
+        .global g_page_size
+        .type   g_page_size, %object
+g_page_size:
+        .quad   4096
+        .size   g_page_size, 8
+
+        .section .note.GNU-stack,"",@progbits

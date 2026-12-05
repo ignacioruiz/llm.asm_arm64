@@ -54,16 +54,17 @@
 // ----------------------------------------------------------------------------
 // int64 model_init(const char *path, uint64 max_seq_override)
 // x0=path, x1=override -> x0 = 0 ok / negative errno-style failure code
-// Frame: 160 = locals(stat 128 @0) + save x19/x30 @128, x20/x21 @144
+// Frame: 192 = x29/x30 @0, statbuf(128) @16 (st_size @64), x19-x24 @144..184
 // ----------------------------------------------------------------------------
 model_init:
-        stp     x29, x30, [sp, #-176]!
+        stp     x29, x30, [sp, #-192]!
         stp     x19, x20, [sp, #144]
         stp     x21, x22, [sp, #160]
+        stp     x23, x24, [sp, #176]
 
         mov     x21, x1                         // max_seq_override
         bl      sys_openat_ro                   // x0 = path
-        tbnz    x0, #63, model_init.err_close   // fd < 0 -> -1 path
+        tbnz    x0, #63, model_init.err_open    // fd < 0 -> -1 (no fd to close)
         mov     x19, x0                         // fd
         // statbuf at sp+16 — the frame's x29/x30 save slots live at sp+0/8
         // and a kernel fstat writing 128 bytes at sp+0 would overwrite x30
@@ -86,6 +87,8 @@ model_init:
         tbnz    x22, #63, model_init.err_mmap
 
         // ---- header validation (hardened: M2) ----
+        cmp     x20, #128
+        b.lo    model_init.bad_hdr
         ldr     w3, [x22, #HDR_MAGIC]
         ldr     w4, =ASMBIN_MAGIC
         cmp     w3, w4
@@ -96,10 +99,13 @@ model_init:
         cmp     w3, #ASMBIN_VERSION_V2
         b.ne    model_init.bad_hdr
 model_init.ver_ok:
-        // hardening: all section offsets must be < file size and ordered
+        // hardening: all section offsets must fit file size (64-bit overflow-safe)
         ldr     x9, [x22, #HDR_OFF_TOKENIZER]
         cmp     x9, x20
         b.hs    model_init.bad_hdr
+        sub     x14, x20, x9
+        cmp     x14, #32                        // tokenizer header (4x u64)
+        b.lo    model_init.bad_hdr
         ldr     x10, [x22, #HDR_OFF_EMBED]
         cmp     x10, x20
         b.hs    model_init.bad_hdr
@@ -114,28 +120,33 @@ model_init.ver_ok:
         b.lo    model_init.bad_hdr              // stride must at least cover dims
         ldr     w9, [x22, #HDR_DIM]
         cbz     w9, model_init.bad_hdr
-        // off_layers + n_layers*layer_stride must fit the file
+        // off_layers + n_layers*layer_stride <= file_size (overflow-safe)
         ldr     w9, [x22, #HDR_N_LAYERS]
-        mul     x9, x9, x13
-        add     x9, x11, x9
-        cmp     x9, x20
-        b.hs    model_init.bad_hdr
+        cbz     w9, model_init.bad_hdr
+        sub     x14, x20, x11                   // rem = file_size - off_layers
+        udiv    x15, x14, x9                    // max_stride = rem / n_layers
+        cmp     x13, x15
+        b.hi    model_init.bad_hdr
         ldr     w9, [x22, #HDR_HEAD_DIM]
         cbz     w9, model_init.bad_hdr
 
         adrp    x23, g_ctx
         add     x23, x23, :lo12:g_ctx           // x23 = g_ctx (through init)
 
-        // scale mode: v2 (fp16) iff version==2
+        // scale mode: fp16 iff version >= 2 || (flags & HDR_FLAG_FP16_SCALES)
         mov     w9, #0
         cmp     w3, #ASMBIN_VERSION_V2
-        b.ne    model_init.sc_store
+        b.hs    model_init.sc_fp16
+        ldr     w10, [x22, #HDR_FLAGS]
+        tst     w10, #HDR_FLAG_FP16_SCALES
+        b.eq    model_init.sc_store
+model_init.sc_fp16:
         mov     w9, #1
 model_init.sc_store:
         str     w9, [x23, #CTX_FP16_SCALES]
-        add     w9, w9, #3                      // 3 (v1) / 4 (v2)
-        str     w9, [x23, #CTX_SCALE_SHIFT]
-        mov     x0, x9
+        add     w10, w9, #3                     // 3 (fp32) / 4 (fp16)
+        str     w10, [x23, #CTX_SCALE_SHIFT]
+        mov     w0, w9                          // 0/1 flag (w0 zero-extends x0)
         bl      matmul_set_fp16
 
         str     x22, [x23, #CTX_MMAP_BASE]
@@ -345,11 +356,13 @@ model_init.err_mmap:
 model_init.err_close:
         mov     x0, x19
         bl      sys_close
+model_init.err_open:
         mov     x0, #-1
 model_init.ret:
+        ldp     x23, x24, [sp, #176]
         ldp     x21, x22, [sp, #160]
         ldp     x19, x20, [sp, #144]
-        ldp     x29, x30, [sp], #176
+        ldp     x29, x30, [sp], #192
         ret
 
 // ----------------------------------------------------------------------------
@@ -381,13 +394,14 @@ model_free.done:
 // ----------------------------------------------------------------------------
 // void transformer_forward(uint32 token_id, uint64 pos, int compute_logits)
 // x0=token_id, x1=pos, x2=compute_logits
-// Frame 192: locals [0..136] + save x19/x30 @144, x20/x21 @160, x22/x23 @176
+// Frame 208: locals [16..143] + save x19/x20 @144, x21/x22 @160, x23/x24 @176, x25/x26 @192
 // ----------------------------------------------------------------------------
 transformer_forward:
-        stp     x29, x30, [sp, #-192]!
+        stp     x29, x30, [sp, #-208]!
         stp     x19, x20, [sp, #144]
         stp     x21, x22, [sp, #160]
         stp     x23, x24, [sp, #176]
+        stp     x25, x26, [sp, #192]
 
         str     x1, [sp, #16]                    // pos
         str     x2, [sp, #24]                   // compute_logits
@@ -597,10 +611,10 @@ transformer_forward.kv_head_lp:
 transformer_forward.kv_copy_lp:
         cmp     x9, x5
         b.hs    transformer_forward.kv_head_next
-        ldr     q10, [x1, x9]
-        ldr     q11, [x3, x9]
-        str     q10, [x0, x9]
-        str     q11, [x2, x9]
+        ldr     q0, [x1, x9]
+        ldr     q1, [x3, x9]
+        str     q0, [x0, x9]
+        str     q1, [x2, x9]
         add     x9, x9, #16
         b       transformer_forward.kv_copy_lp
 transformer_forward.kv_head_next:
@@ -695,10 +709,11 @@ transformer_forward.layers_done:
         PROF_LAP P_LMHEAD
 
 transformer_forward.done:
+        ldp     x25, x26, [sp, #192]
         ldp     x23, x24, [sp, #176]
         ldp     x21, x22, [sp, #160]
         ldp     x19, x20, [sp, #144]
-        ldp     x29, x30, [sp], #192
+        ldp     x29, x30, [sp], #208
         ret
 
 // ----------------------------------------------------------------------------
@@ -748,44 +763,44 @@ gqa_attn_range.h_lp:
         add     x9, x9, x10                     // x9 = kv row base (per kv_h)
         // q_head = buf_q + h * head_bytes
         mul     x10, x19, x22
-        ldr     x11, [x25, #CTX_BUF_Q]
-        add     x11, x11, x10                   // x11 = q_head
+        ldr     x20, [x25, #CTX_BUF_Q]
+        add     x20, x20, x10                   // x20 = q_head (callee-saved across bl)
         // private scores: buf_att_scr + h * max_seq * 4
-        ldr     x12, [x25, #CTX_MAX_SEQ]
-        mul     x12, x19, x12
-        lsl     x12, x12, #2
+        ldr     x10, [x25, #CTX_MAX_SEQ]
+        mul     x10, x19, x10
+        lsl     x10, x10, #2
         ldr     x13, [x25, #CTX_BUF_ATT_SCR]
-        add     x12, x13, x12                   // x12 = scores ptr
+        add     x21, x13, x10                   // x21 = scores ptr (callee-saved across bl)
 
         // scores[0..pos]
-        ldr     x14, [x25, #CTX_BUF_K_CACHE]
-        add     x14, x14, x9                    // k ptr for t=0
-        mov     x15, #0                         // t
+        ldr     x24, [x25, #CTX_BUF_K_CACHE]
+        add     x24, x24, x9                    // x24 = k ptr for t=0 (callee-saved across bl)
+        mov     x26, #0                         // x26 = t (callee-saved across bl)
 gqa_attn_range.sc_lp:
         ldr     x8, [sp, #24]
-        cmp     x15, x8
+        cmp     x26, x8
         b.hi    gqa_attn_range.sc_done
-        mov     x0, x11                         // q_head
-        mov     x1, x14                         // k vec
+        mov     x0, x20                         // q_head
+        mov     x1, x24                         // k vec
         ldr     x2, [x25, #CTX_HEAD_DIM]
         bl      dot_f32
         ldr     s2, [sp, #32]
         fmul    s0, s0, s2
-        str     s0, [x12, x15, lsl #2]
-        add     x14, x14, x22                   // +512B contiguous
-        add     x15, x15, #1
+        str     s0, [x21, x26, lsl #2]
+        add     x24, x24, x22                   // +512B contiguous
+        add     x26, x26, #1
         b       gqa_attn_range.sc_lp
 
 gqa_attn_range.sc_done:
-        mov     x0, x12                         // scores
+        mov     x0, x21                         // scores
         ldr     x1, [sp, #24]
         add     x1, x1, #1                      // len = pos + 1
         bl      softmax
 
         // zero att_head = buf_att_out + h * head_bytes
         mul     x10, x19, x22
-        ldr     x11, [x25, #CTX_BUF_ATT_OUT]
-        add     x11, x11, x10                   // att_head
+        ldr     x20, [x25, #CTX_BUF_ATT_OUT]
+        add     x20, x20, x10                   // x20 = att_head (callee-saved across bl)
         movi    v0.4s, #0
         // x9 still holds the kv row base here — using it as the zero-loop
         // counter would store zeros up to 7 MB past att_out (arena smash!).
@@ -793,7 +808,7 @@ gqa_attn_range.sc_done:
 gqa_attn_range.z_lp:
         cmp     x10, x22
         b.hs    gqa_attn_range.v_acc
-        str     q0, [x11, x10]
+        str     q0, [x20, x10]
         add     x10, x10, #16
         b       gqa_attn_range.z_lp
 
@@ -807,20 +822,20 @@ gqa_attn_range.v_acc:
         mul     x9, x9, x23                     // × kv_head_stride
         ldr     x10, [sp, #16]                  // layer_kv_base
         add     x9, x9, x10
-        ldr     x14, [x25, #CTX_BUF_V_CACHE]
-        add     x14, x14, x9
-        mov     x15, #0                         // t
+        ldr     x24, [x25, #CTX_BUF_V_CACHE]
+        add     x24, x24, x9                    // x24 = v ptr (callee-saved across bl)
+        mov     x26, #0                         // x26 = t (callee-saved across bl)
 gqa_attn_range.v_lp:
         ldr     x8, [sp, #24]
-        cmp     x15, x8
+        cmp     x26, x8
         b.hi    gqa_attn_range.h_next
-        ldr     s0, [x12, x15, lsl #2]          // prob[t]
-        mov     x0, x11                         // att_head
-        mov     x1, x14                         // v vec
+        ldr     s0, [x21, x26, lsl #2]          // prob[t]
+        mov     x0, x20                         // att_head
+        mov     x1, x24                         // v vec
         ldr     x2, [x25, #CTX_HEAD_DIM]
         bl      saxpy_f32
-        add     x14, x14, x22
-        add     x15, x15, #1
+        add     x24, x24, x22
+        add     x26, x26, #1
         b       gqa_attn_range.v_lp
 
 gqa_attn_range.h_next:

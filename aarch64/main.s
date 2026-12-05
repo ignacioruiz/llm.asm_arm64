@@ -10,6 +10,7 @@
         .extern g_ctx
         .extern read_stdin_line
         .extern sys_openat_wr
+        .extern sys_close
         .extern sys_write_all
         .extern sys_clock_ns
         .extern sys_exit_group
@@ -187,6 +188,14 @@ main.chk_c:
         b.hs    main.usage
         ldr     x0, [x21, x19, lsl #3]
         bl      parse_u64
+        cbnz    x0, main.chk_c_max
+        mov     x0, #1
+main.chk_c_max:
+        mov     x9, #(MAX_PROMPT_TOKENS * 2)
+        cmp     x0, x9
+        b.ls    main.chk_c_store
+        mov     x0, x9
+main.chk_c_store:
         adr_reg  x8, opt_ctx_len
         str     x0, [x8]
         b       main.arg_next
@@ -356,6 +365,8 @@ main.args_done:
         adr_reg  x8, opt_threads
         ldr     x0, [x8]
         bl      tp_init
+        adr_reg  x8, opt_threads
+        str     x0, [x8]
         adr_reg  x8, opt_fast
         ldr     x0, [x8]
         bl      matmul_set_fast               // 0 = bit-exact (default), 1 = llama-style acc
@@ -602,14 +613,37 @@ main.err_model:
         adrp    x1, msg_err_model
         add     x1, x1, :lo12:msg_err_model
         bl      write_cstr
+        adr_reg  x8, g_model_err
+        ldr     x9, [x8]
+        cmn     x9, #1
+        b.eq    main.err_m1
+        cmn     x9, #2
+        b.eq    main.err_m2
+        cmn     x9, #3
+        b.eq    main.err_m3
+        cmn     x9, #4
+        b.eq    main.err_m4
+        adrp    x1, msg_err_m_unk
+        add     x1, x1, :lo12:msg_err_m_unk
+        b       main.err_m_print
+main.err_m1:
+        adrp    x1, msg_err_m1
+        add     x1, x1, :lo12:msg_err_m1
+        b       main.err_m_print
+main.err_m2:
+        adrp    x1, msg_err_m2
+        add     x1, x1, :lo12:msg_err_m2
+        b       main.err_m_print
+main.err_m3:
+        adrp    x1, msg_err_m3
+        add     x1, x1, :lo12:msg_err_m3
+        b       main.err_m_print
+main.err_m4:
+        adrp    x1, msg_err_m4
+        add     x1, x1, :lo12:msg_err_m4
+main.err_m_print:
         mov     x0, #2
-        adr_reg  x1, g_model_err
-        ldr     x1, [x1]
-        bl      write_u64                       // debug: failure code
-        mov     x0, #2
-        adr_reg  x1, msg_nl
-        mov     x2, #1
-        bl      sys_write_all
+        bl      write_cstr
         mov     x0, #2
         bl      sys_exit_group
 
@@ -625,10 +659,11 @@ main.err_prompt:
 // void run_tokens(uint64 n_prompt)   x0
 // ============================================================================
 run_tokens:
-        stp     x29, x30, [sp, #-64]!
+        stp     x29, x30, [sp, #-80]!
         stp     x20, x21, [sp, #16]
         stp     x22, x23, [sp, #32]
         stp     x24, x25, [sp, #48]
+        stp     x26, x27, [sp, #64]
 
         mov     x20, x0                         // n_prompt
         adrp    x25, g_ctx
@@ -725,7 +760,6 @@ run_tokens.prefill_done:
         bl      sys_close
 
 run_tokens.sample_first:
-        PROF_LAP P_LMHEAD                // close transformer tail
         bl      pick_next_token
         mov     x24, x0                         // next_tok — SAVE BEFORE LAP
         PROF_LAP P_SAMPLE                // (lap clobbers x0!)
@@ -761,7 +795,6 @@ run_tokens.decode_lp:
         mov     x2, #1                          // compute_logits
         bl      transformer_forward
         add     x21, x21, #1
-        PROF_LAP P_LMHEAD
         bl      pick_next_token
         mov     x24, x0                         // SAVE BEFORE LAP (clobbers x0)
         PROF_LAP P_SAMPLE
@@ -783,7 +816,7 @@ run_tokens.decode_done:
         adr_reg  x8, opt_chat
         ldr     w9, [x8]
         cbz     w9, run_tokens.after_kv_close
-        cbnz    x26, run_tokens.close_eot
+        cbz     x26, run_tokens.close_eot
         ldr     x8, [x25, #CTX_MAX_SEQ]
         cmp     x21, x8
         b.hs    run_tokens.save_chat_pos
@@ -800,8 +833,11 @@ run_tokens.close_eot:
         ldr     x9, [x25, #CTX_MAX_SEQ]
         cmp     x8, x9
         b.hs    run_tokens.save_chat_pos
-        mov     w0, #0x505C                     // TOK_IM_END = 151645
+        ldr     w0, [x25, #CTX_EOS_1]
+        cbnz    w0, run_tokens.have_eot
+        mov     w0, #0x505D                     // TOK_IM_END = 151645
         movk    w0, #0x2, lsl #16
+run_tokens.have_eot:
         mov     x1, x21
         mov     x2, #0
         bl      transformer_forward
@@ -961,10 +997,11 @@ run_tokens.stats_close_single:
         add     x1, x1, :lo12:msg_close_nl
         bl      write_cstr
 run_tokens.rt_done:
+        ldp     x26, x27, [sp, #64]
         ldp     x24, x25, [sp, #48]
         ldp     x22, x23, [sp, #32]
         ldp     x20, x21, [sp, #16]
-        ldp     x29, x30, [sp], #64
+        ldp     x29, x30, [sp], #80
         ret
 
 // ----------------------------------------------------------------------------
@@ -975,9 +1012,8 @@ pick_next_token:
         add     x8, x8, :lo12:g_ctx
         adr_reg  x9, opt_temp
         ldr     s0, [x9]
-        fmov    s1, wzr
-        fcmp    s0, s1
-        b.ls    pick_next_token.greedy
+        fcmp    s0, #0.0
+        b.le    pick_next_token.greedy
         // sampling
         ldr     x0, [x8, #CTX_BUF_LOGITS]
         ldr     x1, [x8, #CTX_BUF_PROBS]
@@ -995,8 +1031,9 @@ pick_next_token.greedy:
 // void write_tok_csv_stderr(const uint32 *toks, uint64 count)   x0, x1
 // ----------------------------------------------------------------------------
 write_tok_csv_stderr:
-        stp     x29, x30, [sp, #-32]!
+        stp     x29, x30, [sp, #-48]!
         stp     x20, x21, [sp, #16]
+        stp     x22, x23, [sp, #32]
         mov     x20, x0                         // toks
         mov     x21, x1                         // count
         mov     x22, #0                         // i
@@ -1021,8 +1058,9 @@ write_tok_csv_stderr.done:
         add     x1, x1, :lo12:msg_nl
         mov     x2, #1
         bl      sys_write_all
+        ldp     x22, x23, [sp, #32]
         ldp     x20, x21, [sp, #16]
-        ldp     x29, x30, [sp], #32
+        ldp     x29, x30, [sp], #48
         ret
 
 // ----------------------------------------------------------------------------
@@ -1079,7 +1117,12 @@ msg_chat_cleared: .asciz "[chat] history cleared (ctx=0/"
 msg_ctx_full:   .asciz "[chat] context full, resetting KV-cache\n"
 msg_think_on:   .asciz "[mode] think=1\n"
 msg_think_off:  .asciz "[mode] think=0\n"
-msg_err_model:  .asciz "error: failed to load .asmbin model\n"
+msg_err_model:  .asciz "error: failed to load .asmbin model: "
+msg_err_m1:     .asciz "cannot open/stat file\n"
+msg_err_m2:     .asciz "mmap failed\n"
+msg_err_m3:     .asciz "invalid or corrupted header\n"
+msg_err_m4:     .asciz "arena allocation failed\n"
+msg_err_m_unk:  .asciz "unknown error\n"
 msg_err_prompt: .asciz "error: empty prompt\n"
 msg_usage:
         .asciz "asm-llm (AArch64 NEON+SDOT Qwen3-0.6B Q8_0, zero libc)\nUsage: asm-llm -m <model.asmbin> [-p prompt] [-n toks] [-t threads] [-c ctx] [--chat] [--think] [--raw] [--fast] [--tokens csv] [--temp f] [--topp f] [--seed u] [--dump-logits path] [--print-tokens]\n\n--fast   llama-style 4-lane FP accumulator: faster single-thread decode,\n         no gain once bandwidth-bound. NOT bit-exact with the x86 engine:\n         token chains may diverge. Default = bit-exact.\n"

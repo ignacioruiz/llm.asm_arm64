@@ -307,8 +307,9 @@ exp_f64:
 // x0=out, x1=head_dim, s0=theta
 // ----------------------------------------------------------------------------
 init_rope_freqs:
-        stp     x19, x30, [sp, #-32]!
-        str     d8, [sp, #16]
+        stp     x19, x30, [sp, #-48]!
+        stp     x20, x21, [sp, #16]
+        str     d8, [sp, #32]
 
         mov     x19, x0                         // out
         mov     x20, x1                         // head_dim
@@ -332,8 +333,9 @@ init_rope_freqs.lp:
         add     x21, x21, #1
         b       init_rope_freqs.lp
 init_rope_freqs.done:
-        ldr     d8, [sp, #16]
-        ldp     x19, x30, [sp], #32
+        ldr     d8, [sp, #32]
+        ldp     x20, x21, [sp, #16]
+        ldp     x19, x30, [sp], #48
         ret
 
 // ----------------------------------------------------------------------------
@@ -342,8 +344,10 @@ init_rope_freqs.done:
 // x0=cos_out, x1=sin_out, x2=inv_freq, x3=half_dim, x4=pos
 // ----------------------------------------------------------------------------
 compute_rope_cs:
-        stp     x19, x30, [sp, #-48]!
-        stp     d8, d9, [sp, #16]
+        stp     x19, x30, [sp, #-64]!
+        stp     x20, x22, [sp, #16]
+        stp     x23, x24, [sp, #32]
+        stp     d8, d9, [sp, #48]
 
         mov     x19, x0                         // cos_out
         mov     x20, x1                         // sin_out
@@ -365,8 +369,10 @@ compute_rope_cs.lp:
         add     x24, x24, #1
         b       compute_rope_cs.lp
 compute_rope_cs.done:
-        ldp     d8, d9, [sp, #16]
-        ldp     x19, x30, [sp], #48
+        ldp     d8, d9, [sp, #48]
+        ldp     x23, x24, [sp, #32]
+        ldp     x20, x22, [sp, #16]
+        ldp     x19, x30, [sp], #64
         ret
 
 // ----------------------------------------------------------------------------
@@ -560,6 +566,7 @@ softmax.done:
 // ----------------------------------------------------------------------------
 silu_mul:
         stp     x19, x30, [sp, #-32]!
+        stp     x20, x21, [sp, #16]
         mov     x19, x0                         // gate
         mov     x20, x1                         // up
         lsl     x21, x2, #2                     // n_bytes
@@ -596,6 +603,7 @@ silu_mul.lp:                                    // ldr_const clobbers x8 every c
         add     x11, x11, #16
         b       silu_mul.lp
 silu_mul.done:
+        ldp     x20, x21, [sp, #16]
         ldp     x19, x30, [sp], #32
         ret
 
@@ -647,7 +655,7 @@ argmax_f32.tail_lp:
         b.hs    argmax_f32.done
         ldr     s1, [x0, x8, lsl #2]
         fcmp    s1, s0
-        b.ls    argmax_f32.tail_next            // <= keep old (strict > wins)
+        b.le    argmax_f32.tail_next            // <= keep old (strict > wins, NaN skipped)
         fmov    s0, s1
         mov     x9, x8
 argmax_f32.tail_next:
@@ -735,8 +743,6 @@ sample_top_p:
         fmov    s2, #1.0
         fdiv    s2, s2, s0                      // inv_temp
         dup     v2.4s, v2.s[0]
-        ldr_const s16, f_inv_2p24
-        dup     v16.4s, v16.s[0]                // survives softmax call
         mov     x8, #0
 sample_top_p.sc4_lp:
         add     x9, x8, #4
@@ -779,14 +785,15 @@ sample_top_p.do_sm:
         mul     x9, x9, x10
         lsr     x9, x9, #40                     // top 24 bits
         ucvtf   s0, w9
-        fmul    s0, s0, v16.s[0]                // u in [0,1)
+        ldr_const s2, f_inv_2p24
+        fmul    s0, s0, s2                      // u in [0,1)
 
         // topp filter (s8 already holds topp — low lane of saved d8)
         fmov    s4, #1.0
         fsub    s5, s4, s8                      // 1 - topp
         ldr_const s2, f_tiny
         fcmp    s5, s2
-        b.ls    sample_top_p.full_cdf
+        b.le    sample_top_p.full_cdf
 
         // min_p = max_p * (1 - topp); keep p >= min_p
         ldr     s3, [x20]
@@ -809,7 +816,7 @@ sample_top_p.sum_lp:
         b.hs    sample_top_p.sum_done
         ldr     s7, [x20, x8, lsl #2]
         fcmp    s7, s3
-        b.mi    sample_top_p.sum_skip
+        b.lt    sample_top_p.sum_skip
         fadd    s6, s6, s7
 sample_top_p.sum_skip:
         add     x8, x8, #1
@@ -824,11 +831,11 @@ sample_top_p.cdf_filt:
         b.hs    sample_top_p.ret_last
         ldr     s7, [x20, x9, lsl #2]
         fcmp    s7, s3
-        b.mi    sample_top_p.cf_next
+        b.lt    sample_top_p.cf_next
         mov     x10, x9
         fadd    s6, s6, s7
         fcmp    s6, s0
-        b.hs    sample_top_p.ret_rax
+        b.ge    sample_top_p.ret_rax
 sample_top_p.cf_next:
         add     x9, x9, #1
         b       sample_top_p.cdf_filt
@@ -845,7 +852,7 @@ sample_top_p.cdf_lp:
         ldr     s7, [x20, x9, lsl #2]
         fadd    s6, s6, s7
         fcmp    s6, s0
-        b.hs    sample_top_p.ret_rax
+        b.ge    sample_top_p.ret_rax
         add     x9, x9, #1
         b       sample_top_p.cdf_lp
 sample_top_p.ret_end:

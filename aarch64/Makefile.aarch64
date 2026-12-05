@@ -25,8 +25,12 @@ EXTRA_AFLAGS += --defsym THP=1
 endif
 ASFLAGS := $(AINC) $(EXTRA_AFLAGS)
 
+.PHONY: FORCE_FLAGS
+$(BUILD)/.flags: FORCE_FLAGS | $(BUILD)
+	@printf '%s\n' '$(ASFLAGS)' | cmp -s - $@ || printf '%s\n' '$(ASFLAGS)' > $@
+
 # Stage 0 gate
-$(BUILD)/hello: aarch64/hello.s | $(BUILD)
+$(BUILD)/hello: aarch64/hello.s $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $(BUILD)/hello.o $<
 	$(LD) --build-id=none -o $@ $(BUILD)/hello.o
 
@@ -46,19 +50,19 @@ S1A_OBJS := $(BUILD)/sys_linux.o $(BUILD)/strutil.o $(BUILD)/tokenizer.o $(BUILD
 # replaces sys_linux.o -> hal_bm.o and tp_hal_linux.o -> tp_hal_bm.o.
 SYS_OBJS := $(BUILD)/sys_linux.o $(BUILD)/strutil.o
 
-$(BUILD)/sys_linux.o: aarch64/sys_linux.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/sys_linux.o: aarch64/sys_linux.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/strutil.o: aarch64/strutil.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/strutil.o: aarch64/strutil.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/tp_hal_linux.o: aarch64/tp_hal_linux.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/tp_hal_linux.o: aarch64/tp_hal_linux.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/tokenizer.o: aarch64/tokenizer.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/tokenizer.o: aarch64/tokenizer.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/test_stage1a.o: aarch64/test_stage1a.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/test_stage1a.o: aarch64/test_stage1a.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/test_stage1a: $(S1A_OBJS)
@@ -70,13 +74,13 @@ $(BUILD)/test_stage1a.dis: $(BUILD)/test_stage1a
 # Stage 1c: math kernels + test driver
 MATH_OBJS := $(BUILD)/math.o $(BUILD)/test_math.o $(SYS_OBJS)
 
-$(BUILD)/math.o: aarch64/math.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/math.o: aarch64/math.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/test_math.o: aarch64/test_math.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/test_math.o: aarch64/test_math.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/matmul.o: aarch64/matmul.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/matmul.o: aarch64/matmul.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/test_math: $(MATH_OBJS) $(BUILD)/matmul.o
@@ -85,13 +89,13 @@ $(BUILD)/test_math: $(MATH_OBJS) $(BUILD)/matmul.o
 # Stage 1e/1f: thread pool + transformer + full inference binary
 CORE_OBJS := $(SYS_OBJS) $(BUILD)/tokenizer.o $(BUILD)/math.o $(BUILD)/matmul.o $(BUILD)/threads.o $(BUILD)/tp_hal_linux.o $(BUILD)/transformer.o
 
-$(BUILD)/threads.o: aarch64/threads.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/threads.o: aarch64/threads.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/transformer.o: aarch64/transformer.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/transformer.o: aarch64/transformer.s aarch64/constants.s.inc aarch64/prof.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/main.o: aarch64/main.s aarch64/constants.s.inc | $(BUILD)
+$(BUILD)/main.o: aarch64/main.s aarch64/constants.s.inc aarch64/prof.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/asm-llm: $(CORE_OBJS) $(BUILD)/main.o
@@ -100,12 +104,14 @@ $(BUILD)/asm-llm: $(CORE_OBJS) $(BUILD)/main.o
 $(BUILD)/asm-llm.dis: $(BUILD)/asm-llm
 	$(OD) -d $< > $@
 
-.PHONY: gate dis test1a testmath llm
+.PHONY: gate dis test1a testmath llm clean
 gate: $(BUILD)/hello
 dis: $(BUILD)/hello.dis
 test1a: $(BUILD)/test_stage1a
 testmath: $(BUILD)/test_math
 llm: $(BUILD)/asm-llm
+clean:
+	rm -rf $(BUILD) $(PBUILD)
 
 # ----------------------------------------------------------------------------
 # prof: instrumented engine (asm-llm-prof). Same sources with PROF_ENABLED=1;
@@ -120,7 +126,10 @@ prof: $(PBUILD)/asm-llm-prof
 $(PBUILD):
 	mkdir -p $(PBUILD)
 
-$(PBUILD)/%.o: aarch64/%.s aarch64/constants.s.inc aarch64/prof.s.inc | $(PBUILD)
+$(PBUILD)/.flags: FORCE_FLAGS | $(PBUILD)
+	@printf '%s\n' '$(PAFLAGS)' | cmp -s - $@ || printf '%s\n' '$(PAFLAGS)' > $@
+
+$(PBUILD)/%.o: aarch64/%.s aarch64/constants.s.inc aarch64/prof.s.inc $(PBUILD)/.flags | $(PBUILD)
 	$(AS) $(PAFLAGS) -o $@ $<
 
 $(PBUILD)/asm-llm-prof: $(PBUILD)/sys_linux.o $(PBUILD)/strutil.o $(PBUILD)/tokenizer.o $(PBUILD)/math.o \
@@ -128,6 +137,6 @@ $(PBUILD)/asm-llm-prof: $(PBUILD)/sys_linux.o $(PBUILD)/strutil.o $(PBUILD)/toke
                         $(PBUILD)/main.o $(PBUILD)/prof.o
 	$(LD) --build-id=none -o $@ $^
 
-$(PBUILD)/prof.o: aarch64/prof.s aarch64/constants.s.inc aarch64/prof.s.inc | $(PBUILD)
+$(PBUILD)/prof.o: aarch64/prof.s aarch64/constants.s.inc aarch64/prof.s.inc $(PBUILD)/.flags | $(PBUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 .PHONY: prof

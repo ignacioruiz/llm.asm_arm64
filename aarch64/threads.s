@@ -25,8 +25,12 @@
 // NOTE: LDAR/STLR take base-register-only addressing — no reg offsets.
 // Any site changed here must keep its "pair:" annotation (PORTING.md §6).
 // ============================================================================
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
+
+        .ifndef SPIN_LIMIT
+        .equ    SPIN_LIMIT, 200000
+        .endif
 
         .text
 
@@ -40,27 +44,45 @@
         .extern tp_hal_sleep
         .extern tp_hal_wake
         .extern tp_hal_exit_worker
+        .extern tp_hal_alloc_stack
+        .extern tp_hal_free_stack
         .extern matmul_q8_0_range
         .extern gqa_attn_range
         .extern quantize_x_q8_0
-        .extern sys_mmap_anon
 
 // ----------------------------------------------------------------------------
-// void tp_init(uint64 n_threads)   x0 = requested count (clamped [1, MAX])
+// uint64 tp_init(uint64 n_threads)   x0 = requested count (clamped [1, MAX])
+// Returns actual initialized thread count (1..MAX_THREADS) in x0.
 // ----------------------------------------------------------------------------
+        .type   tp_init, %function
 tp_init:
-        stp     x29, x30, [sp, #-32]!
+        stp     x29, x30, [sp, #-48]!
+        mov     x29, sp
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+
         cmp     x0, #1
         b.hs    tp_init.chk_max
         mov     x0, #1
 tp_init.chk_max:
         cmp     x0, #MAX_THREADS
-        b.ls    tp_init.store_n
+        b.ls    tp_init.n_ok
         mov     x0, #MAX_THREADS
-tp_init.store_n:
+tp_init.n_ok:
+        mov     x20, x0                          // x20 = target total threads
+
+        // If a pool is already active, tear it down cleanly before re-init.
         adrp    x8, tp_n_threads
         add     x8, x8, :lo12:tp_n_threads
-        str     x0, [x8]
+        ldr     x9, [x8]
+        cmp     x9, #1
+        b.ls    tp_init.no_prev
+        bl      tp_shutdown
+tp_init.no_prev:
+        adrp    x8, tp_n_threads
+        add     x8, x8, :lo12:tp_n_threads
+        mov     x9, #1
+        str     x9, [x8]
         adrp    x9, tp_gen
         add     x9, x9, :lo12:tp_gen
         str     wzr, [x9]
@@ -71,63 +93,96 @@ tp_init.store_n:
         add     x9, x9, :lo12:tp_waiters
         str     wzr, [x9]
 
-        // clear per-worker completion slots
+        // clear per-worker completion, ctid, and stack tracking arrays
         adrp    x9, tp_done_arr
         add     x9, x9, :lo12:tp_done_arr
+        adrp    x12, tp_ctids
+        add     x12, x12, :lo12:tp_ctids
+        adrp    x13, tp_stacks
+        add     x13, x13, :lo12:tp_stacks
         mov     x10, #0
 tp_init.clr_lp:
         cmp     x10, #MAX_THREADS
         b.hs    tp_init.clr_done
         lsl     x11, x10, #6                    // tid * 64
         str     wzr, [x9, x11]
+        str     wzr, [x12, x11]
+        str     xzr, [x13, x10, lsl #3]
         add     x10, x10, #1
         b       tp_init.clr_lp
 tp_init.clr_done:
 
-        cmp     x0, #1
+        mov     x19, #1                          // worker tid = 1..n-1
+        cmp     x20, #1
         b.ls    tp_init.done                     // single thread: no workers
 
-        mov     x20, x0                          // total threads
-        mov     x19, #1                          // worker tid = 1..n-1
 tp_init.spawn_lp:
         cmp     x19, x20
         b.hs    tp_init.done
 
         mov     x0, #WORKER_STACK_SIZE
-        bl      sys_mmap_anon
-        tbnz    x0, #63, tp_init.spawn_fail      // mmap failed -> fewer workers
+        bl      tp_hal_alloc_stack
+        tbnz    x0, #63, tp_init.done            // alloc failed -> keep spawned workers
+
+        mov     x21, x0                          // x21 = stack_base
+        adrp    x8, tp_stacks
+        add     x8, x8, :lo12:tp_stacks
+        str     x21, [x8, x19, lsl #3]           // tp_stacks[tid] = stack_base
+
+        // Mark worker slot alive before clone so tp_shutdown always observes ctid=1
+        adrp    x8, tp_ctids
+        add     x8, x8, :lo12:tp_ctids
+        lsl     x9, x19, #6
+        add     x22, x8, x9                      // x22 = &tp_ctids[tid]
+        mov     w10, #1
+        stlr    w10, [x22]
 
         // tid stored at stack top - 16 (SP stays 16-aligned)
-        add     x1, x0, #WORKER_STACK_SIZE
+        mov     x1, #WORKER_STACK_SIZE
+        add     x1, x21, x1
         sub     x1, x1, #16
         str     x19, [x1]
 
-        mov     x0, x19                          // tid (x1 = stack top)
+        mov     x0, x19                          // tid (x1 = stack_top)
+        mov     x2, x22                          // ctid = &tp_ctids[tid]
         bl      tp_hal_spawn                     // CHILD never returns; parent: 0 / -1
-        tbnz    x0, #63, tp_init.spawn_fail      // parent: failure -> fewer workers
+        tbnz    x0, #63, tp_init.spawn_fail      // parent: failure -> free stack & stop
         add     x19, x19, #1
         b       tp_init.spawn_lp
 
 tp_init.spawn_fail:
+        str     wzr, [x22]                       // clear tp_ctids[tid]
+        adrp    x8, tp_stacks
+        add     x8, x8, :lo12:tp_stacks
+        str     xzr, [x8, x19, lsl #3]           // clear tp_stacks[tid]
+        mov     x0, x21
+        mov     x1, #WORKER_STACK_SIZE
+        bl      tp_hal_free_stack
+tp_init.done:
         adrp    x8, tp_n_threads
         add     x8, x8, :lo12:tp_n_threads
-        str     x19, [x8]                        // keep only spawned workers
-tp_init.done:
-        ldp     x29, x30, [sp], #32
+        str     x19, [x8]                        // actual active thread count
+        mov     x0, x19                          // return actual tp_n_threads
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #48
         ret
+        .size   tp_init, . - tp_init
 
 // ----------------------------------------------------------------------------
-// Worker entry — runs on its private mmap stack; tid popped from stack top.
+// Worker entry — runs on its private stack; tid popped from stack top.
 // ----------------------------------------------------------------------------
+        .type   tp_worker_entry, %function
 tp_worker_entry:
+        mov     x29, #0
         ldr     x20, [sp]                        // x20 = worker tid (slot at top-16)
         mov     x21, #0                          // x21 = my_gen
         adrp    x27, tp_gen
         add     x27, x27, :lo12:tp_gen
         adrp    x26, tp_done_arr
         add     x26, x26, :lo12:tp_done_arr
-        mov     w23, #0x0D40                     // SPIN_LIMIT = 200000
-        movk    w23, #0x3, lsl #16
+        mov     w23, #(SPIN_LIMIT & 0xFFFF)      // spin budget (default 200000)
+        movk    w23, #(SPIN_LIMIT >> 16), lsl #16
 
 tp_init.worker_wait:
         mov     w22, w23                         // spin budget
@@ -135,18 +190,20 @@ tp_init.spin_lp:
         ldar    w8, [x27]                        // pair P1': acquire gen
         cmp     w8, w21
         b.ne    tp_init.got_job
+        cbz     w22, tp_init.sleep_prep
         yield
-        subs    w22, w22, #1
-        b.ne    tp_init.spin_lp
+        sub     w22, w22, #1
+        b       tp_init.spin_lp
+tp_init.sleep_prep:
         // budget exhausted: register as sleeper then futex-wait
         adrp    x9, tp_waiters
         add     x9, x9, :lo12:tp_waiters
-        mov     w10, #1
 tp_init.w_inc:
         ldaxr   w11, [x9]
         add     w11, w11, #1
         stlxr   w12, w11, [x9]                   // pair P4: atomic waiters++
         cbnz    w12, tp_init.w_inc
+        dmb     ish                              // Dekker fence: order waiters++ before ldar gen
         ldar    w8, [x27]                        // re-check after registering
         cmp     w8, w21
         b.ne    tp_init.unwait
@@ -156,7 +213,6 @@ tp_init.w_inc:
 tp_init.unwait:
         adrp    x9, tp_waiters
         add     x9, x9, :lo12:tp_waiters
-        mov     w10, #1
 tp_init.w_dec:
         ldaxr   w11, [x9]
         sub     w11, w11, #1
@@ -178,17 +234,17 @@ tp_init.got_job:
         ldr     x22, [x9]                        // M
         adrp    x9, tp_n_threads
         add     x9, x9, :lo12:tp_n_threads
-        ldr     x23, [x9]                        // N
-        sub     x24, x23, #1                     // N - 1
+        ldr     x13, [x9]                        // N (keep w23 = SPIN_LIMIT intact!)
+        sub     x12, x13, #1                     // N - 1
         mul     x8, x22, x20
-        add     x8, x8, x24
-        udiv    x14, x8, x23                     // r0
+        add     x8, x8, x12
+        udiv    x14, x8, x13                     // r0
         add     x8, x20, #1
-        cmp     x8, x23
+        cmp     x8, x13
         b.eq    tp_init.last_slice
         mul     x8, x22, x8
-        add     x8, x8, x24
-        udiv    x15, x8, x23                     // r1
+        add     x8, x8, x12
+        udiv    x15, x8, x13                     // r1
         b       tp_init.run_slice
 tp_init.last_slice:
         mov     x15, x22                         // r1 = M
@@ -224,17 +280,26 @@ tp_init.job_done:
 tp_init.worker_exit:
         bl      tp_hal_exit_worker               // never returns
         brk     #0x100
+        .size   tp_worker_entry, . - tp_worker_entry
 
 // ----------------------------------------------------------------------------
 // void tp_shutdown(void)
+// Signals all workers to exit, joins via CLONE_CHILD_CLEARTID futex, frees
+// worker stacks, and resets pool state to 1 thread.
 // ----------------------------------------------------------------------------
+        .type   tp_shutdown, %function
 tp_shutdown:
-        stp     x29, x30, [sp, #-16]!
+        stp     x29, x30, [sp, #-48]!
+        mov     x29, sp
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+
         adrp    x8, tp_n_threads
         add     x8, x8, :lo12:tp_n_threads
-        ldr     x9, [x8]
-        cmp     x9, #1
+        ldr     x20, [x8]
+        cmp     x20, #1
         b.ls    tp_shutdown.ret
+
         adrp    x9, tp_stop
         add     x9, x9, :lo12:tp_stop
         mov     w10, #1
@@ -242,26 +307,75 @@ tp_shutdown:
         // stlxr gen release below (workers read stop after ldar gen, pair P1')
         adrp    x9, tp_gen
         add     x9, x9, :lo12:tp_gen
-        mov     w10, #1
 tp_shutdown.gen_inc:
         ldaxr   w11, [x9]
         add     w11, w11, #1
         stlxr   w12, w11, [x9]                   // release-publish stop+gen
         cbnz    w12, tp_shutdown.gen_inc
+        dmb     ish                              // Dekker fence before waking sleepers
         mov     x0, x9                           // uaddr = &tp_gen
         bl      tp_hal_wake
+
+        // Join every worker tid = 1..N-1 (kernel clears ctid & wakes AFTER exit)
+        mov     x19, #1
+        adrp    x21, tp_ctids
+        add     x21, x21, :lo12:tp_ctids
+        add     x21, x21, #64                    // &tp_ctids[1]
+        adrp    x22, tp_stacks
+        add     x22, x22, :lo12:tp_stacks
+        add     x22, x22, #8                     // &tp_stacks[1]
+tp_shutdown.join_lp:
+        cmp     x19, x20
+        b.hs    tp_shutdown.join_done
+tp_shutdown.wait_ctid:
+        ldar    w1, [x21]                        // w1 = tp_ctids[tid]
+        cbz     w1, tp_shutdown.ctid_zero
+        mov     x0, x21                          // uaddr = &tp_ctids[tid]
+        bl      tp_hal_sleep
+        b       tp_shutdown.wait_ctid
+tp_shutdown.ctid_zero:
+        ldr     x0, [x22]                        // tp_stacks[tid]
+        cbz     x0, tp_shutdown.next_tid
+        str     xzr, [x22]
+        mov     x1, #WORKER_STACK_SIZE
+        bl      tp_hal_free_stack
+tp_shutdown.next_tid:
+        add     x19, x19, #1
+        add     x21, x21, #64
+        add     x22, x22, #8
+        b       tp_shutdown.join_lp
+
+tp_shutdown.join_done:
+        adrp    x8, tp_n_threads
+        add     x8, x8, :lo12:tp_n_threads
+        mov     x9, #1
+        str     x9, [x8]
+        adrp    x8, tp_stop
+        add     x8, x8, :lo12:tp_stop
+        str     wzr, [x8]
+        adrp    x8, tp_waiters
+        add     x8, x8, :lo12:tp_waiters
+        str     wzr, [x8]
+        adrp    x8, tp_gen
+        add     x8, x8, :lo12:tp_gen
+        str     wzr, [x8]
 tp_shutdown.ret:
-        ldp     x29, x30, [sp], #16
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #48
         ret
+        .size   tp_shutdown, . - tp_shutdown
 
 // ----------------------------------------------------------------------------
 // void tp_matmul_q8_0(const void *W, const float *x, float *out,
 //                     uint64 M, uint64 K)
 // x0=W, x1=x, x2=out, x3=M, x4=K
 // ----------------------------------------------------------------------------
+        .type   tp_matmul_q8_0, %function
 tp_matmul_q8_0:
         // frame 80B: saves x20-x25 @16..48, spill slot for new_gen @64
         stp     x29, x30, [sp, #-80]!
+        mov     x29, sp
         stp     x20, x21, [sp, #16]
         stp     x22, x23, [sp, #32]
         stp     x24, x25, [sp, #48]
@@ -298,12 +412,12 @@ tp_matmul_q8_0:
         // pair P3: atomically gen++ (stlxr releases the arg stores above)
         adrp    x9, tp_gen
         add     x9, x9, :lo12:tp_gen
-        mov     w10, #1
 tp_matmul_q8_0.gen_inc:
         ldaxr   w11, [x9]
         add     w11, w11, #1
         stlxr   w12, w11, [x9]
         cbnz    w12, tp_matmul_q8_0.gen_inc
+        dmb     ish                              // Dekker fence: order gen++ before ldr waiters
         // w11 is ALREADY the new generation (ldaxr+add == xadd's old+1);
         // the x86 does `lock xadd` (old in reg) + `inc` — do NOT add another 1.
         mov     w25, w11                         // w25 = new_gen
@@ -316,7 +430,7 @@ tp_matmul_q8_0.gen_inc:
         // wake sleeping workers if any
         adrp    x8, tp_waiters
         add     x8, x8, :lo12:tp_waiters
-        ldr     w9, [x8]                         // relaxed (futex re-checks)
+        ldr     w9, [x8]                         // ordered after gen++ by dmb ish
         cbz     w9, tp_matmul_q8_0.main_slice
         adrp    x9, tp_gen
         add     x9, x9, :lo12:tp_gen
@@ -387,14 +501,17 @@ tp_matmul_q8_0.single:
         ldp     x20, x21, [sp, #16]
         ldp     x29, x30, [sp], #80
         ret
+        .size   tp_matmul_q8_0, . - tp_matmul_q8_0
 
 // ----------------------------------------------------------------------------
 // void tp_gqa_attn(uint64 layer_kv_base, uint64 pos, uint64 scale_gqa_packed,
 //                  uint64 n_heads)
 // x0..x3. Dispatches GQA attention across the pool (tp_K = 0 signals attn).
 // ----------------------------------------------------------------------------
+        .type   tp_gqa_attn, %function
 tp_gqa_attn:
         stp     x29, x30, [sp, #-64]!
+        mov     x29, sp
         stp     x20, x21, [sp, #16]
         stp     x22, x23, [sp, #32]
         stp     x24, x25, [sp, #48]
@@ -424,17 +541,17 @@ tp_gqa_attn:
 
         adrp    x9, tp_gen
         add     x9, x9, :lo12:tp_gen
-        mov     w10, #1
 tp_gqa_attn.gen_inc:
         ldaxr   w11, [x9]
         add     w11, w11, #1
         stlxr   w12, w11, [x9]
         cbnz    w12, tp_gqa_attn.gen_inc
-        mov     w25, w11                         // new_gen (see tp_matmul note)
+        dmb     ish                              // Dekker fence: order gen++ before ldr waiters
+        mov     w25, w11                         // new_gen (gqa_attn_range preserves x25)
 
         adrp    x8, tp_waiters
         add     x8, x8, :lo12:tp_waiters
-        ldr     w9, [x8]
+        ldr     w9, [x8]                         // ordered after gen++ by dmb ish
         cbz     w9, tp_gqa_attn.main_slice
         adrp    x9, tp_gen
         add     x9, x9, :lo12:tp_gen
@@ -496,6 +613,7 @@ tp_gqa_attn.single:
         ldp     x20, x21, [sp, #16]
         ldp     x29, x30, [sp], #64
         ret
+        .size   tp_gqa_attn, . - tp_gqa_attn
 
 // ----------------------------------------------------------------------------
         .bss
@@ -515,3 +633,11 @@ tp_waiters:     .space 4
 
         .balign 64
 tp_done_arr:    .space MAX_THREADS * 64
+
+        .balign 64
+tp_stacks:      .space MAX_THREADS * 8
+
+        .balign 64
+tp_ctids:       .space MAX_THREADS * 64
+
+        .section .note.GNU-stack,"",@progbits

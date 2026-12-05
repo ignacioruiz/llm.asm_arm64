@@ -184,17 +184,20 @@ write_u64.emit:
 // (avoids relying on FPIMM8 encodability).
 // ----------------------------------------------------------------------------
 write_f64_2dp:
-        stp     x19, x30, [sp, #-64]!
+        stp     x29, x30, [sp, #-64]!
+        stp     x19, x20, [sp, #16]
         mov     x19, x0
         adrp    x9, d_100
         add     x9, x9, :lo12:d_100
-        ldr     d10, [x9]               // 100.0
-        fmul    d0, d0, d10
+        ldr     d1, [x9]                // 100.0
+        fmul    d0, d0, d1
         adrp    x9, d_half
         add     x9, x9, :lo12:d_half
-        ldr     d10, [x9]               // 0.5
-        fadd    d0, d0, d10             // x86: *100 + 0.5
+        ldr     d1, [x9]                // 0.5
+        fadd    d0, d0, d1              // x86: *100 + 0.5
         fcvtzs  x9, d0                  // vcvttsd2si (truncate)
+        adds    xzr, x9, #1
+        cinc    x9, x9, vs
         tbnz    x9, #63, write_f64_2dp.clamp
         b       write_f64_2dp.pos
 write_f64_2dp.clamp:
@@ -202,7 +205,7 @@ write_f64_2dp.clamp:
 write_f64_2dp.pos:
         mov     x10, #100
         udiv    x11, x9, x10            // int part
-        msub    x12, x11, x10, x9       // frac 0..99
+        msub    x20, x11, x10, x9       // frac 0..99 (callee-saved across bl)
         mov     x0, x19
         mov     x1, x11
         bl      write_u64
@@ -210,8 +213,8 @@ write_f64_2dp.pos:
         mov     w10, #46                // '.'
         strb    w10, [sp, #48]
         mov     x10, #10
-        udiv    x13, x12, x10           // tens
-        msub    x14, x13, x10, x12      // ones
+        udiv    x13, x20, x10           // tens
+        msub    x14, x13, x10, x20      // ones
         add     w13, w13, #48
         add     w14, w14, #48
         strb    w13, [sp, #49]
@@ -220,7 +223,8 @@ write_f64_2dp.pos:
         add     x1, sp, #48
         mov     x2, #3
         bl      sys_write_all
-        ldp     x19, x30, [sp], #64
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #64
         ret
 
 // ----------------------------------------------------------------------------

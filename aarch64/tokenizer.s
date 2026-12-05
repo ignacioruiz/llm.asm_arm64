@@ -92,9 +92,10 @@ tok_encode_bpe.scan_lp:
         ldr     w17, [x17, #4]                  // zero-extends, into scratch
         orr     x10, x10, x17                   // key
 
-        // slot = (key * FIB_MULT_64) >> 45
+        // slot = ((key * FIB_MULT_64) >> 45) & ht_mask
         mul     x13, x10, x16                   // wraps like imul
         lsr     x13, x13, #HT_SHIFT
+        and     x13, x13, x22                   // guard initial probe against ht_mask
 
 tok_encode_bpe.probe_lp:
         add     x14, x21, x13, lsl #4           // &entry[slot] (16B entries)
@@ -183,6 +184,9 @@ tok_build_chat_prompt:
         b       tok_build_chat_prompt.done
 
 tok_build_chat_prompt.chat_mode:
+        // Guard max_toks < 16 (3 prefix + 5 suffix + 4 think + margin) before sub #16
+        cmp     x21, #16
+        b.lo    tok_build_chat_prompt.ret_zero
         // Prefix: <|im_start|> user \n  (3 tokens)
         mov     w9,  #0x505C                    // TOK_IM_START 151644 (0x2505C)
         movk    w9,  #0x2, lsl #16
@@ -232,6 +236,9 @@ tok_build_chat_prompt.chat_mode:
 
 tok_build_chat_prompt.ret_cnt:
         mov     x0, x9
+        b       tok_build_chat_prompt.done
+tok_build_chat_prompt.ret_zero:
+        mov     x0, #0
 tok_build_chat_prompt.done:
         ldr     x25, [sp, #48]
         ldp     x23, x30, [sp, #32]
@@ -250,11 +257,12 @@ tok_write_stdout:
         cmp     w0, w9
         b.hs    tok_write_stdout.ret
         ldr     x10, [x8, #CTX_TOK_OFFS_PTR]
-        add     x13, x10, x0, uxtw 2            // &offs[id]  (x0 is u32 id)
+        add     x13, x10, w0, uxtw #2           // &offs[id]  (w0 is u32 id)
         ldr     w11, [x13]                      // start offset
         ldr     w12, [x13, #4]                  // end offset
+        cmp     w12, w11
+        b.ls    tok_write_stdout.ret
         sub     w12, w12, w11                   // byte length
-        cbz     w12, tok_write_stdout.ret
         ldr     x1, [x8, #CTX_TOK_BYTES_PTR]
         add     x1, x1, x11                     // w11 zero-extends on ldr
         mov     x0, #1                          // stdout

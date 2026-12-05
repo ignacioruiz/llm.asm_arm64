@@ -68,7 +68,7 @@ prof_init:
 prof_init.z:
         str     xzr, [x8, x9, lsl #3]
         add     x9, x9, #1
-        cmp     x9, #(2 * PROF_SLOTS * 2)       // ticks + calls, both ctx
+        cmp     x9, #(2 * PROF_SLOTS)           // ticks, both ctx
         b.lo    prof_init.z
         adrp    x9, g_prof_calls
         add     x9, x9, :lo12:g_prof_calls
@@ -130,7 +130,7 @@ prof_lap:
         ret
 
 // ----------------------------------------------------------------------------
-// prof_dump(): ns = ticks * 1e9 / freq  (ticks*1e9 fits u64 for < 18 s @ GHz)
+// prof_dump(): ns = (ticks / freq) * 1e9 + ((ticks % freq) * 1e9) / freq
 //   stderr: CSV table. stdout: folded flamegraph lines.
 // ----------------------------------------------------------------------------
 prof_dump:
@@ -168,15 +168,24 @@ prof_dump.slot:
         add     x22, x22, :lo12:g_prof_ticks
         ldr     x23, [x22, x3, lsl #3]           // ticks
         cbz     x23, prof_dump.skip              // unused slot: no output
-        // ns = ticks * 1_000_000_000 / freq
+        // ns = ticks * 1_000_000_000 / freq (64-bit overflow-safe)
+        cbz     x19, prof_dump.ns_zero
         movz    x24, #0xCA00                    // 1e9 = 0x3B9ACA00
         movk    x24, #0x3B9A, lsl #16
-        mul     x25, x23, x24                    // low 64 (ticks < 2^18 s: safe)
-        udiv    x25, x25, x19                    // ns
+        udiv    x8, x23, x19                    // q = ticks / freq
+        msub    x9, x8, x19, x23                // r = ticks % freq
+        mul     x25, x8, x24                    // q * 1e9
+        mul     x9, x9, x24                     // r * 1e9
+        udiv    x9, x9, x19                     // (r * 1e9) / freq
+        add     x25, x25, x9                    // total ns
+        b       prof_dump.ns_ok
+prof_dump.ns_zero:
+        mov     x25, #0
+prof_dump.ns_ok:
         adrp    x22, g_prof_calls
         add     x22, x22, :lo12:g_prof_calls
         ldr     x26, [x22, x3, lsl #3]           // calls
-        // stderr CSV: ctxname:phase,ns,calls,ns/calls
+        // stderr CSV: ctxname,phase,ns,calls,ns_per_call
         mov     x0, #2
         adrp    x1, ctx_names
         add     x1, x1, :lo12:ctx_names
@@ -192,8 +201,8 @@ prof_dump.cn1:
         ldrb    w2, [x2, x20]
         bl      sys_write_all
         mov     x0, #2
-        adrp    x1, colons
-        add     x1, x1, :lo12:colons
+        adrp    x1, comma_b
+        add     x1, x1, :lo12:comma_b
         mov     x2, #1
         bl      sys_write_all
         // phase name
@@ -299,7 +308,6 @@ prof_dump.done:
 prof_enabled:   .quad 1
 
         .section .rodata
-colons:         .asciz ":"
 comma_b:        .byte 44
 space_b:        .byte 32
 stack_mid:      .asciz ";transformer_forward;"

@@ -3,11 +3,14 @@
 // Port of 01-qwen3-inference/main.asm. Hardening (M3): opt_max_tok is clamped
 // to MAX_GEN_TOKENS; opt_ctx_len to MAX_PROMPT_TOKENS*2 (defense vs absurd CLI).
 // ============================================================================
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
         .include "prof.s.inc"
 
         .extern g_ctx
+        .extern g_page_size
+        .extern g_hwcap
+        .extern g_hwcap2
         .extern read_stdin_line
         .extern sys_openat_wr
         .extern sys_close
@@ -48,11 +51,47 @@
         .endm
 
         .global _start
+        .type   _start, %function
 
 _start:
         ldr     x20, [sp]                       // argc
         add     x21, sp, #8                     // argv
         stp     x29, x30, [sp, #-16]!
+
+        // Walk envp -> auxv: capture AT_PAGESZ, AT_HWCAP, AT_HWCAP2
+        add     x8, x20, #1
+        add     x8, x21, x8, lsl #3             // envp = argv + (argc + 1) * 8
+main.env_lp:
+        ldr     x9, [x8], #8
+        cbnz    x9, main.env_lp
+main.auxv_lp:
+        ldp     x9, x10, [x8], #16
+        cbz     x9, main.auxv_done              // AT_NULL (0)
+        cmp     x9, #AT_PAGESZ
+        b.ne    main.auxv_chk_hwcap
+        cbz     x10, main.auxv_lp
+        adr_reg x11, g_page_size
+        str     x10, [x11]
+        b       main.auxv_lp
+main.auxv_chk_hwcap:
+        cmp     x9, #AT_HWCAP
+        b.ne    main.auxv_chk_hwcap2
+        adr_reg x11, g_hwcap
+        str     x10, [x11]
+        b       main.auxv_lp
+main.auxv_chk_hwcap2:
+        cmp     x9, #AT_HWCAP2
+        b.ne    main.auxv_lp
+        adr_reg x11, g_hwcap2
+        str     x10, [x11]
+        b       main.auxv_lp
+main.auxv_done:
+        adr_reg x11, g_hwcap
+        ldr     x10, [x11]
+        tbz     x10, #20, main.err_cpu          // HWCAP_ASIMDDP (0x100000)
+.ifndef A64_PORTABLE
+        tbz     x10, #8, main.err_cpu           // HWCAP_ATOMICS (0x100)
+.endif
 
         // defaults
         adrp    x8, opt_model
@@ -392,6 +431,7 @@ main.args_done:
         adr_reg  x8, opt_think
         ldr     w4, [x8]
         bl      tok_build_chat_prompt
+        tbnz    x0, #63, main.err_tok_too_long
         mov     x20, x0                         // n_prompt
         b       main.have_prompt
 
@@ -457,6 +497,7 @@ main.enter_chat:
         adr_reg  x8, opt_think
         ldr     w4, [x8]
         bl      tok_build_chat_prompt
+        tbnz    x0, #63, main.chat_tok_too_long
         cbz     x0, main.chat_loop
         bl      run_tokens
 
@@ -589,6 +630,7 @@ main.chat_infer:
         adr_reg  x8, opt_think
         ldr     w4, [x8]
         bl      tok_build_chat_prompt
+        tbnz    x0, #63, main.chat_tok_too_long
         cbz     x0, main.chat_loop
         bl      run_tokens
         b       main.chat_loop
@@ -655,9 +697,34 @@ main.err_prompt:
         mov     x0, #3
         bl      sys_exit_group
 
+main.err_cpu:
+        mov     x0, #2
+        adrp    x1, msg_err_cpu
+        add     x1, x1, :lo12:msg_err_cpu
+        bl      write_cstr
+        mov     x0, #4
+        bl      sys_exit_group
+
+main.err_tok_too_long:
+        mov     x0, #2
+        adrp    x1, msg_err_tok_too_long
+        add     x1, x1, :lo12:msg_err_tok_too_long
+        bl      write_cstr
+        mov     x0, #3
+        bl      sys_exit_group
+
+main.chat_tok_too_long:
+        mov     x0, #2
+        adrp    x1, msg_err_tok_too_long
+        add     x1, x1, :lo12:msg_err_tok_too_long
+        bl      write_cstr
+        b       main.chat_loop
+        .size   _start, . - _start
+
 // ============================================================================
 // void run_tokens(uint64 n_prompt)   x0
 // ============================================================================
+        .type   run_tokens, %function
 run_tokens:
         stp     x29, x30, [sp, #-80]!
         stp     x20, x21, [sp, #16]
@@ -833,7 +900,7 @@ run_tokens.close_eot:
         ldr     x9, [x25, #CTX_MAX_SEQ]
         cmp     x8, x9
         b.hs    run_tokens.save_chat_pos
-        ldr     w0, [x25, #CTX_EOS_1]
+        ldr     w0, [x25, #CTX_TOK_IM_END]
         cbnz    w0, run_tokens.have_eot
         mov     w0, #0x505D                     // TOK_IM_END = 151645
         movk    w0, #0x2, lsl #16
@@ -842,7 +909,10 @@ run_tokens.have_eot:
         mov     x2, #0
         bl      transformer_forward
         add     x21, x21, #1
-        mov     w0, #198                        // TOK_NL
+        ldr     w0, [x25, #CTX_TOK_NL]
+        cbnz    w0, run_tokens.have_nl
+        mov     w0, #TOK_NL                     // 198
+run_tokens.have_nl:
         mov     x1, x21
         mov     x2, #0
         bl      transformer_forward
@@ -1003,10 +1073,12 @@ run_tokens.rt_done:
         ldp     x20, x21, [sp, #16]
         ldp     x29, x30, [sp], #80
         ret
+        .size   run_tokens, . - run_tokens
 
 // ----------------------------------------------------------------------------
 // uint64 pick_next_token(void) -> x0
 // ----------------------------------------------------------------------------
+        .type   pick_next_token, %function
 pick_next_token:
         adrp    x8, g_ctx
         add     x8, x8, :lo12:g_ctx
@@ -1026,10 +1098,12 @@ pick_next_token.greedy:
         ldr     x0, [x8, #CTX_BUF_LOGITS]
         ldr     x1, [x8, #CTX_VOCAB_SIZE]
         b       argmax_f32
+        .size   pick_next_token, . - pick_next_token
 
 // ----------------------------------------------------------------------------
 // void write_tok_csv_stderr(const uint32 *toks, uint64 count)   x0, x1
 // ----------------------------------------------------------------------------
+        .type   write_tok_csv_stderr, %function
 write_tok_csv_stderr:
         stp     x29, x30, [sp, #-48]!
         stp     x20, x21, [sp, #16]
@@ -1062,12 +1136,13 @@ write_tok_csv_stderr.done:
         ldp     x20, x21, [sp, #16]
         ldp     x29, x30, [sp], #48
         ret
+        .size   write_tok_csv_stderr, . - write_tok_csv_stderr
 
 // ----------------------------------------------------------------------------
         .section .rodata
         .balign 8
-d_1e6:          .double 1000000.0
-d_1e9:          .double 1000000000.0
+d_1e6:          .quad   0x412E848000000000      // 1000000.0
+d_1e9:          .quad   0x41CDCD6500000000      // 1000000000.0
 
 flg_m:          .asciz "-m"
 flg_p:          .asciz "-p"
@@ -1124,6 +1199,8 @@ msg_err_m3:     .asciz "invalid or corrupted header\n"
 msg_err_m4:     .asciz "arena allocation failed\n"
 msg_err_m_unk:  .asciz "unknown error\n"
 msg_err_prompt: .asciz "error: empty prompt\n"
+msg_err_cpu:    .asciz "error: CPU lacks required ARMv8.2-A features (asimddp/atomics)\n"
+msg_err_tok_too_long: .asciz "error: prompt too long for token buffer\n"
 msg_usage:
         .asciz "asm-llm (AArch64 NEON+SDOT Qwen3-0.6B Q8_0, zero libc)\nUsage: asm-llm -m <model.asmbin> [-p prompt] [-n toks] [-t threads] [-c ctx] [--chat] [--think] [--raw] [--fast] [--tokens csv] [--temp f] [--topp f] [--seed u] [--dump-logits path] [--print-tokens]\n\n--fast   llama-style 4-lane FP accumulator: faster single-thread decode,\n         no gain once bandwidth-bound. NOT bit-exact with the x86 engine:\n         token chains may diverge. Default = bit-exact.\n"
 
@@ -1154,3 +1231,5 @@ tm_decode_end:  .space 8
 tm_tmp:         .space 8
 g_line_buf:     .space 4096
 g_model_err:    .space 8
+
+        .section .note.GNU-stack,"",@progbits

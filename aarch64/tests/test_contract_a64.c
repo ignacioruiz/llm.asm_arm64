@@ -77,6 +77,7 @@ extern void tp_gqa_attn(void);
 extern void tok_encode_bpe(void);
 extern void tok_build_chat_prompt(void);
 extern void tok_write_stdout(void);
+extern void pretok_next(void);
 
 extern void model_init(void);
 extern void model_free(void);
@@ -673,7 +674,42 @@ int main(int argc, char **argv) {
             return 2;
         }
 
-        /* tokenizer.s */
+        /* pretok.s + tokenizer.s */
+        {
+            const char *samples[] = {
+                "Hello's world 123!",
+                "   \n  caf\xC3\xA9 \xE4\xBD\xA0\xE5\xA5\xBD \xFF\xE2\x82",
+            };
+            for (int si = 0; si < 2; si++) {
+                uint64_t slen = strlen(samples[si]);
+                uint64_t pos = 0;
+                uint32_t gpr_or = 0, fpr_or = 0;
+                while (pos < slen) {
+                    memset(&c, 0, sizeof(c));
+                    c.fn = (void *)pretok_next;
+                    c.x[0] = (uint64_t)samples[si];
+                    c.x[1] = pos;
+                    c.x[2] = slen;
+                    abi_trampoline(&c);
+                    gpr_or |= c.gpr_clob;
+                    fpr_or |= c.fpr_clob;
+                    if (c.ret_x0 <= pos || c.ret_x0 > slen) break;
+                    pos = c.ret_x0;
+                }
+                const char *lbl = (si == 0) ? "pretok_next (ASCII/contr)" : "pretok_next (UTF-8/invalid)";
+                if (gpr_or == 0 && fpr_or == 0 && pos == slen) {
+                    printf("[PASS] %-36s\n", lbl);
+                    g_pass++;
+                } else {
+                    char regs[256];
+                    abi_format_clobbers(gpr_or, fpr_or, regs, sizeof(regs));
+                    printf("[FAIL] %-36s clobbered: %s (pos=%llu/%llu)\n",
+                           lbl, regs, (unsigned long long)pos, (unsigned long long)slen);
+                    g_fail++;
+                }
+            }
+        }
+
         uint32_t toks[64];
         memset(&c, 0, sizeof(c));
         c.fn = (void *)tok_encode_bpe;

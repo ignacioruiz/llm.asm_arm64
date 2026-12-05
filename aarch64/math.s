@@ -17,7 +17,7 @@
 // register roles (the BPE scan-limit collision lesson applies here too).
 // ============================================================================
 
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
 
         .text
@@ -51,58 +51,52 @@
 // ----------------------------------------------------------------------------
 // v0 = fast_expf4(v0) — 4x float32 exp, ~2e-7 rel err
 // x86: Cody-Waite reduction + degree-6 Taylor + IEEE 2^k reconstruction,
-// mapped 1:1: vroundps->frintn, vfmadd213->fmla, vfnmadd231->fmls.
+// mapped 1:1: vmaxps/vminps->fcmgt+bif, vroundps->frintn,
+// vfmadd213ps->ping-pong fmla, vfnmadd231ps->fmls. Clobbers ONLY v0-v5, x16.
 // ----------------------------------------------------------------------------
+        .type   fast_expf4, %function
 fast_expf4:
-        ldr_const s4, f_exp_lo
-        dup     v4.4s, v4.s[0]
-        fcmge   v5.4s, v0.4s, v4.4s             // mask = (x >= exp_lo)
-        fmax    v0.4s, v0.4s, v4.4s
-        ldr_const s4, f_exp_hi
-        dup     v4.4s, v4.s[0]
-        fmin    v0.4s, v0.4s, v4.4s
+        adrp    x16, f_exp_tbl
+        add     x16, x16, :lo12:f_exp_tbl
 
-        ldr_const s4, f_log2e
+        ldp     s4, s3, [x16, #0]               // s4 = exp_lo, s3 = exp_hi
         dup     v4.4s, v4.s[0]
-        fmul    v1.4s, v0.4s, v4.4s
+        dup     v3.4s, v3.s[0]
+        fcmge   v5.4s, v0.4s, v4.4s             // underflow mask = (x >= exp_lo)
+        fcmgt   v1.4s, v0.4s, v4.4s             // (x > exp_lo)
+        bif     v0.16b, v4.16b, v1.16b          // vmaxps(x, exp_lo)
+        fcmgt   v1.4s, v3.4s, v0.4s             // (exp_hi > x)
+        bif     v0.16b, v3.16b, v1.16b          // vminps(x, exp_hi)
+
+        ldr     s4, [x16, #8]                   // log2e
+        fmul    v1.4s, v0.4s, v4.s[0]
         frintn  v1.4s, v1.4s                    // k_f = rne(x * log2e)
         fcvtns  v2.4s, v1.4s                    // k_i (exact for integral k_f)
 
         // r = (x - k_f*ln2_hi) - k_f*ln2_lo
-        ldr_const s4, f_ln2_hi
-        dup     v4.4s, v4.s[0]
-        fmls    v0.4s, v1.4s, v4.4s             // v0 = v0 - v1*ln2_hi
-        ldr_const s4, f_ln2_lo
-        dup     v4.4s, v4.s[0]
-        fmls    v0.4s, v1.4s, v4.4s             // v0 = v0 - v1*ln2_lo
+        ldp     s4, s3, [x16, #12]              // s4 = ln2_hi, s3 = ln2_lo
+        fmls    v0.4s, v1.4s, v4.s[0]           // v0 = v0 - k_f*ln2_hi
+        fmls    v0.4s, v1.4s, v3.s[0]           // r  = v0 - k_f*ln2_lo
 
-        // Horner degree-6: v3 = r*v3 + cN. x86 vfmadd213ps puts the OLD DEST
-        // in the MULTIPLY; NEON fmla puts it in the ACCUMULATE — decompose:
-        // fmul v3, r, v3 ; fadd v3, v3, cN.
-        ldr_const s3, f_exp_c6
+        // Horner degree-6 via ping-pong fmla between v3 and v4: single
+        // rounding per stage matching x86 vfmadd213ps.
+        ldp     s3, s4, [x16, #20]              // s3 = c6, s4 = c5
         dup     v3.4s, v3.s[0]
-        ldr_const s4, f_exp_c5
         dup     v4.4s, v4.s[0]
-        fmul    v3.4s, v0.4s, v3.4s
-        fadd    v3.4s, v3.4s, v4.4s
-        ldr_const s4, f_exp_c4
+        fmla    v4.4s, v3.4s, v0.4s             // v4 = c5 + c6*r
+        ldr     s3, [x16, #28]                  // c4
+        dup     v3.4s, v3.s[0]
+        fmla    v3.4s, v4.4s, v0.4s             // v3 = c4 + (c5 + c6*r)*r
+        ldr     s4, [x16, #32]                  // c3
         dup     v4.4s, v4.s[0]
-        fmul    v3.4s, v0.4s, v3.4s
-        fadd    v3.4s, v3.4s, v4.4s
-        ldr_const s4, f_exp_c3
-        dup     v4.4s, v4.s[0]
-        fmul    v3.4s, v0.4s, v3.4s
-        fadd    v3.4s, v3.4s, v4.4s
-        ldr_const s4, f_exp_c2
-        dup     v4.4s, v4.s[0]
-        fmul    v3.4s, v0.4s, v3.4s
-        fadd    v3.4s, v3.4s, v4.4s
-        ldr_const s4, f_one
-        dup     v4.4s, v4.s[0]
-        fmul    v3.4s, v0.4s, v3.4s
-        fadd    v3.4s, v3.4s, v4.4s
-        fmul    v3.4s, v0.4s, v3.4s
-        fadd    v3.4s, v3.4s, v4.4s
+        fmla    v4.4s, v3.4s, v0.4s             // v4 = c3 + ...*r
+        ldr     s3, [x16, #36]                  // c2
+        dup     v3.4s, v3.s[0]
+        fmla    v3.4s, v4.4s, v0.4s             // v3 = c2 + ...*r
+        fmov    v4.4s, #1.0
+        fmla    v4.4s, v3.4s, v0.4s             // v4 = 1.0 + ...*r
+        fmov    v3.4s, #1.0
+        fmla    v3.4s, v4.4s, v0.4s             // v3 = 1.0 + ...*r
 
         // 2^k via IEEE-754 exponent shift: (k + 127) << 23
         movi    v4.4s, #127                     // SIMD add has no immediate form
@@ -111,10 +105,12 @@ fast_expf4:
         fmul    v0.4s, v3.4s, v2.4s
         and     v0.16b, v0.16b, v5.16b          // flush underflowed lanes to 0
         ret
+        .size   fast_expf4, . - fast_expf4
 
 // ----------------------------------------------------------------------------
 // s0 = fast_expf_scalar(s0)
 // ----------------------------------------------------------------------------
+        .type   fast_expf_scalar, %function
 fast_expf_scalar:
         // NON-LEAF (calls fast_expf4): save/restore x30 — see fast_sincosf note.
         stp     x29, x30, [sp, #-16]!
@@ -122,11 +118,13 @@ fast_expf_scalar:
         bl      fast_expf4
         ldp     x29, x30, [sp], #16
         ret                                     // lane 0 already holds result
+        .size   fast_expf_scalar, . - fast_expf_scalar
 
 // ----------------------------------------------------------------------------
 // (d0=sin, d1=cos) = fast_sincos_f64(d0) — Cody-Waite pi/2 reduction,
 // degree-11/10 Taylor, <1e-13 across [-1e7, +1e7]. Leaf.
 // ----------------------------------------------------------------------------
+        .type   fast_sincos_f64, %function
 fast_sincos_f64:
         ldr_const d16, d_inv_pio2
         fmul    d1, d0, d16
@@ -190,10 +188,12 @@ fast_sincos_f64.q2:
         fneg    d0, d3
         fneg    d1, d4
         ret
+        .size   fast_sincos_f64, . - fast_sincos_f64
 
 // ----------------------------------------------------------------------------
 // (s0=sin_f32, s1=cos_f32) = fast_sincosf(s0)
 // ----------------------------------------------------------------------------
+        .type   fast_sincosf, %function
 fast_sincosf:
         // NON-LEAF: bl clobbers x30 (x86 `call` pushed it on the stack — the
         // NASM original could skip this; AArch64 cannot). Without the frame,
@@ -205,10 +205,12 @@ fast_sincosf:
         fcvt    s1, d1
         ldp     x29, x30, [sp], #16
         ret
+        .size   fast_sincosf, . - fast_sincosf
 
 // ----------------------------------------------------------------------------
 // d0 = log_f64(d0 = x > 0) — exact m*2^e reduction + atanh series
 // ----------------------------------------------------------------------------
+        .type   log_f64, %function
 log_f64:
         fmov    x8, d0                          // IEEE bits
         mov     x9, x8
@@ -260,10 +262,12 @@ log_f64.reduced:
         fmadd   d3, d4, d5, d3                      // += e * ln2
         fmov    d0, d3
         ret
+        .size   log_f64, . - log_f64
 
 // ----------------------------------------------------------------------------
 // d0 = exp_f64(d0) — range reduction + degree-10 Taylor (~1e-13)
 // ----------------------------------------------------------------------------
+        .type   exp_f64, %function
 exp_f64:
         ldr_const d16, d_log2e
         fmul    d1, d0, d16
@@ -301,11 +305,13 @@ exp_f64:
         fmov    d2, x9                          // 2^k
         fmul    d0, d3, d2
         ret
+        .size   exp_f64, . - exp_f64
 
 // ----------------------------------------------------------------------------
 // void init_rope_freqs(double *out, uint64 head_dim, float rope_theta)
 // x0=out, x1=head_dim, s0=theta
 // ----------------------------------------------------------------------------
+        .type   init_rope_freqs, %function
 init_rope_freqs:
         stp     x19, x30, [sp, #-48]!
         stp     x20, x21, [sp, #16]
@@ -337,12 +343,14 @@ init_rope_freqs.done:
         ldp     x20, x21, [sp, #16]
         ldp     x19, x30, [sp], #48
         ret
+        .size   init_rope_freqs, . - init_rope_freqs
 
 // ----------------------------------------------------------------------------
 // void compute_rope_cs(float *cos_out, float *sin_out, const double *inv_freq,
 //                      uint64 half_dim, uint64 pos)
 // x0=cos_out, x1=sin_out, x2=inv_freq, x3=half_dim, x4=pos
 // ----------------------------------------------------------------------------
+        .type   compute_rope_cs, %function
 compute_rope_cs:
         stp     x19, x30, [sp, #-64]!
         stp     x20, x22, [sp, #16]
@@ -374,6 +382,7 @@ compute_rope_cs.done:
         ldp     x20, x22, [sp, #16]
         ldp     x19, x30, [sp], #64
         ret
+        .size   compute_rope_cs, . - compute_rope_cs
 
 // ----------------------------------------------------------------------------
 // void rope_apply(float *vec, const float *cos_b, const float *sin_b,
@@ -381,6 +390,7 @@ compute_rope_cs.done:
 // x0=vec, x1=cos, x2=sin, x3=n_heads, x4=head_dim (half_dim multiple of 4)
 // Split-half RoPE: out1 = x1*cos - x2*sin ; out2 = x2*cos + x1*sin
 // ----------------------------------------------------------------------------
+        .type   rope_apply, %function
 rope_apply:
         lsr     x5, x4, #1                      // half_dim
         lsl     x5, x5, #2                      // half_bytes
@@ -410,38 +420,56 @@ rope_apply.next_head:
         b       rope_apply.head_lp
 rope_apply.done:
         ret
+        .size   rope_apply, . - rope_apply
 
 // ----------------------------------------------------------------------------
 // void rmsnorm(float *out, const float *x, const float *w, uint64 n, float eps)
 // x0=out, x1=x, x2=w, x3=n (multiple of 32), s0=eps. In-place safe.
+// Frameless leaf: 8x4 = 32-lane accumulators (v16-v23), loads in v24-v31,
+// matching x86 4xYMM reduction order. Zero v8-v15.
 // ----------------------------------------------------------------------------
+        .type   rmsnorm, %function
 rmsnorm:
-        movi    v1.4s, #0
-        movi    v2.4s, #0
-        movi    v3.4s, #0
-        movi    v4.4s, #0
+        movi    v16.4s, #0
+        movi    v17.4s, #0
+        movi    v18.4s, #0
+        movi    v19.4s, #0
+        movi    v20.4s, #0
+        movi    v21.4s, #0
+        movi    v22.4s, #0
+        movi    v23.4s, #0
         lsl     x4, x3, #2                      // n_bytes
         mov     x5, #0
 rmsnorm.ss_lp:
         cmp     x5, x4
         b.hs    rmsnorm.ss_red
         add     x6, x1, x5
-        ldr     q5, [x6]
-        ldr     q6, [x6, #16]
-        ldr     q16, [x6, #32]
-        ldr     q17, [x6, #48]
-        fmla    v1.4s, v5.4s, v5.4s
-        fmla    v2.4s, v6.4s, v6.4s
-        fmla    v3.4s, v16.4s, v16.4s
-        fmla    v4.4s, v17.4s, v17.4s
-        add     x5, x5, #64
+        ldp     q24, q25, [x6]
+        ldp     q26, q27, [x6, #32]
+        ldp     q28, q29, [x6, #64]
+        ldp     q30, q31, [x6, #96]
+        fmla    v16.4s, v24.4s, v24.4s
+        fmla    v17.4s, v25.4s, v25.4s
+        fmla    v18.4s, v26.4s, v26.4s
+        fmla    v19.4s, v27.4s, v27.4s
+        fmla    v20.4s, v28.4s, v28.4s
+        fmla    v21.4s, v29.4s, v29.4s
+        fmla    v22.4s, v30.4s, v30.4s
+        fmla    v23.4s, v31.4s, v31.4s
+        add     x5, x5, #128
         b       rmsnorm.ss_lp
 rmsnorm.ss_red:
-        faddp   v5.4s, v1.4s, v2.4s
-        faddp   v6.4s, v3.4s, v4.4s
-        faddp   v1.4s, v5.4s, v6.4s
-        faddp   v1.4s, v1.4s, v1.4s
-        faddp   s1, v1.2s                       // sum(x^2)
+        // Match x86 4xYMM tree: YMM0=(v16,v17), YMM1=(v18,v19),
+        // YMM2=(v20,v21), YMM3=(v22,v23)
+        fadd    v16.4s, v16.4s, v20.4s
+        fadd    v17.4s, v17.4s, v21.4s
+        fadd    v18.4s, v18.4s, v22.4s
+        fadd    v19.4s, v19.4s, v23.4s
+        fadd    v16.4s, v16.4s, v18.4s
+        fadd    v17.4s, v17.4s, v19.4s
+        fadd    v16.4s, v16.4s, v17.4s
+        faddp   v16.4s, v16.4s, v16.4s
+        faddp   s1, v16.2s                      // sum(x^2)
 
         lsr     x8, x4, #2                      // n
         ucvtf   s2, x8
@@ -457,26 +485,32 @@ rmsnorm.scale_lp:
         cmp     x5, x4
         b.hs    rmsnorm.done
         add     x6, x1, x5
-        ldr     q2, [x6]
-        ldr     q3, [x6, #16]
+        ldp     q2, q3, [x6]
+        ldp     q4, q5, [x6, #32]
         add     x6, x2, x5
-        ldr     q16, [x6]
-        ldr     q17, [x6, #16]
+        ldp     q16, q17, [x6]
+        ldp     q18, q19, [x6, #32]
         fmul    v2.4s, v2.4s, v1.4s
         fmul    v3.4s, v3.4s, v1.4s
+        fmul    v4.4s, v4.4s, v1.4s
+        fmul    v5.4s, v5.4s, v1.4s
         fmul    v2.4s, v2.4s, v16.4s
         fmul    v3.4s, v3.4s, v17.4s
+        fmul    v4.4s, v4.4s, v18.4s
+        fmul    v5.4s, v5.4s, v19.4s
         add     x6, x0, x5
-        str     q2, [x6]
-        str     q3, [x6, #16]
-        add     x5, x5, #32
+        stp     q2, q3, [x6]
+        stp     q4, q5, [x6, #32]
+        add     x5, x5, #64
         b       rmsnorm.scale_lp
 rmsnorm.done:
         ret
+        .size   rmsnorm, . - rmsnorm
 
 // ----------------------------------------------------------------------------
 // void softmax(float *x, uint64 n)   x0=x, x1=n (arbitrary n >= 1)
 // ----------------------------------------------------------------------------
+        .type   softmax, %function
 softmax:
         // frame 48B: x19 (buf) and x20 (n) are both live across the internal
         // loops AND both caller-saved — x20 in particular must be restored,
@@ -558,12 +592,14 @@ softmax.done:
         ldp     x20, x21, [sp, #16]
         ldp     x19, x30, [sp], #48
         ret
+        .size   softmax, . - softmax
 
 // ----------------------------------------------------------------------------
 // void silu_mul(float *gate_inout, const float *up, uint64 n)
 // x0=gate, x1=up, x2=n (multiple of 8). Overflow-free SiLU:
 //   e = exp(-|x|); num = (x<0) ? e : 1.0; out = (x*num/(1+e)) * up
 // ----------------------------------------------------------------------------
+        .type   silu_mul, %function
 silu_mul:
         stp     x19, x30, [sp, #-32]!
         stp     x20, x21, [sp, #16]
@@ -606,10 +642,12 @@ silu_mul.done:
         ldp     x20, x21, [sp, #16]
         ldp     x19, x30, [sp], #32
         ret
+        .size   silu_mul, . - silu_mul
 
 // ----------------------------------------------------------------------------
 // void vec_add(float *dst, const float *src, uint64 n)  x0,x1,x2 (n mult of 32)
 // ----------------------------------------------------------------------------
+        .type   vec_add, %function
 vec_add:
         lsl     x4, x2, #2                      // n_bytes
         mov     x5, #0
@@ -618,30 +656,26 @@ vec_add.lp:
         b.hs    vec_add.done
         add     x6, x0, x5
         add     x7, x1, x5
-        ldr     q0, [x6]
-        ldr     q1, [x6, #16]
-        ldr     q2, [x6, #32]
-        ldr     q3, [x6, #48]
-        ldr     q16, [x7]
-        ldr     q17, [x7, #16]
-        ldr     q18, [x7, #32]
-        ldr     q19, [x7, #48]
+        ldp     q0, q1, [x6]
+        ldp     q2, q3, [x6, #32]
+        ldp     q16, q17, [x7]
+        ldp     q18, q19, [x7, #32]
         fadd    v0.4s, v0.4s, v16.4s
         fadd    v1.4s, v1.4s, v17.4s
         fadd    v2.4s, v2.4s, v18.4s
         fadd    v3.4s, v3.4s, v19.4s
-        str     q0, [x6]
-        str     q1, [x6, #16]
-        str     q2, [x6, #32]
-        str     q3, [x6, #48]
+        stp     q0, q1, [x6]
+        stp     q2, q3, [x6, #32]
         add     x5, x5, #64
         b       vec_add.lp
 vec_add.done:
         ret
+        .size   vec_add, . - vec_add
 
 // ----------------------------------------------------------------------------
 // uint64 argmax_f32(const float *x, uint64 n)  x0=x, x1=n -> x0 (first on tie)
 // ----------------------------------------------------------------------------
+        .type   argmax_f32, %function
 argmax_f32:
         cmp     x1, #4
         b.hs    argmax_f32.vec_init
@@ -717,12 +751,14 @@ argmax_f32.v_tail:
 argmax_f32.done:
         mov     x0, x9
         ret
+        .size   argmax_f32, . - argmax_f32
 
 // ----------------------------------------------------------------------------
 // uint64 sample_top_p(float *logits, float *probs, uint64 vocab,
 //                     float temp, float topp, uint64 *rng_state)
 // x0=logits, x1=probs, x2=vocab, s0=temp, s1=topp, x3=&rng -> x0 = token id
 // ----------------------------------------------------------------------------
+        .type   sample_top_p, %function
 sample_top_p:
         // frame 80B: x19-x23 are callee-saved by the ABI and this function
         // uses x19 (logits), x20 (probs), x21 (vocab), x22 (&rng) across
@@ -864,69 +900,73 @@ sample_top_p.ret_rax:
         ldp     x20, x21, [sp, #16]
         ldp     x19, x30, [sp], #80
         ret
+        .size   sample_top_p, . - sample_top_p
 
 // ----------------------------------------------------------------------------
         .section .rodata
         .balign 16
 i_iota4:        .word 0, 1, 2, 3
-// Float32 constants (mirror shared/math.asm rodata verbatim)
-f_one:          .float 1.0
-f_exp_hi:       .float 88.3762626647949
-f_exp_lo:       .float -87.3365447504000
-f_log2e:        .float 1.4426950408889634
-f_ln2_hi:       .float 0.693359375
-f_ln2_lo:       .float -0.000212194440
-f_exp_c2:       .float 0.5
-f_exp_c3:       .float 0.1666666716337204
-f_exp_c4:       .float 0.0416666679084301
-f_exp_c5:       .float 0.008333333767950535
-f_exp_c6:       .float 0.0013888889225199819
-f_inv_2p24:     .float 5.960464477539063e-8
-f_tiny:         .float 1.0e-5
+// Float32 constants (exact IEEE-754 hex bit patterns; mirror shared/math.asm)
+f_exp_tbl:
+f_exp_lo:       .word 0xC2AEAC50                //  +0: -87.3365447504000
+f_exp_hi:       .word 0x42B0C0A5                //  +4:  88.3762626647949
+f_log2e:        .word 0x3FB8AA3B                //  +8:  1.4426950408889634
+f_ln2_hi:       .word 0x3F318000                // +12:  0.693359375
+f_ln2_lo:       .word 0xB95E8083                // +16: -0.000212194440
+f_exp_c6:       .word 0x3AB60B61                // +20:  0.0013888889225199819
+f_exp_c5:       .word 0x3C088889                // +24:  0.008333333767950535
+f_exp_c4:       .word 0x3D2AAAAB                // +28:  0.0416666679084301
+f_exp_c3:       .word 0x3E2AAAAB                // +32:  0.1666666716337204
+f_exp_c2:       .word 0x3F000000                // +36:  0.5
+f_one:          .word 0x3F800000                // +40:  1.0
+f_inv_2p24:     .word 0x33800000                //       5.960464477539063e-8
+f_tiny:         .word 0x3727C5AC                //       1.0e-5
 i_abs_mask:     .word 0x7FFFFFFF
 i_sign_mask:    .word 0x80000000
 
         .balign 16
-// Float64 constants (mirror shared/math.asm rodata verbatim)
-d_one:          .double 1.0
-d_half:         .double 0.5
-d_sqrt2:        .double 1.4142135623730951
-d_ln2_full:     .double 0.69314718055994530942
-d_log2e:        .double 1.44269504088896340736
-d_ln2_hi:       .double 0.69314718055994530942
-d_ln2_lo:       .double 0.0
-d_inv_pio2:     .double 0.63661977236758134308
-d_pio2_hi:      .double 1.5707963267341256      // = 0x3FF921FB54400000 (exact hi 33 bits of pi/2)
-d_pio2_lo:      .double 6.077100506506192e-11   // = 0x3DD0B4611A626331 (pi/2 - pio2_hi)
+// Float64 constants (exact IEEE-754 hex bit patterns; mirror shared/math.asm)
+d_one:          .quad 0x3FF0000000000000        //  1.0
+d_half:         .quad 0x3FE0000000000000        //  0.5
+d_sqrt2:        .quad 0x3FF6A09E667F3BCD        //  1.4142135623730951
+d_ln2_full:     .quad 0x3FE62E42FEFA39EF        //  0.69314718055994530942
+d_log2e:        .quad 0x3FF71547652B82FE        //  1.44269504088896340736
+d_ln2_hi:       .quad 0x3FE62E42FEFA39EF        //  0.69314718055994530942
+d_ln2_lo:       .quad 0x0000000000000000        //  0.0
+d_inv_pio2:     .quad 0x3FE45F306DC9C883        //  0.63661977236758134308
+d_pio2_hi:      .quad 0x3FF921FB54400000        //  1.5707963267341256 (exact hi 33 bits of pi/2)
+d_pio2_lo:      .quad 0x3DD0B4611A626331        //  6.077100506506192e-11 (pi/2 - pio2_hi)
 
 // sin(r) odd Taylor coefficients: -1/3!, 1/5!, -1/7!, 1/9!, -1/11!
-d_sin_s1:       .double -0.16666666666666666667
-d_sin_s2:       .double 0.00833333333333333333
-d_sin_s3:       .double -0.00019841269841269841
-d_sin_s4:       .double 0.00000275573192239859
-d_sin_s5:       .double -0.00000002505210838544
+d_sin_s1:       .quad 0xBFC5555555555555        // -0.16666666666666666667
+d_sin_s2:       .quad 0x3F81111111111111        //  0.00833333333333333333
+d_sin_s3:       .quad 0xBF2A01A01A01A01A        // -0.00019841269841269841
+d_sin_s4:       .quad 0x3EC71DE3A556C736        //  0.00000275573192239859
+d_sin_s5:       .quad 0xBE5AE64567F542DC        // -0.00000002505210838544
 
 // cos(r) even Taylor coefficients: -1/2!, 1/4!, -1/6!, 1/8!, -1/10!
-d_cos_c1:       .double -0.5
-d_cos_c2:       .double 0.04166666666666666667
-d_cos_c3:       .double -0.00138888888888888889
-d_cos_c4:       .double 0.00002480158730158730
-d_cos_c5:       .double -0.00000027557319223986
+d_cos_c1:       .quad 0xBFE0000000000000        // -0.5
+d_cos_c2:       .quad 0x3FA5555555555555        //  0.04166666666666666667
+d_cos_c3:       .quad 0xBF56C16C16C16C17        // -0.00138888888888888889
+d_cos_c4:       .quad 0x3EFA01A01A01A01A        //  0.00002480158730158730
+d_cos_c5:       .quad 0xBE927E4FB7789F71        // -0.00000027557319223986
 
 // log_f64 series coefficients: 1/3, 1/5, 1/7, 1/9, 1/11, 1/13
-d_inv3:         .double 0.33333333333333333333
-d_inv5:         .double 0.2
-d_inv7:         .double 0.14285714285714285714
-d_inv9:         .double 0.11111111111111111111
-d_inv11:        .double 0.09090909090909090909
-d_inv13:        .double 0.07692307692307692308
+d_inv3:         .quad 0x3FD5555555555555        //  0.33333333333333333333
+d_inv5:         .quad 0x3FC999999999999A        //  0.2
+d_inv7:         .quad 0x3FC2492492492492        //  0.14285714285714285714
+d_inv9:         .quad 0x3FBC71C71C71C71C        //  0.11111111111111111111
+d_inv11:        .quad 0x3FB745D1745D1746        //  0.09090909090909090909
+d_inv13:        .quad 0x3FB3B13B13B13B14        //  0.07692307692307692308
 
 // exp_f64 Taylor coefficients: 1/3! .. 1/10!
-d_e3:           .double 0.16666666666666666667
-d_e4:           .double 0.04166666666666666667
-d_e5:           .double 0.00833333333333333333
-d_e6:           .double 0.00138888888888888889
-d_e7:           .double 0.00019841269841269841
-d_e8:           .double 0.00002480158730158730
-d_e9:           .double 0.00000275573192239859
-d_e10:          .double 0.00000027557319223986
+d_e3:           .quad 0x3FC5555555555555        //  0.16666666666666666667
+d_e4:           .quad 0x3FA5555555555555        //  0.04166666666666666667
+d_e5:           .quad 0x3F81111111111111        //  0.00833333333333333333
+d_e6:           .quad 0x3F56C16C16C16C17        //  0.00138888888888888889
+d_e7:           .quad 0x3F2A01A01A01A01A        //  0.00019841269841269841
+d_e8:           .quad 0x3EFA01A01A01A01A        //  0.00002480158730158730
+d_e9:           .quad 0x3EC71DE3A556C736        //  0.00000275573192239859
+d_e10:          .quad 0x3E927E4FB7789F71        //  0.00000027557319223986
+
+        .section .note.GNU-stack,"",@progbits

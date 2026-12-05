@@ -5,7 +5,7 @@
 // build (hal_bm.s). Port of the helpers of shared/syscalls.asm.
 // ============================================================================
 
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
 
         .text
@@ -21,6 +21,7 @@
 // ----------------------------------------------------------------------------
 // uint64 str_len(const char *s)
 // ----------------------------------------------------------------------------
+        .type   str_len, %function
 str_len:
         mov     x9, #0
 str_len.lp:
@@ -31,10 +32,12 @@ str_len.lp:
 str_len.ret:
         mov     x0, x9
         ret
+        .size   str_len, . - str_len
 
 // ----------------------------------------------------------------------------
 // int str_eq(const char *a, const char *b) -> 1 if equal, else 0
 // ----------------------------------------------------------------------------
+        .type   str_eq, %function
 str_eq:
 str_eq.lp:
         ldrb    w10, [x0]
@@ -51,10 +54,12 @@ str_eq.eq:
 str_eq.ne:
         mov     w0, #0
         ret
+        .size   str_eq, . - str_eq
 
 // ----------------------------------------------------------------------------
 // uint64 parse_u64(const char *s) — unsigned decimal until non-digit
 // ----------------------------------------------------------------------------
+        .type   parse_u64, %function
 parse_u64:
         mov     x9, #0
         mov     x11, #10
@@ -70,11 +75,13 @@ parse_u64.lp:
 parse_u64.done:
         mov     x0, x9
         ret
+        .size   parse_u64, . - parse_u64
 
 // ----------------------------------------------------------------------------
 // float parse_f32(const char *s) -> s0  ("0.0", "0.6", "0.95", "1.25")
 // FP args/returns: x86 xmm0 -> AArch64 s0 (float in v0), per SysV AArch64
 // ----------------------------------------------------------------------------
+        .type   parse_f32, %function
 parse_f32:
         movi    d0, #0                  // +0.0 accumulator (FMVIMM8 can't encode zero)
         adrp    x1, d_ten
@@ -122,10 +129,12 @@ parse_f32.finish:
 parse_f32.to_f32:
         fcvt    s0, d0
         ret
+        .size   parse_f32, . - parse_f32
 
 // ----------------------------------------------------------------------------
 // void write_cstr(int fd, const char *s)
 // ----------------------------------------------------------------------------
+        .type   write_cstr, %function
 write_cstr:
         stp     x19, x20, [sp, #-32]!
         stp     x21, x30, [sp, #16]
@@ -140,6 +149,7 @@ write_cstr:
         ldp     x21, x30, [sp, #16]
         ldp     x19, x20, [sp], #32
         ret
+        .size   write_cstr, . - write_cstr
 
 // ----------------------------------------------------------------------------
 // void write_u64(int fd, uint64 val)   x0=fd, x1=val
@@ -147,6 +157,7 @@ write_cstr:
 //            [32..95] digit buffer, writes backwards from sp+95.
 // x86's `div r9` (quot+rem) becomes udiv + msub.
 // ----------------------------------------------------------------------------
+        .type   write_u64, %function
 write_u64:
         stp     x19, x30, [sp, #-96]!
         stp     x20, x28, [sp, #16]
@@ -177,12 +188,14 @@ write_u64.emit:
         ldp     x20, x28, [sp, #16]
         ldp     x19, x30, [sp], #96
         ret
+        .size   write_u64, . - write_u64
 
 // ----------------------------------------------------------------------------
 // void write_f64_2dp(int fd, double val)  x0=fd, d0=val ("123.45")
 // FP constants load from .rodata, mirroring the x86 [rel d_100] pattern
 // (avoids relying on FPIMM8 encodability).
 // ----------------------------------------------------------------------------
+        .type   write_f64_2dp, %function
 write_f64_2dp:
         stp     x29, x30, [sp, #-64]!
         stp     x19, x20, [sp, #16]
@@ -226,11 +239,14 @@ write_f64_2dp.pos:
         ldp     x19, x20, [sp, #16]
         ldp     x29, x30, [sp], #64
         ret
+        .size   write_f64_2dp, . - write_f64_2dp
 
 // ----------------------------------------------------------------------------
         .section .rodata
         .balign 8
-d_ten:          .double 10.0
-d_tenth:        .double 0.1
-d_100:          .double 100.0
-d_half:         .double 0.5
+d_ten:          .quad   0x4024000000000000      // 10.0
+d_tenth:        .quad   0x3FB999999999999A      // 0.1
+d_100:          .quad   0x4059000000000000      // 100.0
+d_half:         .quad   0x3FE0000000000000      // 0.5
+
+        .section .note.GNU-stack,"",@progbits

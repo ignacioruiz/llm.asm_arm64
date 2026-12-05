@@ -358,4 +358,16 @@ g_page_size:
         .quad   4096
         .size   g_page_size, 8
 
+        .global g_hwcap
+        .type   g_hwcap, %object
+g_hwcap:
+        .quad   0
+        .size   g_hwcap, 8
+
+        .global g_hwcap2
+        .type   g_hwcap2, %object
+g_hwcap2:
+        .quad   0
+        .size   g_hwcap2, 8
+
         .section .note.GNU-stack,"",@progbits

@@ -744,9 +744,11 @@ static void test_edge_bug16(void) {
                 if (out[i] != 0xDEADBEEFu) smashed++;
             }
             munmap(dummy_ht, 524288ULL * 16ULL);
-            fprintf(stderr, "  [tok_build_chat_prompt(max=8)] ret=%llu canaries_smashed=%d\n",
-                    (unsigned long long)n, smashed);
-            _exit((n <= 8 && smashed == 0) ? 0 : 1);
+            fprintf(stderr, "  [tok_build_chat_prompt(max=8)] ret=%lld canaries_smashed=%d\n",
+                    (long long)(int64_t)n, smashed);
+            /* Phase 1 returned 0; Phase 2 returns TOK_TOO_LONG (-1). Both safe with 0 overflow. */
+            int ok = ((n == 0 || n == (uint64_t)-1) && smashed == 0);
+            _exit(ok ? 0 : 1);
         }
         int st = 0;
         waitpid(pid, &st, 0);

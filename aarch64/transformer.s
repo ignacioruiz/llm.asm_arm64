@@ -1,10 +1,9 @@
 // ============================================================================
 // aarch64/transformer.s — Full Qwen3-0.6B forward pass & model loader.
-// Port of shared/transformer.asm (+ loader hardening from the security review:
-// findings M2/M4 — header offsets are now validated against the file size and
-// token_id is bounds-checked before the embedding lookup).
+// Port of shared/transformer.asm with exhaustive overflow-safe model_check,
+// precomputed layer pointer table (CTX_LAYER_TAB), and ELF metadata hygiene.
 // ============================================================================
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
         .include "prof.s.inc"
 
@@ -54,13 +53,17 @@
 // ----------------------------------------------------------------------------
 // int64 model_init(const char *path, uint64 max_seq_override)
 // x0=path, x1=override -> x0 = 0 ok / negative errno-style failure code
-// Frame: 192 = x29/x30 @0, statbuf(128) @16 (st_size @64), x19-x24 @144..184
+// Frame: 208 = x29/x30 @0, scratch(128: statbuf then 10 rel layer offs) @16,
+//              x19-x26 @144..200
 // ----------------------------------------------------------------------------
+        .type   model_init, %function
 model_init:
-        stp     x29, x30, [sp, #-192]!
+        stp     x29, x30, [sp, #-208]!
+        mov     x29, sp
         stp     x19, x20, [sp, #144]
         stp     x21, x22, [sp, #160]
         stp     x23, x24, [sp, #176]
+        stp     x25, x26, [sp, #192]
 
         mov     x21, x1                         // max_seq_override
         bl      sys_openat_ro                   // x0 = path
@@ -77,6 +80,7 @@ model_init:
         // field is at sp+64 (the old [sp,#48] read st_rdev = 0 for files!)
         ldr     x20, [sp, #64]                  // file size
         cbz     x20, model_init.err_close
+        tbnz    x20, #63, model_init.err_close
 
         mov     x0, x20                         // size
         mov     x1, x19                         // fd
@@ -86,11 +90,20 @@ model_init:
         bl      sys_close
         tbnz    x22, #63, model_init.err_mmap
 
-        // ---- header validation (hardened: M2) ----
+        // ---- exhaustive model_check (64-bit unsigned overflow-safe) ----
+        // After sys_close, x19 is free (used for is_fp16); x25 = bound_size,
+        // x26 = tok_bytes_avail. All checks run before mutating g_ctx.
         cmp     x20, #128
         b.lo    model_init.bad_hdr
+        ldr     x25, [x22, #HDR_FILE_SIZE]
+        cmp     x25, #128
+        b.lo    model_init.bad_hdr
+        cmp     x25, x20
+        b.hi    model_init.bad_hdr
+
         ldr     w3, [x22, #HDR_MAGIC]
-        ldr     w4, =ASMBIN_MAGIC
+        mov     w4, #(ASMBIN_MAGIC & 0xFFFF)
+        movk    w4, #(ASMBIN_MAGIC >> 16), lsl #16
         cmp     w3, w4
         b.ne    model_init.bad_hdr
         ldr     w3, [x22, #HDR_VERSION]
@@ -99,58 +112,263 @@ model_init:
         cmp     w3, #ASMBIN_VERSION_V2
         b.ne    model_init.bad_hdr
 model_init.ver_ok:
-        // hardening: all section offsets must fit file size (64-bit overflow-safe)
-        ldr     x9, [x22, #HDR_OFF_TOKENIZER]
-        cmp     x9, x20
-        b.hs    model_init.bad_hdr
-        sub     x14, x20, x9
-        cmp     x14, #32                        // tokenizer header (4x u64)
-        b.lo    model_init.bad_hdr
-        ldr     x10, [x22, #HDR_OFF_EMBED]
-        cmp     x10, x20
-        b.hs    model_init.bad_hdr
-        ldr     x11, [x22, #HDR_OFF_LAYERS]
-        cmp     x11, x20
-        b.hs    model_init.bad_hdr
-        ldr     x12, [x22, #HDR_OFF_FINAL_NORM]
-        cmp     x12, x20
-        b.hs    model_init.bad_hdr
-        ldr     x13, [x22, #HDR_LAYER_STRIDE]
-        cmp     x13, #64
-        b.lo    model_init.bad_hdr              // stride must at least cover dims
-        ldr     w9, [x22, #HDR_DIM]
-        cbz     w9, model_init.bad_hdr
-        // off_layers + n_layers*layer_stride <= file_size (overflow-safe)
-        ldr     w9, [x22, #HDR_N_LAYERS]
-        cbz     w9, model_init.bad_hdr
-        sub     x14, x20, x11                   // rem = file_size - off_layers
-        udiv    x15, x14, x9                    // max_stride = rem / n_layers
-        cmp     x13, x15
+        // Validate all 8 dimensions + ht_mask
+        ldr     w4, [x22, #HDR_DIM]             // x4 = dim
+        cbz     x4, model_init.bad_hdr
+        tst     x4, #31
+        b.ne    model_init.bad_hdr
+        cmp     x4, #Q8_MAX_K
         b.hi    model_init.bad_hdr
-        ldr     w9, [x22, #HDR_HEAD_DIM]
-        cbz     w9, model_init.bad_hdr
 
+        ldr     w5, [x22, #HDR_HIDDEN_DIM]      // x5 = hidden_dim
+        cbz     x5, model_init.bad_hdr
+        tst     x5, #31
+        b.ne    model_init.bad_hdr
+        cmp     x5, #Q8_MAX_K
+        b.hi    model_init.bad_hdr
+
+        ldr     w6, [x22, #HDR_N_LAYERS]        // x6 = n_layers
+        cbz     x6, model_init.bad_hdr
+        cmp     x6, #MAX_LAYERS
+        b.hi    model_init.bad_hdr
+
+        ldr     w7, [x22, #HDR_N_HEADS]         // x7 = n_heads
+        cbz     x7, model_init.bad_hdr
+        ldr     w8, [x22, #HDR_N_KV_HEADS]      // x8 = n_kv_heads
+        cbz     x8, model_init.bad_hdr
+        cmp     x7, x8
+        b.lo    model_init.bad_hdr
+        udiv    x9, x7, x8
+        msub    x9, x9, x8, x7
+        cbnz    x9, model_init.bad_hdr
+
+        ldr     w9, [x22, #HDR_HEAD_DIM]        // x9 = head_dim
+        cbz     x9, model_init.bad_hdr
+        tst     x9, #31
+        b.ne    model_init.bad_hdr
+
+        mul     x10, x7, x9                     // x10 = q_dim (64-bit safe u32*u32)
+        cmp     x10, #Q8_MAX_K
+        b.hi    model_init.bad_hdr
+        mul     x11, x8, x9                     // x11 = kv_dim (<= q_dim <= Q8_MAX_K)
+
+        ldr     w12, [x22, #HDR_VOCAB_SIZE]     // x12 = vocab_size
+        cbz     x12, model_init.bad_hdr
+        mov     w13, #0xFFFF
+        movk    w13, #0x1FFF, lsl #16           // 0x1FFFFFFF
+        cmp     x12, x13
+        b.hi    model_init.bad_hdr
+
+        ldr     w13, [x22, #HDR_MAX_SEQ_LEN]
+        cbz     x13, model_init.bad_hdr
+
+        ldr     w14, [x22, #HDR_HT_MASK]        // x14 = ht_mask
+        cbz     x14, model_init.bad_hdr
+        add     x15, x14, #1
+        tst     x14, x15
+        b.ne    model_init.bad_hdr
+        mov     w15, #0xFFFF
+        movk    w15, #0x00FF, lsl #16           // 0x00FFFFFF
+        cmp     x14, x15
+        b.hi    model_init.bad_hdr
+
+        // scale mode: is_fp16 = (version >= 2) || ((flags & HDR_FLAG_FP16_SCALES) != 0)
+        mov     w19, #0
+        cmp     w3, #ASMBIN_VERSION_V2
+        b.hs    model_init.chk_fp16
+        ldr     w15, [x22, #HDR_FLAGS]
+        tst     w15, #HDR_FLAG_FP16_SCALES
+        b.eq    model_init.chk_scale_done
+model_init.chk_fp16:
+        mov     w19, #1
+model_init.chk_scale_done:
+        add     w17, w19, #3                    // scale_shift = 3 (fp32) or 4 (fp16)
+        lsr     x0, x4, x17
+        add     x0, x4, x0                      // x0 = dim_stride
+        lsr     x1, x10, x17
+        add     x1, x10, x1                     // x1 = q_dim_stride
+        lsr     x2, x5, x17
+        add     x2, x5, x2                      // x2 = hidden_stride
+
+        // Embed section bounds: off_embed <= bound_size && dim_stride <= rem / vocab_size
+        ldr     x3, [x22, #HDR_OFF_EMBED]
+        cmp     x3, x25
+        b.hi    model_init.bad_hdr
+        sub     x14, x25, x3
+        udiv    x15, x14, x12
+        cmp     x0, x15
+        b.hi    model_init.bad_hdr
+
+        // Layers: compute exact relative tensor offsets (saved to [sp, #16..#88])
+        // and computed_layer_bytes; verify fused Q+K+V and gate+up contiguity.
+        lsl     x14, x4, #2                     // dim * 4 -> rel_q_norm
+        str     x14, [sp, #16]
+        lsl     x15, x9, #2                     // head_dim * 4
+        add     x13, x14, x15                   // rel_k_norm
+        str     x13, [sp, #24]
+        add     x13, x13, x15                   // rel_post_norm
+        str     x13, [sp, #32]
+        add     x13, x13, x14                   // + dim * 4
+        ALIGN64 x13
+        str     x13, [sp, #40]                  // rel_q_proj
+        mul     x14, x10, x0                    // q_dim * dim_stride
+        tst     x14, #63
+        b.ne    model_init.bad_hdr
+        add     x13, x13, x14
+        ALIGN64 x13
+        str     x13, [sp, #48]                  // rel_k_proj
+        mul     x14, x11, x0                    // kv_dim * dim_stride
+        tst     x14, #63
+        b.ne    model_init.bad_hdr
+        add     x13, x13, x14
+        ALIGN64 x13
+        str     x13, [sp, #56]                  // rel_v_proj
+        add     x13, x13, x14                   // + kv_dim * dim_stride
+        ALIGN64 x13
+        str     x13, [sp, #64]                  // rel_o_proj
+        mul     x14, x4, x1                     // dim * q_dim_stride
+        add     x13, x13, x14
+        ALIGN64 x13
+        str     x13, [sp, #72]                  // rel_gate_proj
+        mul     x14, x5, x0                     // hidden_dim * dim_stride
+        tst     x14, #63
+        b.ne    model_init.bad_hdr
+        add     x13, x13, x14
+        ALIGN64 x13
+        str     x13, [sp, #80]                  // rel_up_proj
+        add     x13, x13, x14                   // + hidden_dim * dim_stride
+        ALIGN64 x13
+        str     x13, [sp, #88]                  // rel_down_proj
+        mul     x14, x4, x2                     // dim * hidden_stride
+        add     x13, x13, x14
+        ALIGN64 x13                             // x13 = computed_layer_bytes
+
+        ldr     x14, [x22, #HDR_LAYER_STRIDE]
+        cmp     x14, x13
+        b.lo    model_init.bad_hdr
+        ldr     x15, [x22, #HDR_OFF_LAYERS]
+        cmp     x15, x25
+        b.hi    model_init.bad_hdr
+        sub     x16, x25, x15
+        udiv    x16, x16, x6
+        cmp     x14, x16
+        b.hi    model_init.bad_hdr
+
+        // Final norm bounds: off_final_norm <= bound_size && dim*4 <= rem
+        ldr     x14, [x22, #HDR_OFF_FINAL_NORM]
+        cmp     x14, x25
+        b.hi    model_init.bad_hdr
+        sub     x15, x25, x14
+        lsl     x16, x4, #2
+        cmp     x16, x15
+        b.hi    model_init.bad_hdr
+
+        // Tokenizer section bounds + structural validation
+        ldr     x8, [x22, #HDR_OFF_TOKENIZER]
+        cmp     x8, x25
+        b.hi    model_init.bad_hdr
+        sub     x9, x25, x8                     // x9 = tok_avail
+        cmp     x9, #32
+        b.lo    model_init.bad_hdr
+        add     x8, x22, x8                     // x8 = tok_base
+
+        // byte_to_tok[0..255]: fits & every entry is < vocab_size or 0xFFFFFFFF (-1)
+        ldr     x10, [x8, #TOKH_OFF_B2T]
+        cmp     x10, x9
+        b.hi    model_init.bad_hdr
+        sub     x11, x9, x10
+        cmp     x11, #1024
+        b.lo    model_init.bad_hdr
+        add     x10, x8, x10                    // b2t_ptr
+        mov     x13, #0
+model_init.chk_b2t_lp:
+        ldr     w14, [x10, x13, lsl #2]
+        cmp     w14, #-1
+        b.eq    model_init.chk_b2t_next
+        cmp     x14, x12                        // w14 zero-extended; x12 = vocab_size
+        b.hs    model_init.bad_hdr
+model_init.chk_b2t_next:
+        add     x13, x13, #1
+        cmp     x13, #256
+        b.lo    model_init.chk_b2t_lp
+
+        // tok_offs[0..vocab_size] & tok_bytes bounds
+        ldr     x10, [x8, #TOKH_OFF_OFFSETS]
+        cmp     x10, x9
+        b.hi    model_init.bad_hdr
+        sub     x11, x9, x10
+        add     x13, x12, #1
+        lsl     x13, x13, #2                    // (vocab_size + 1) * 4
+        cmp     x13, x11
+        b.hi    model_init.bad_hdr
+        add     x10, x8, x10                    // tok_offs_ptr
+
+        ldr     x11, [x8, #TOKH_OFF_BYTES]
+        cmp     x11, x9
+        b.hi    model_init.bad_hdr
+        sub     x26, x9, x11                    // x26 = tok_bytes_avail
+
+        // Monotonic tok_offs[0..vocab_size] and final offs[vocab_size] <= tok_bytes_avail
+        ldr     w14, [x10]                      // prev = offs[0]
+        add     x11, x10, #4                    // &offs[1]
+        mov     x13, x12                        // count = vocab_size
+model_init.chk_offs_lp:
+        ldr     w15, [x11], #4
+        cmp     w14, w15
+        b.hi    model_init.bad_hdr
+        mov     w14, w15
+        sub     x13, x13, #1
+        cbnz    x13, model_init.chk_offs_lp
+        cmp     x14, x26                        // w14 zero-extended into x14
+        b.hi    model_init.bad_hdr
+
+        // Merge HT bounds & entry validation
+        ldr     w14, [x22, #HDR_HT_MASK]
+        add     x14, x14, #1                    // ht_slots
+        lsl     x15, x14, #4                    // ht_bytes = ht_slots << 4
+        ldr     x10, [x8, #TOKH_OFF_HT]
+        cmp     x10, x9
+        b.hi    model_init.bad_hdr
+        sub     x11, x9, x10
+        cmp     x15, x11
+        b.hi    model_init.bad_hdr
+        add     x10, x8, x10                    // ht_ptr
+        mov     w11, #0                         // has_empty = 0
+model_init.chk_ht_lp:
+        ldp     x15, x16, [x10], #16            // x15=key, x16=(rank<<32)|merged_id
+        lsr     x17, x16, #32                   // rank
+        cmp     w17, #-1                        // HT_EMPTY_RANK (0xFFFFFFFF)
+        b.ne    model_init.chk_ht_used
+        mov     w11, #1                         // has_empty = 1
+        b       model_init.chk_ht_next
+model_init.chk_ht_used:
+        mov     w16, w16                        // merged_id (zero-extended to x16)
+        cmp     x16, x12
+        b.hs    model_init.bad_hdr
+        mov     w17, w15                        // key_lo (zero-extended to x17)
+        cmp     x17, x12
+        b.hs    model_init.bad_hdr
+        lsr     x17, x15, #32                   // key_hi
+        cmp     x17, x12
+        b.hs    model_init.bad_hdr
+model_init.chk_ht_next:
+        sub     x14, x14, #1
+        cbnz    x14, model_init.chk_ht_lp
+        cbz     w11, model_init.bad_hdr         // full HT would spin forever on lookup
+
+        // ---- all validations passed: populate g_ctx ----
         adrp    x23, g_ctx
         add     x23, x23, :lo12:g_ctx           // x23 = g_ctx (through init)
 
-        // scale mode: fp16 iff version >= 2 || (flags & HDR_FLAG_FP16_SCALES)
-        mov     w9, #0
-        cmp     w3, #ASMBIN_VERSION_V2
-        b.hs    model_init.sc_fp16
-        ldr     w10, [x22, #HDR_FLAGS]
-        tst     w10, #HDR_FLAG_FP16_SCALES
-        b.eq    model_init.sc_store
-model_init.sc_fp16:
-        mov     w9, #1
-model_init.sc_store:
-        str     w9, [x23, #CTX_FP16_SCALES]
-        add     w10, w9, #3                     // 3 (fp32) / 4 (fp16)
+        str     w19, [x23, #CTX_FP16_SCALES]
+        add     w10, w19, #3                    // 3 (fp32) / 4 (fp16)
         str     w10, [x23, #CTX_SCALE_SHIFT]
-        mov     w0, w9                          // 0/1 flag (w0 zero-extends x0)
+        mov     w0, w19                         // 0/1 flag (w0 zero-extends x0)
         bl      matmul_set_fp16
 
         str     x22, [x23, #CTX_MMAP_BASE]
         str     x20, [x23, #CTX_MMAP_SIZE]
+        str     x26, [x23, #CTX_TOK_BYTES_LEN]
 
         // dims from header (u32 -> u64 stores)
         ldr     w9, [x22, #HDR_DIM]
@@ -196,6 +414,34 @@ model_init.use_hdr_seq:
         str     w9, [x23, #CTX_RMS_EPS]
         ldr     w9, [x22, #HDR_ROPE_THETA]
         str     w9, [x23, #CTX_ROPE_THETA]
+        ldr     w9, [x22, #HDR_FLAGS]
+        str     w9, [x23, #CTX_FLAGS]
+
+        // special token IDs in g_ctx
+        mov     w9, #(TOK_IM_START & 0xFFFF)
+        movk    w9, #(TOK_IM_START >> 16), lsl #16
+        str     w9, [x23, #CTX_TOK_IM_START]
+        ldr     w9, [x22, #HDR_EOS_1]
+        cbnz    w9, model_init.tok_im_end_ok
+        mov     w9, #(TOK_IM_END & 0xFFFF)
+        movk    w9, #(TOK_IM_END >> 16), lsl #16
+model_init.tok_im_end_ok:
+        str     w9, [x23, #CTX_TOK_IM_END]
+        mov     w9, #(TOK_THINK_START & 0xFFFF)
+        movk    w9, #(TOK_THINK_START >> 16), lsl #16
+        str     w9, [x23, #CTX_TOK_THINK_START]
+        mov     w9, #(TOK_THINK_END & 0xFFFF)
+        movk    w9, #(TOK_THINK_END >> 16), lsl #16
+        str     w9, [x23, #CTX_TOK_THINK_END]
+        mov     w9, #TOK_USER
+        str     w9, [x23, #CTX_TOK_USER]
+        mov     w9, #(TOK_ASSISTANT & 0xFFFF)
+        movk    w9, #(TOK_ASSISTANT >> 16), lsl #16
+        str     w9, [x23, #CTX_TOK_ASSISTANT]
+        mov     w9, #TOK_NL
+        str     w9, [x23, #CTX_TOK_NL]
+        mov     w9, #TOK_NL2
+        str     w9, [x23, #CTX_TOK_NL2]
 
         // tokenizer pointers
         ldr     x8, [x22, #HDR_OFF_TOKENIZER]
@@ -270,13 +516,14 @@ model_init.use_hdr_seq:
         add     x24, x24, x8
         ALLOC64 CTX_BUF_PROBS, 0
         add     x24, x24, x8
-        // activation Q8 buffers: max_K = max(hidden_dim, q_dim)
+        // activation Q8 buffers: max_K = max(dim, hidden_dim, q_dim)
         ldr     x8, [x23, #CTX_HIDDEN_DIM]
         ldr     x9, [x23, #CTX_Q_DIM]
         cmp     x8, x9
-        b.hs    model_init.kmax_ok
-        mov     x8, x9
-model_init.kmax_ok:
+        csel    x8, x8, x9, hs
+        ldr     x9, [x23, #CTX_DIM]
+        cmp     x8, x9
+        csel    x8, x8, x9, hs
         ALLOC64 CTX_BUF_XQ, 0
         add     x24, x24, x8
         lsr     x9, x8, #3                      // (max_K/32)*4
@@ -310,6 +557,11 @@ model_init.kmax_ok:
         add     x24, x24, x8
         ALLOC64 CTX_BUF_V_CACHE, 0
         add     x24, x24, x8
+        // precomputed layer pointer table: n_layers * LTAB_STRIDE (64B aligned)
+        ldr     x8, [x23, #CTX_N_LAYERS]
+        lsl     x8, x8, #LTAB_SHIFT
+        ALLOC64 CTX_LAYER_TAB, 0
+        add     x24, x24, x8
 
         add     x24, x24, #63
         and     x24, x24, #-64
@@ -329,6 +581,45 @@ model_init.reloc_lp:
         str     x11, [x9], #8
         sub     x10, x10, #1
         cbnz    x10, model_init.reloc_lp
+        // relocate CTX_LAYER_TAB
+        ldr     x11, [x23, #CTX_LAYER_TAB]
+        add     x11, x11, x0
+        str     x11, [x23, #CTX_LAYER_TAB]
+
+        // populate precomputed layer pointer table (0..n_layers-1)
+        ldr     x8, [x23, #CTX_LAYERS_PTR]
+        mov     x9, x11                         // CTX_LAYER_TAB
+        ldr     x10, [x23, #CTX_N_LAYERS]
+        ldr     x11, [x23, #CTX_LAYER_STRIDE]
+model_init.ltab_lp:
+        str     x8, [x9, #LTAB_IN_NORM]
+        ldp     x12, x13, [sp, #16]             // rel_q_norm, rel_k_norm
+        add     x12, x8, x12
+        add     x13, x8, x13
+        stp     x12, x13, [x9, #LTAB_Q_NORM]
+        ldp     x12, x13, [sp, #32]             // rel_post_norm, rel_q_proj
+        add     x12, x8, x12
+        add     x13, x8, x13
+        stp     x12, x13, [x9, #LTAB_POST_NORM]
+        ldp     x12, x13, [sp, #48]             // rel_k_proj, rel_v_proj
+        add     x12, x8, x12
+        add     x13, x8, x13
+        stp     x12, x13, [x9, #LTAB_K_PROJ]
+        ldp     x12, x13, [sp, #64]             // rel_o_proj, rel_gate_proj
+        add     x12, x8, x12
+        add     x13, x8, x13
+        stp     x12, x13, [x9, #LTAB_O_PROJ]
+        ldp     x12, x13, [sp, #80]             // rel_up_proj, rel_down_proj
+        add     x12, x8, x12
+        add     x13, x8, x13
+        stp     x12, x13, [x9, #LTAB_UP_PROJ]
+        stp     xzr, xzr, [x9, #LTAB_QKV_IL]
+        stp     xzr, xzr, [x9, #LTAB_GATEUP_IL]
+        str     xzr, [x9, #120]
+        add     x8, x8, x11
+        add     x9, x9, #LTAB_STRIDE
+        sub     x10, x10, #1
+        cbnz    x10, model_init.ltab_lp
 
         // precompute FP64 rope inverse frequencies
         ldr     x0, [x23, #CTX_BUF_INV_FREQ]
@@ -359,22 +650,27 @@ model_init.err_close:
 model_init.err_open:
         mov     x0, #-1
 model_init.ret:
+        ldp     x25, x26, [sp, #192]
         ldp     x23, x24, [sp, #176]
         ldp     x21, x22, [sp, #160]
         ldp     x19, x20, [sp, #144]
-        ldp     x29, x30, [sp], #192
+        ldp     x29, x30, [sp], #208
         ret
+        .size   model_init, . - model_init
 
 // ----------------------------------------------------------------------------
 // void model_free(void)
 // ----------------------------------------------------------------------------
+        .type   model_free, %function
 model_free:
         stp     x29, x30, [sp, #-16]!
+        mov     x29, sp
         adrp    x8, g_ctx
         add     x8, x8, :lo12:g_ctx
         ldr     x0, [x8, #CTX_ARENA_BASE]
         cbz     x0, model_free.unmap_model
         ldr     x1, [x8, #CTX_ARENA_SIZE]
+        str     xzr, [x8, #CTX_ARENA_BASE]
         bl      sys_munmap
 model_free.unmap_model:
         // x8 was clobbered by the arena munmap call (syscall wrappers use x8
@@ -386,32 +682,41 @@ model_free.unmap_model:
         ldr     x0, [x8, #CTX_MMAP_BASE]
         cbz     x0, model_free.done
         ldr     x1, [x8, #CTX_MMAP_SIZE]
+        str     xzr, [x8, #CTX_MMAP_BASE]
         bl      sys_munmap
 model_free.done:
         ldp     x29, x30, [sp], #16
         ret
+        .size   model_free, . - model_free
 
 // ----------------------------------------------------------------------------
 // void transformer_forward(uint32 token_id, uint64 pos, int compute_logits)
 // x0=token_id, x1=pos, x2=compute_logits
-// Frame 208: locals [16..143] + save x19/x20 @144, x21/x22 @160, x23/x24 @176, x25/x26 @192
+// Frame 128: locals [16..55] + save x19/x20 @64, x21/x22 @80, x23/x24 @96, x25/x26 @112
 // ----------------------------------------------------------------------------
+        .type   transformer_forward, %function
 transformer_forward:
-        stp     x29, x30, [sp, #-208]!
-        stp     x19, x20, [sp, #144]
-        stp     x21, x22, [sp, #160]
-        stp     x23, x24, [sp, #176]
-        stp     x25, x26, [sp, #192]
+        stp     x29, x30, [sp, #-128]!
+        mov     x29, sp
+        stp     x19, x20, [sp, #64]
+        stp     x21, x22, [sp, #80]
+        stp     x23, x24, [sp, #96]
+        stp     x25, x26, [sp, #112]
 
-        str     x1, [sp, #16]                    // pos
-        str     x2, [sp, #24]                   // compute_logits
         adrp    x25, g_ctx
         add     x25, x25, :lo12:g_ctx
 
-        // hardening (M4): token_id must be < vocab_size
+        // hardening (M4): token_id < vocab_size and pos < max_seq
+        mov     w0, w0                          // zero-extend uint32 token_id
         ldr     x8, [x25, #CTX_VOCAB_SIZE]
         cmp     x0, x8
         b.hs    transformer_forward.done
+        ldr     x8, [x25, #CTX_MAX_SEQ]
+        cmp     x1, x8
+        b.hs    transformer_forward.done
+
+        str     x1, [sp, #16]                   // pos
+        str     x2, [sp, #24]                   // compute_logits
 
         // att_scale = 1/sqrt(head_dim); gqa_ratio = n_heads/n_kv_heads
         ldr     x8, [x25, #CTX_HEAD_DIM]
@@ -419,11 +724,11 @@ transformer_forward:
         fsqrt   s0, s0
         fmov    s1, #1.0
         fdiv    s1, s1, s0
-        str     s1, [sp, #128]
+        str     s1, [sp, #40]
         ldr     x8, [x25, #CTX_N_HEADS]
         ldr     x9, [x25, #CTX_N_KV_HEADS]
         udiv    x9, x8, x9
-        str     w9, [sp, #132]
+        str     w9, [sp, #44]
 
         // 1. embedding lookup (dequant row token_id)
         ldr     x8, [x25, #CTX_DIM]
@@ -448,85 +753,28 @@ transformer_forward:
         bl      compute_rope_cs
         PROF_LAP P_ROPECS
 
-        // 3. layer loop
-        str     xzr, [sp, #32]                  // l = 0
+        // 3. layer loop (x19 = l, x24 = &layer_tab[l])
+        mov     x19, #0                         // l = 0
 transformer_forward.layer_lp:
-        ldr     x8, [sp, #32]
         ldr     x9, [x25, #CTX_N_LAYERS]
-        cmp     x8, x9
+        cmp     x19, x9
         b.hs    transformer_forward.layers_done
 
-        // 11 layer tensor pointers
-        ldr     x9, [x25, #CTX_LAYER_STRIDE]
-        mul     x8, x8, x9
-        ldr     x10, [x25, #CTX_LAYERS_PTR]
-        add     x10, x10, x8
-        str     x10, [sp, #40]                  // in_norm
-        ldr     x8, [x25, #CTX_DIM]
-        lsl     x8, x8, #2
-        add     x10, x10, x8
-        str     x10, [sp, #48]                  // q_norm
-        ldr     x8, [x25, #CTX_HEAD_DIM]
-        lsl     x8, x8, #2
-        add     x10, x10, x8
-        str     x10, [sp, #56]                  // k_norm
-        add     x10, x10, x8
-        str     x10, [sp, #64]                  // post_norm
-        ldr     x8, [x25, #CTX_DIM]
-        lsl     x8, x8, #2
-        add     x10, x10, x8
-        // row strides
-        ldr     w9, [x25, #CTX_SCALE_SHIFT]
-        ldr     x20, [x25, #CTX_DIM]
-        mov     x11, x20
-        lsr     x11, x11, x9
-        add     x20, x20, x11                   // x20 = dim_stride
-        ALIGN64 x10
-        str     x10, [sp, #72]                  // q_proj
-        ldr     x8, [x25, #CTX_Q_DIM]
-        mul     x8, x8, x20
-        add     x10, x10, x8
-        ALIGN64 x10
-        str     x10, [sp, #80]                  // k_proj
-        ldr     x8, [x25, #CTX_KV_DIM]
-        mul     x11, x8, x20                    // x11 = kv rows size
-        add     x10, x10, x11
-        ALIGN64 x10
-        str     x10, [sp, #88]                  // v_proj
-        add     x10, x10, x11
-        ALIGN64 x10
-        str     x10, [sp, #96]                  // o_proj
-        // o_proj is [dim, q_dim]: total bytes = dim * q_dim_stride
-        ldr     w9, [x25, #CTX_SCALE_SHIFT]
-        ldr     x21, [x25, #CTX_Q_DIM]
-        mov     x11, x21
-        lsr     x11, x11, x9
-        add     x21, x21, x11                   // q_dim_stride
-        ldr     x11, [x25, #CTX_DIM]
-        mul     x21, x21, x11
-        add     x10, x10, x21
-        ALIGN64 x10
-        str     x10, [sp, #104]                  // gate_proj
-        ldr     x8, [x25, #CTX_HIDDEN_DIM]
-        mul     x8, x8, x20
-        add     x10, x10, x8
-        ALIGN64 x10
-        str     x10, [sp, #112]                  // up_proj
-        add     x10, x10, x8
-        ALIGN64 x10
-        str     x10, [sp, #120]                 // down_proj
+        // precomputed layer pointer table lookup
+        ldr     x10, [x25, #CTX_LAYER_TAB]
+        add     x24, x10, x19, lsl #LTAB_SHIFT
 
         // 3a. input RMSNorm
         ldr     x0, [x25, #CTX_BUF_XB]
         ldr     x1, [x25, #CTX_BUF_X]
-        ldr     x2, [sp, #40]
+        ldr     x2, [x24, #LTAB_IN_NORM]
         ldr     x3, [x25, #CTX_DIM]
         ldr     s0, [x25, #CTX_RMS_EPS]
         bl      rmsnorm
         PROF_LAP P_INNORM
 
         // 3b. fused Q+K+V projection: M = q_dim + 2*kv_dim, K = dim
-        ldr     x0, [sp, #72]
+        ldr     x0, [x24, #LTAB_Q_PROJ]
         ldr     x1, [x25, #CTX_BUF_XB]
         ldr     x2, [x25, #CTX_BUF_Q]
         ldr     x3, [x25, #CTX_Q_DIM]
@@ -545,7 +793,7 @@ transformer_forward.layer_lp:
 transformer_forward.qnorm_lp:
         mov     x0, x20
         mov     x1, x20
-        ldr     x2, [sp, #48]
+        ldr     x2, [x24, #LTAB_Q_NORM]
         ldr     x3, [x25, #CTX_HEAD_DIM]
         ldr     s0, [x25, #CTX_RMS_EPS]
         bl      rmsnorm
@@ -557,7 +805,7 @@ transformer_forward.qnorm_lp:
 transformer_forward.knorm_lp:
         mov     x0, x20
         mov     x1, x20
-        ldr     x2, [sp, #56]
+        ldr     x2, [x24, #LTAB_K_NORM]
         ldr     x3, [x25, #CTX_HEAD_DIM]
         ldr     s0, [x25, #CTX_RMS_EPS]
         bl      rmsnorm
@@ -582,18 +830,17 @@ transformer_forward.knorm_lp:
         PROF_LAP P_ROPE
 
         // 3e. KV-cache store (head-major: cache[l, kv_h, pos, head_dim])
-        ldr     x8, [sp, #32]                   // l
         ldr     x9, [x25, #CTX_MAX_SEQ]
-        mul     x8, x8, x9
+        mul     x8, x19, x9
         ldr     x9, [x25, #CTX_KV_DIM]
         mul     x8, x8, x9
         lsl     x8, x8, #2
-        str     x8, [sp, #136]                  // layer_kv_base bytes
+        str     x8, [sp, #48]                   // layer_kv_base bytes
         ldr     x22, [x25, #CTX_HEAD_DIM]
         lsl     x22, x22, #2                    // head_bytes
         ldr     x23, [x25, #CTX_MAX_SEQ]
         mul     x23, x23, x22                   // kv_head_stride
-        ldr     x10, [sp, #16]                   // pos
+        ldr     x10, [sp, #16]                  // pos
         mul     x10, x10, x22                   // pos_off
         add     x8, x8, x10
 
@@ -626,19 +873,19 @@ transformer_forward.kv_head_next:
         cbnz    x6, transformer_forward.kv_head_lp
 
         // 3f. parallel GQA attention: packed = (gqa_ratio << 32) | att_scale_bits
-        PROF_LAP P_KVCOPY               // lap BEFORE any arg loads: clobbers x0-x4
-        ldr     x0, [sp, #136]
-        ldr     x1, [sp, #16]                    // pos
-        ldr     w2, [sp, #132]                  // gqa_ratio
+        PROF_LAP P_KVCOPY                       // lap BEFORE any arg loads: clobbers x0-x4
+        ldr     x0, [sp, #48]
+        ldr     x1, [sp, #16]                   // pos
+        ldr     w2, [sp, #44]                   // gqa_ratio
         lsl     x2, x2, #32
-        ldr     w3, [sp, #128]                  // att_scale bits
+        ldr     w3, [sp, #40]                   // att_scale bits
         orr     x2, x2, x3
         ldr     x3, [x25, #CTX_N_HEADS]
         bl      tp_gqa_attn
         PROF_LAP P_ATTN
 
         // 3g. o_proj + residual
-        ldr     x0, [sp, #96]
+        ldr     x0, [x24, #LTAB_O_PROJ]
         ldr     x1, [x25, #CTX_BUF_ATT_OUT]
         ldr     x2, [x25, #CTX_BUF_XB]
         ldr     x3, [x25, #CTX_DIM]
@@ -653,12 +900,12 @@ transformer_forward.kv_head_next:
         // 3h. post-norm + fused gate/up + SwiGLU + down + residual
         ldr     x0, [x25, #CTX_BUF_XB]
         ldr     x1, [x25, #CTX_BUF_X]
-        ldr     x2, [sp, #64]
+        ldr     x2, [x24, #LTAB_POST_NORM]
         ldr     x3, [x25, #CTX_DIM]
         ldr     s0, [x25, #CTX_RMS_EPS]
         bl      rmsnorm
         PROF_LAP P_POSTNORM
-        ldr     x0, [sp, #104]
+        ldr     x0, [x24, #LTAB_GATE_PROJ]
         ldr     x1, [x25, #CTX_BUF_XB]
         ldr     x2, [x25, #CTX_BUF_GATE]
         ldr     x3, [x25, #CTX_HIDDEN_DIM]
@@ -671,7 +918,7 @@ transformer_forward.kv_head_next:
         ldr     x2, [x25, #CTX_HIDDEN_DIM]
         bl      silu_mul
         PROF_LAP P_SILU
-        ldr     x0, [sp, #120]
+        ldr     x0, [x24, #LTAB_DOWN_PROJ]
         ldr     x1, [x25, #CTX_BUF_GATE]
         ldr     x2, [x25, #CTX_BUF_XB]
         ldr     x3, [x25, #CTX_DIM]
@@ -683,9 +930,7 @@ transformer_forward.kv_head_next:
         bl      vec_add
         PROF_LAP P_DOWN
 
-        ldr     x8, [sp, #32]
-        add     x8, x8, #1
-        str     x8, [sp, #32]
+        add     x19, x19, #1
         b       transformer_forward.layer_lp
 
 transformer_forward.layers_done:
@@ -709,12 +954,13 @@ transformer_forward.layers_done:
         PROF_LAP P_LMHEAD
 
 transformer_forward.done:
-        ldp     x25, x26, [sp, #192]
-        ldp     x23, x24, [sp, #176]
-        ldp     x21, x22, [sp, #160]
-        ldp     x19, x20, [sp, #144]
-        ldp     x29, x30, [sp], #208
+        ldp     x25, x26, [sp, #112]
+        ldp     x23, x24, [sp, #96]
+        ldp     x21, x22, [sp, #80]
+        ldp     x19, x20, [sp, #64]
+        ldp     x29, x30, [sp], #128
         ret
+        .size   transformer_forward, . - transformer_forward
 
 // ----------------------------------------------------------------------------
 // void gqa_attn_range(uint64 layer_kv_base, uint64 pos, uint64 scale_gqa_packed,
@@ -722,11 +968,13 @@ transformer_forward.done:
 // x0=layer_kv_base, x1=pos, x2=(gqa_ratio<<32)|att_scale_bits, x3=h0, x4=h1
 // Frame 112: locals [0..40] + save x19/x30@48, x20/x21@64, x22/x23@80, x24/x25@96
 // ----------------------------------------------------------------------------
+        .type   gqa_attn_range, %function
 gqa_attn_range:
         // NOTE: x29/x30 are saved at [sp+0/8] — locals MUST start at sp+16
         // (storing a local at sp+0 would overwrite the saved return address,
         // exactly like the fstat/statbuf bug — SIGSEGV at garbage PC).
         stp     x29, x30, [sp, #-112]!
+        mov     x29, sp
         stp     x19, x20, [sp, #48]
         stp     x21, x22, [sp, #64]
         stp     x23, x24, [sp, #80]
@@ -849,6 +1097,7 @@ gqa_attn_range.h_done:
         ldp     x19, x20, [sp, #48]
         ldp     x29, x30, [sp], #112
         ret
+        .size   gqa_attn_range, . - gqa_attn_range
 
 // ----------------------------------------------------------------------------
         .section .rodata
@@ -859,4 +1108,8 @@ sz_gen_buf:     .quad MAX_GEN_TOKENS * 4
         .bss
         .balign 64
         .global g_ctx
+        .type   g_ctx, %object
 g_ctx:          .space CTX_SIZE
+        .size   g_ctx, CTX_SIZE
+
+        .section .note.GNU-stack,"",@progbits

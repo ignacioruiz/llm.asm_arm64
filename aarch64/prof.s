@@ -12,7 +12,7 @@
 // clobbers only x0-x17 (never x18-x30): safe to call at any phase boundary
 // in engine code where callee-saved regs hold live state.
 // ============================================================================
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
         .include "prof.s.inc"
 
@@ -61,6 +61,7 @@ nl_b:      .byte 10
 // ----------------------------------------------------------------------------
 // prof_init(): zero tables, capture CNTFRQ_EL0, arm timestamp.
 // ----------------------------------------------------------------------------
+        .type   prof_init, %function
 prof_init:
         adrp    x8, g_prof_ticks
         add     x8, x8, :lo12:g_prof_ticks
@@ -90,20 +91,24 @@ prof_init.z2:
         add     x8, x8, :lo12:g_prof_ctx
         str     wzr, [x8]
         ret
+        .size   prof_init, . - prof_init
 
 // ----------------------------------------------------------------------------
 // prof_setctx(x0 = PROF_CTX_*)
 // ----------------------------------------------------------------------------
+        .type   prof_setctx, %function
 prof_setctx:
         adrp    x8, g_prof_ctx
         add     x8, x8, :lo12:g_prof_ctx
         str     w0, [x8]
         ret
+        .size   prof_setctx, . - prof_setctx
 
 // ----------------------------------------------------------------------------
 // prof_lap(x0 = slot): ticks since last lap -> slot[ctx], calls++, re-arm.
 // clobbers x1-x4, x8, x9, x16, x17 only.
 // ----------------------------------------------------------------------------
+        .type   prof_lap, %function
 prof_lap:
         adrp    x16, g_prof_last
         add     x16, x16, :lo12:g_prof_last
@@ -128,11 +133,13 @@ prof_lap:
         add     x9, x9, #1
         str     x9, [x8, x3, lsl #3]
         ret
+        .size   prof_lap, . - prof_lap
 
 // ----------------------------------------------------------------------------
 // prof_dump(): ns = (ticks / freq) * 1e9 + ((ticks % freq) * 1e9) / freq
 //   stderr: CSV table. stdout: folded flamegraph lines.
 // ----------------------------------------------------------------------------
+        .type   prof_dump, %function
 prof_dump:
         stp     x29, x30, [sp, #-96]!
         stp     x19, x20, [sp, #16]
@@ -304,6 +311,7 @@ prof_dump.done:
         ldp     x19, x20, [sp, #16]
         ldp     x29, x30, [sp], #96
         ret
+        .size   prof_dump, . - prof_dump
 
 prof_enabled:   .quad 1
 
@@ -321,3 +329,5 @@ g_prof_calls:   .space (2 * PROF_SLOTS * 8)
 g_prof_last:    .space 8
 g_prof_freq:    .space 8
 g_prof_ctx:     .space 8
+
+        .section .note.GNU-stack,"",@progbits

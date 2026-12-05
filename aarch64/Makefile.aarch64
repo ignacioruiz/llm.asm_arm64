@@ -23,7 +23,11 @@ EXTRA_AFLAGS ?=
 ifeq ($(THP),1)
 EXTRA_AFLAGS += --defsym THP=1
 endif
+ifeq ($(A64_PORTABLE),1)
+EXTRA_AFLAGS += --defsym A64_PORTABLE=1
+endif
 ASFLAGS := $(AINC) $(EXTRA_AFLAGS)
+LDFLAGS := -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code
 
 .PHONY: FORCE_FLAGS
 $(BUILD)/.flags: FORCE_FLAGS | $(BUILD)
@@ -32,7 +36,7 @@ $(BUILD)/.flags: FORCE_FLAGS | $(BUILD)
 # Stage 0 gate
 $(BUILD)/hello: aarch64/hello.s $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $(BUILD)/hello.o $<
-	$(LD) --build-id=none -o $@ $(BUILD)/hello.o
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/hello.o
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -42,7 +46,7 @@ $(BUILD)/hello.dis: $(BUILD)/hello
 	$(OD) -d $< > $@
 
 # Stage 1a: syscalls + tokenizer + loader-lite driver
-S1A_OBJS := $(BUILD)/sys_linux.o $(BUILD)/strutil.o $(BUILD)/tokenizer.o $(BUILD)/test_stage1a.o
+S1A_OBJS := $(BUILD)/sys_linux.o $(BUILD)/strutil.o $(BUILD)/tokenizer.o $(BUILD)/pretok.o $(BUILD)/test_stage1a.o
 
 # Platform seam (notes/07 §4.6): sys_linux.o = the syscall wrappers (the only
 # Linux-dependent object of the core), strutil.o = platform-independent helpers,
@@ -62,11 +66,14 @@ $(BUILD)/tp_hal_linux.o: aarch64/tp_hal_linux.s aarch64/constants.s.inc $(BUILD)
 $(BUILD)/tokenizer.o: aarch64/tokenizer.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
+$(BUILD)/pretok.o: aarch64/pretok.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
 $(BUILD)/test_stage1a.o: aarch64/test_stage1a.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/test_stage1a: $(S1A_OBJS)
-	$(LD) --build-id=none -o $@ $(S1A_OBJS)
+	$(LD) $(LDFLAGS) -o $@ $(S1A_OBJS)
 
 $(BUILD)/test_stage1a.dis: $(BUILD)/test_stage1a
 	$(OD) -d $< > $@
@@ -84,10 +91,10 @@ $(BUILD)/matmul.o: aarch64/matmul.s aarch64/constants.s.inc $(BUILD)/.flags | $(
 	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/test_math: $(MATH_OBJS) $(BUILD)/matmul.o
-	$(LD) --build-id=none -o $@ $(MATH_OBJS) $(BUILD)/matmul.o
+	$(LD) $(LDFLAGS) -o $@ $(MATH_OBJS) $(BUILD)/matmul.o
 
 # Stage 1e/1f: thread pool + transformer + full inference binary
-CORE_OBJS := $(SYS_OBJS) $(BUILD)/tokenizer.o $(BUILD)/math.o $(BUILD)/matmul.o $(BUILD)/threads.o $(BUILD)/tp_hal_linux.o $(BUILD)/transformer.o
+CORE_OBJS := $(SYS_OBJS) $(BUILD)/tokenizer.o $(BUILD)/pretok.o $(BUILD)/math.o $(BUILD)/matmul.o $(BUILD)/threads.o $(BUILD)/tp_hal_linux.o $(BUILD)/transformer.o
 
 $(BUILD)/threads.o: aarch64/threads.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
@@ -99,7 +106,7 @@ $(BUILD)/main.o: aarch64/main.s aarch64/constants.s.inc aarch64/prof.s.inc $(BUI
 	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/asm-llm: $(CORE_OBJS) $(BUILD)/main.o
-	$(LD) --build-id=none -o $@ $(CORE_OBJS) $(BUILD)/main.o
+	$(LD) $(LDFLAGS) -o $@ $(CORE_OBJS) $(BUILD)/main.o
 
 $(BUILD)/asm-llm.dis: $(BUILD)/asm-llm
 	$(OD) -d $< > $@
@@ -132,10 +139,10 @@ $(PBUILD)/.flags: FORCE_FLAGS | $(PBUILD)
 $(PBUILD)/%.o: aarch64/%.s aarch64/constants.s.inc aarch64/prof.s.inc $(PBUILD)/.flags | $(PBUILD)
 	$(AS) $(PAFLAGS) -o $@ $<
 
-$(PBUILD)/asm-llm-prof: $(PBUILD)/sys_linux.o $(PBUILD)/strutil.o $(PBUILD)/tokenizer.o $(PBUILD)/math.o \
+$(PBUILD)/asm-llm-prof: $(PBUILD)/sys_linux.o $(PBUILD)/strutil.o $(PBUILD)/tokenizer.o $(PBUILD)/pretok.o $(PBUILD)/math.o \
                         $(PBUILD)/matmul.o $(PBUILD)/threads.o $(PBUILD)/tp_hal_linux.o $(PBUILD)/transformer.o \
                         $(PBUILD)/main.o $(PBUILD)/prof.o
-	$(LD) --build-id=none -o $@ $^
+	$(LD) $(LDFLAGS) -o $@ $^
 
 $(PBUILD)/prof.o: aarch64/prof.s aarch64/constants.s.inc aarch64/prof.s.inc $(PBUILD)/.flags | $(PBUILD)
 	$(AS) $(ASFLAGS) -o $@ $<

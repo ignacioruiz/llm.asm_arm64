@@ -29,7 +29,7 @@
 // call, args untouched) — covers all call sites (main slice, worker, 1-thread).
 // ============================================================================
 
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
 
         .text
@@ -53,6 +53,7 @@
 // ----------------------------------------------------------------------------
 // void matmul_set_fp16(uint64 is_fp16)   x0
 // ----------------------------------------------------------------------------
+        .type   matmul_set_fp16, %function
 matmul_set_fp16:
         adrp    x8, g_fp16_scales
         add     x8, x8, :lo12:g_fp16_scales
@@ -63,6 +64,7 @@ matmul_set_fp16.one:
         mov     w9, #1
         str     w9, [x8]
         ret
+        .size   matmul_set_fp16, . - matmul_set_fp16
 
 // ----------------------------------------------------------------------------
 // void quantize_x_q8_0(const float *x, uint64 K)   x0=x, x1=K (mult of 32)
@@ -73,6 +75,7 @@ matmul_set_fp16.one:
 // v16-v23 original x, v0-v5 temps. Originals stay intact through the max tree
 // (abs goes to temps). Frameless leaf (x0-x12, v0-v7, v16-v25).
 // ----------------------------------------------------------------------------
+        .type   quantize_x_q8_0, %function
 quantize_x_q8_0:
         lsr     x9, x1, #5                      // nb = K / 32
         adrp    x10, q8_xq
@@ -80,14 +83,12 @@ quantize_x_q8_0:
         adrp    x11, q8_xs
         add     x11, x11, :lo12:q8_xs           // q8_xs ptr
 
-        ldr_const s6, q8_abs_mask
+        adrp    x8, q8_tbl
+        add     x8, x8, :lo12:q8_tbl
+        ldp     s6, s24, [x8, #0]               // s6 = abs_mask, s24 = 127.0f
+        ldp     s25, s7, [x8, #8]               // s25 = 1/127, s7 = min_i8b
         dup     v6.4s, v6.s[0]
-        ldr_const s7, q8_min_i8b
         dup     v7.16b, v7.b[0]
-        // f127/inv_127 live in v24/v25 — the sqxtn byte-pack below writes
-        // v4/v5, which would otherwise destroy these constants mid-loop.
-        ldr_const s25, q8_inv_127
-        ldr_const s24, q8_f127
 
         mov     x12, #0                         // b
 quantize_x_q8_0.lp:
@@ -95,14 +96,11 @@ quantize_x_q8_0.lp:
         b.hs    quantize_x_q8_0.done
 
         // load 32 floats (8 q-regs, originals preserved)
-        ldr     q16, [x0], #16
-        ldr     q17, [x0], #16
-        ldr     q18, [x0], #16
-        ldr     q19, [x0], #16
-        ldr     q20, [x0], #16
-        ldr     q21, [x0], #16
-        ldr     q22, [x0], #16
-        ldr     q23, [x0], #16
+        ldp     q16, q17, [x0]
+        ldp     q18, q19, [x0, #32]
+        ldp     q20, q21, [x0, #64]
+        ldp     q22, q23, [x0, #96]
+        add     x0, x0, #128
 
         // abs copies (temps only — originals untouched), fold into v0.
         // NOTE: pairwise-max is NOT faddp (that ADDS!) — the across-lane max
@@ -175,18 +173,19 @@ quantize_x_q8_0.inv_ok:
         // clamp >= -127 (prevents -128 overflow)
         smax    v4.16b, v4.16b, v7.16b
         smax    v5.16b, v5.16b, v7.16b
-        str     q4, [x10], #16
-        str     q5, [x10], #16
+        stp     q4, q5, [x10], #32
 
         add     x12, x12, #1
         b       quantize_x_q8_0.lp
 quantize_x_q8_0.done:
         ret
+        .size   quantize_x_q8_0, . - quantize_x_q8_0
 
 // ----------------------------------------------------------------------------
 // void dequant_row_q8_0(const void *row, float *out, uint64 K)
 // x0=row, x1=out, x2=K (mult of 32). s8 -> f32 * scale per 32-block.
 // ----------------------------------------------------------------------------
+        .type   dequant_row_q8_0, %function
 dequant_row_q8_0:
         lsr     x11, x2, #5                     // nb
         add     x12, x0, x2                     // scales ptr
@@ -204,10 +203,7 @@ dequant_row_q8_0.f16:
         ldr     h4, [x12], #2                   // fp16 scale
         fcvt    s4, h4
 dequant_row_q8_0.sc_ok:
-        dup     v4.4s, v4.s[0]
-
-        ldr     q0, [x0], #16
-        ldr     q1, [x0], #16
+        ldp     q0, q1, [x0], #32
         sxtl    v2.8h, v0.8b
         sxtl2   v3.8h, v0.16b
         sxtl    v5.4s, v2.4h
@@ -218,14 +214,12 @@ dequant_row_q8_0.sc_ok:
         scvtf   v6.4s, v6.4s
         scvtf   v7.4s, v7.4s
         scvtf   v16.4s, v16.4s
-        fmul    v5.4s, v5.4s, v4.4s
-        fmul    v6.4s, v6.4s, v4.4s
-        fmul    v7.4s, v7.4s, v4.4s
-        fmul    v16.4s, v16.4s, v4.4s
-        str     q5, [x1], #16
-        str     q6, [x1], #16
-        str     q7, [x1], #16
-        str     q16, [x1], #16
+        fmul    v5.4s, v5.4s, v4.s[0]
+        fmul    v6.4s, v6.4s, v4.s[0]
+        fmul    v7.4s, v7.4s, v4.s[0]
+        fmul    v16.4s, v16.4s, v4.s[0]
+        stp     q5, q6, [x1]
+        stp     q7, q16, [x1, #32]
 
         sxtl    v2.8h, v1.8b
         sxtl2   v3.8h, v1.16b
@@ -237,37 +231,41 @@ dequant_row_q8_0.sc_ok:
         scvtf   v6.4s, v6.4s
         scvtf   v7.4s, v7.4s
         scvtf   v16.4s, v16.4s
-        fmul    v5.4s, v5.4s, v4.4s
-        fmul    v6.4s, v6.4s, v4.4s
-        fmul    v7.4s, v7.4s, v4.4s
-        fmul    v16.4s, v16.4s, v4.4s
-        str     q5, [x1], #16
-        str     q6, [x1], #16
-        str     q7, [x1], #16
-        str     q16, [x1], #16
+        fmul    v5.4s, v5.4s, v4.s[0]
+        fmul    v6.4s, v6.4s, v4.s[0]
+        fmul    v7.4s, v7.4s, v4.s[0]
+        fmul    v16.4s, v16.4s, v4.s[0]
+        stp     q5, q6, [x1, #64]
+        stp     q7, q16, [x1, #96]
+        add     x1, x1, #128
 
         add     x10, x10, #1
         b       dequant_row_q8_0.lp
 dequant_row_q8_0.done:
         ret
+        .size   dequant_row_q8_0, . - dequant_row_q8_0
 
 // ----------------------------------------------------------------------------
 // void matmul_q8_0_range(const void *W, const float *x, float *out,
 //                        uint64 K, uint64 r0, uint64 r1)
 // x0=W, x1=x (unused — Q8 activations come from q8_xq/q8_xs), x2=out,
-// x3=K, x4=r0, x5=r1. INT8xINT8 via SDOT; per row:
-//   total = sum_b sdot(w_q[b], x_q[b]) * (ws[b] * xs[b])   (f32, sequential)
-// Single sequential accumulator — matches the NumPy reference's block order.
+// x3=K, x4=r0, x5=r1. INT8xINT8 via exact x86 vpabsb/vpsignb/vpmaddubsw
+// parity (handles w == -128 wrapping negation) + single integer block sum:
+//   total = sum_b ((float)sum32(vpabsb(x)*vpsignb(w,x))) * (ws[b]*xs[b])
+// Single sequential accumulator — matches x86 & NumPy bit-exact block order.
 // ----------------------------------------------------------------------------
 // void matmul_set_fast(uint64 on)  x0 — select the llama-style 4-lane-acc kernel.
 // NOT bit-exact with x86 (different FP summation tree; changes ~86% of outputs
 // by ~1 ulp). Default = 0 = bit-exact kernel. See notes/06-g5-assessment.md.
+        .type   matmul_set_fast, %function
 matmul_set_fast:
         adrp    x8, g_fast
         add     x8, x8, :lo12:g_fast
         str     w0, [x8]
         ret
+        .size   matmul_set_fast, . - matmul_set_fast
 
+        .type   matmul_q8_0_range, %function
 matmul_q8_0_range:
         adrp    x8, g_fast
         add     x8, x8, :lo12:g_fast
@@ -323,69 +321,75 @@ matmul_q8_0_range.row_lp:
         // accumulation order (b=0,1,2,...) is preserved either way.
         tbz     x23, #0, matmul_q8_0_range.blk2_v1
         movi    v16.4s, #0
-        ldr     q0, [x8], #16
-        ldr     q1, [x8], #16
-        ldr     q4, [x10], #16
-        ldr     q5, [x10], #16
-        sdot    v16.4s, v0.16b, v4.16b
-        sdot    v16.4s, v1.16b, v5.16b
-        scvtf   v16.4s, v16.4s
+        ldp     q0, q1, [x8], #32
+        ldp     q4, q5, [x10], #32
+        abs     v25.16b, v4.16b
+        cmlt    v26.16b, v4.16b, #0
+        neg     v27.16b, v0.16b
+        bit     v0.16b, v27.16b, v26.16b
+        sdot    v16.4s, v25.16b, v0.16b
+        abs     v28.16b, v5.16b
+        cmlt    v29.16b, v5.16b, #0
+        neg     v30.16b, v1.16b
+        bit     v1.16b, v30.16b, v29.16b
+        sdot    v16.4s, v28.16b, v1.16b
+        addv    s16, v16.4s
+        scvtf   s16, s16
         ldr     s18, [x9], #4
         ldr     s20, [x11], #4
         fmul    s18, s18, s20
-        dup     v18.4s, v18.s[0]
-        fmul    v16.4s, v16.4s, v18.4s
-        faddp   v16.4s, v16.4s, v16.4s
-        faddp   v16.4s, v16.4s, v16.4s
-        mov     s22, v16.s[0]
-        fadd    s24, s24, s22
+        fmul    s16, s16, s18
+        fadd    s24, s24, s16
 matmul_q8_0_range.blk2_v1:
         // 2 blocks per iteration, INDEPENDENT chains (v16/v17), ordered adds:
         // s24 += S(b) then S(b+1) — identical FP sequence to the 1-row loop,
         // so results are bit-exact; the two chains' loads/FP overlap (G5 fix).
         lsr     x12, x23, #1                    // pairs
         cbz     x12, matmul_q8_0_range.row_end
-        // Reg map for both pair loops — scalars/broadcasts MUST live in the
-        // v18-v24 range: v0-v7,v16-v17 are load/acc temps here and an sN extract
-        // aliases the low lane of vN (the s16-vs-v16 collision produced
-        // garbage; see PORTING.md SS10/SS11). All caller-saved (no d8-d15).
+        // Reg map for both pair loops (all caller-saved; zero v8-v15):
         //   loads: v0-v3 (w), v4-v7 (x) | dot temps: v16,v17 | row acc: s24
-        //   extract: s22 | ws: s18 + v18 bcast | ws2: s19 + v19 bcast | xs: s20, s21
+        //   vpsignb temps: v25-v30 | ws: s18,s19 | xs: s20,s21
 matmul_q8_0_range.blk_v1:
         movi    v16.4s, #0
         movi    v17.4s, #0
-        ldr     q0, [x8], #16
-        ldr     q1, [x8], #16
-        ldr     q2, [x8], #16
-        ldr     q3, [x8], #16
-        ldr     q4, [x10], #16
-        ldr     q5, [x10], #16
-        ldr     q6, [x10], #16
-        ldr     q7, [x10], #16
-        sdot    v16.4s, v0.16b, v4.16b
-        sdot    v16.4s, v1.16b, v5.16b
-        sdot    v17.4s, v2.16b, v6.16b
-        sdot    v17.4s, v3.16b, v7.16b
-        scvtf   v16.4s, v16.4s
-        scvtf   v17.4s, v17.4s
-        ldr     s18, [x9], #4                   // ws[b]
-        ldr     s20, [x11], #4                  // xs[b]
-        ldr     s19, [x9], #4                   // ws[b+1]
-        ldr     s21, [x11], #4                  // xs[b+1]
+        ldp     q0, q1, [x8]
+        ldp     q2, q3, [x8, #32]
+        add     x8, x8, #64
+        ldp     q4, q5, [x10]
+        ldp     q6, q7, [x10, #32]
+        add     x10, x10, #64
+        abs     v25.16b, v4.16b
+        cmlt    v26.16b, v4.16b, #0
+        neg     v27.16b, v0.16b
+        bit     v0.16b, v27.16b, v26.16b
+        sdot    v16.4s, v25.16b, v0.16b
+        abs     v28.16b, v5.16b
+        cmlt    v29.16b, v5.16b, #0
+        neg     v30.16b, v1.16b
+        bit     v1.16b, v30.16b, v29.16b
+        sdot    v16.4s, v28.16b, v1.16b
+        abs     v25.16b, v6.16b
+        cmlt    v26.16b, v6.16b, #0
+        neg     v27.16b, v2.16b
+        bit     v2.16b, v27.16b, v26.16b
+        sdot    v17.4s, v25.16b, v2.16b
+        abs     v28.16b, v7.16b
+        cmlt    v29.16b, v7.16b, #0
+        neg     v30.16b, v3.16b
+        bit     v3.16b, v30.16b, v29.16b
+        sdot    v17.4s, v28.16b, v3.16b
+        addv    s16, v16.4s
+        addv    s17, v17.4s
+        scvtf   s16, s16
+        scvtf   s17, s17
+        ldp     s18, s19, [x9], #8              // ws[b], ws[b+1]
+        ldp     s20, s21, [x11], #8             // xs[b], xs[b+1]
         fmul    s18, s18, s20
-        dup     v18.4s, v18.s[0]
         fmul    s19, s19, s21
-        dup     v19.4s, v19.s[0]
-        fmul    v16.4s, v16.4s, v18.4s
-        fmul    v17.4s, v17.4s, v19.4s
-        faddp   v16.4s, v16.4s, v16.4s
-        faddp   v16.4s, v16.4s, v16.4s
-        faddp   v17.4s, v17.4s, v17.4s
-        faddp   v17.4s, v17.4s, v17.4s
-        mov     s22, v16.s[0]
-        fadd    s24, s24, s22                   // block b (in order)
-        mov     s22, v17.s[0]
-        fadd    s24, s24, s22                   // block b+1 (in order)
+        fmul    s16, s16, s18
+        fmul    s17, s17, s19
+        fadd    s24, s24, s16                   // block b (in order)
+        fadd    s24, s24, s17                   // block b+1 (in order)
         subs    x12, x12, #1
         b.ne    matmul_q8_0_range.blk_v1
         b       matmul_q8_0_range.row_end
@@ -393,23 +397,26 @@ matmul_q8_0_range.blk_v1:
 matmul_q8_0_range.v2_entry:
         tbz     x23, #0, matmul_q8_0_range.blk2_v2
         movi    v16.4s, #0
-        ldr     q0, [x8], #16
-        ldr     q1, [x8], #16
-        ldr     q4, [x10], #16
-        ldr     q5, [x10], #16
-        sdot    v16.4s, v0.16b, v4.16b
-        sdot    v16.4s, v1.16b, v5.16b
-        scvtf   v16.4s, v16.4s
+        ldp     q0, q1, [x8], #32
+        ldp     q4, q5, [x10], #32
+        abs     v25.16b, v4.16b
+        cmlt    v26.16b, v4.16b, #0
+        neg     v27.16b, v0.16b
+        bit     v0.16b, v27.16b, v26.16b
+        sdot    v16.4s, v25.16b, v0.16b
+        abs     v28.16b, v5.16b
+        cmlt    v29.16b, v5.16b, #0
+        neg     v30.16b, v1.16b
+        bit     v1.16b, v30.16b, v29.16b
+        sdot    v16.4s, v28.16b, v1.16b
+        addv    s16, v16.4s
+        scvtf   s16, s16
         ldr     h18, [x9], #2
         fcvt    s18, h18
         ldr     s20, [x11], #4
         fmul    s18, s18, s20
-        dup     v18.4s, v18.s[0]
-        fmul    v16.4s, v16.4s, v18.4s
-        faddp   v16.4s, v16.4s, v16.4s
-        faddp   v16.4s, v16.4s, v16.4s
-        mov     s22, v16.s[0]
-        fadd    s24, s24, s22
+        fmul    s16, s16, s18
+        fadd    s24, s24, s16
 matmul_q8_0_range.blk2_v2:
         // 2-block unroll, independent chains, ordered adds (bit-exact).
         lsr     x12, x23, #1
@@ -417,40 +424,47 @@ matmul_q8_0_range.blk2_v2:
 matmul_q8_0_range.blk_v2:
         movi    v16.4s, #0
         movi    v17.4s, #0
-        ldr     q0, [x8], #16
-        ldr     q1, [x8], #16
-        ldr     q2, [x8], #16
-        ldr     q3, [x8], #16
-        ldr     q4, [x10], #16
-        ldr     q5, [x10], #16
-        ldr     q6, [x10], #16
-        ldr     q7, [x10], #16
-        sdot    v16.4s, v0.16b, v4.16b
-        sdot    v16.4s, v1.16b, v5.16b
-        sdot    v17.4s, v2.16b, v6.16b
-        sdot    v17.4s, v3.16b, v7.16b
-        scvtf   v16.4s, v16.4s
-        scvtf   v17.4s, v17.4s
+        ldp     q0, q1, [x8]
+        ldp     q2, q3, [x8, #32]
+        add     x8, x8, #64
+        ldp     q4, q5, [x10]
+        ldp     q6, q7, [x10, #32]
+        add     x10, x10, #64
+        abs     v25.16b, v4.16b
+        cmlt    v26.16b, v4.16b, #0
+        neg     v27.16b, v0.16b
+        bit     v0.16b, v27.16b, v26.16b
+        sdot    v16.4s, v25.16b, v0.16b
+        abs     v28.16b, v5.16b
+        cmlt    v29.16b, v5.16b, #0
+        neg     v30.16b, v1.16b
+        bit     v1.16b, v30.16b, v29.16b
+        sdot    v16.4s, v28.16b, v1.16b
+        abs     v25.16b, v6.16b
+        cmlt    v26.16b, v6.16b, #0
+        neg     v27.16b, v2.16b
+        bit     v2.16b, v27.16b, v26.16b
+        sdot    v17.4s, v25.16b, v2.16b
+        abs     v28.16b, v7.16b
+        cmlt    v29.16b, v7.16b, #0
+        neg     v30.16b, v3.16b
+        bit     v3.16b, v30.16b, v29.16b
+        sdot    v17.4s, v28.16b, v3.16b
+        addv    s16, v16.4s
+        addv    s17, v17.4s
+        scvtf   s16, s16
+        scvtf   s17, s17
         ldr     h18, [x9], #2                   // ws[b] fp16
         fcvt    s18, h18
-        ldr     s20, [x11], #4                  // xs[b]
         ldr     h19, [x9], #2                   // ws[b+1]
         fcvt    s19, h19
-        ldr     s21, [x11], #4                  // xs[b+1]
+        ldp     s20, s21, [x11], #8             // xs[b], xs[b+1]
         fmul    s18, s18, s20
-        dup     v18.4s, v18.s[0]
         fmul    s19, s19, s21
-        dup     v19.4s, v19.s[0]
-        fmul    v16.4s, v16.4s, v18.4s
-        fmul    v17.4s, v17.4s, v19.4s
-        faddp   v16.4s, v16.4s, v16.4s
-        faddp   v16.4s, v16.4s, v16.4s
-        faddp   v17.4s, v17.4s, v17.4s
-        faddp   v17.4s, v17.4s, v17.4s
-        mov     s22, v16.s[0]
-        fadd    s24, s24, s22                   // block b (in order)
-        mov     s22, v17.s[0]
-        fadd    s24, s24, s22                   // block b+1 (in order)
+        fmul    s16, s16, s18
+        fmul    s17, s17, s19
+        fadd    s24, s24, s16                   // block b (in order)
+        fadd    s24, s24, s17                   // block b+1 (in order)
         subs    x12, x12, #1
         b.ne    matmul_q8_0_range.blk_v2
         b       matmul_q8_0_range.row_end
@@ -467,6 +481,7 @@ matmul_q8_0_range.exit:
         ldp     x20, x21, [sp, #16]
         ldp     x19, x30, [sp], #80
         ret
+        .size   matmul_q8_0_range, . - matmul_q8_0_range
 
 // ----------------------------------------------------------------------------
 // void matmul_f32_range(const void *W, const float *x, float *out,
@@ -476,6 +491,7 @@ matmul_q8_0_range.exit:
 // Reg map: v16-v23 = 8 lane accumulators (64 f32 values), v24-v31 = x vectors,
 // v0-v7 = widened weight temps.
 // ----------------------------------------------------------------------------
+        .type   matmul_f32_range, %function
 matmul_f32_range:
         stp     x19, x30, [sp, #-80]!
         stp     x20, x21, [sp, #16]
@@ -526,18 +542,11 @@ matmul_f32_range.blk_v1:
         // accumulator (the x86 does acc += dot*ws per block). Folding ws into
         // the widened weights before the fmla achieves exactly that.
         ldr     s7, [x9], #4                    // ws[b] fp32
-        dup     v7.4s, v7.s[0]
-        // x vectors (32 f32 = 8 q)
-        ldr     q24, [x10], #16
-        ldr     q25, [x10], #16
-        ldr     q26, [x10], #16
-        ldr     q27, [x10], #16
-        ldr     q28, [x10], #16
-        ldr     q29, [x10], #16
-        ldr     q30, [x10], #16
-        ldr     q31, [x10], #16
-        // widen w 32B -> 8x f32, scale by ws, fmla into acc (elements 0..15)
-        ldr     q0, [x8], #16
+        // x[0..15] + w[0..31] via ldp
+        ldp     q24, q25, [x10]
+        ldp     q26, q27, [x10, #32]
+        ldp     q0, q28, [x8], #32
+        // widen w 0..15 -> 4x f32, scale by ws, fmla into acc (v16-v19)
         sxtl    v1.8h, v0.8b
         sxtl2   v2.8h, v0.16b
         sxtl    v3.4s, v1.4h
@@ -548,16 +557,19 @@ matmul_f32_range.blk_v1:
         scvtf   v4.4s, v4.4s
         scvtf   v5.4s, v5.4s
         scvtf   v6.4s, v6.4s
-        fmul    v3.4s, v3.4s, v7.4s
-        fmul    v4.4s, v4.4s, v7.4s
-        fmul    v5.4s, v5.4s, v7.4s
-        fmul    v6.4s, v6.4s, v7.4s
+        fmul    v3.4s, v3.4s, v7.s[0]
+        fmul    v4.4s, v4.4s, v7.s[0]
+        fmul    v5.4s, v5.4s, v7.s[0]
+        fmul    v6.4s, v6.4s, v7.s[0]
         fmla    v16.4s, v3.4s, v24.4s
         fmla    v17.4s, v4.4s, v25.4s
         fmla    v18.4s, v5.4s, v26.4s
         fmla    v19.4s, v6.4s, v27.4s
         // elements 16..31
-        ldr     q0, [x8], #16
+        mov     v0.16b, v28.16b
+        ldp     q28, q29, [x10, #64]
+        ldp     q30, q31, [x10, #96]
+        add     x10, x10, #128
         sxtl    v1.8h, v0.8b
         sxtl2   v2.8h, v0.16b
         sxtl    v3.4s, v1.4h
@@ -568,10 +580,10 @@ matmul_f32_range.blk_v1:
         scvtf   v4.4s, v4.4s
         scvtf   v5.4s, v5.4s
         scvtf   v6.4s, v6.4s
-        fmul    v3.4s, v3.4s, v7.4s
-        fmul    v4.4s, v4.4s, v7.4s
-        fmul    v5.4s, v5.4s, v7.4s
-        fmul    v6.4s, v6.4s, v7.4s
+        fmul    v3.4s, v3.4s, v7.s[0]
+        fmul    v4.4s, v4.4s, v7.s[0]
+        fmul    v5.4s, v5.4s, v7.s[0]
+        fmul    v6.4s, v6.4s, v7.s[0]
         fmla    v20.4s, v3.4s, v28.4s
         fmla    v21.4s, v4.4s, v29.4s
         fmla    v22.4s, v5.4s, v30.4s
@@ -584,16 +596,9 @@ matmul_f32_range.blk_v1:
 matmul_f32_range.blk_v2:
         ldr     h7, [x9], #2                    // ws[b] fp16
         fcvt    s7, h7
-        dup     v7.4s, v7.s[0]
-        ldr     q24, [x10], #16
-        ldr     q25, [x10], #16
-        ldr     q26, [x10], #16
-        ldr     q27, [x10], #16
-        ldr     q28, [x10], #16
-        ldr     q29, [x10], #16
-        ldr     q30, [x10], #16
-        ldr     q31, [x10], #16
-        ldr     q0, [x8], #16
+        ldp     q24, q25, [x10]
+        ldp     q26, q27, [x10, #32]
+        ldp     q0, q28, [x8], #32
         sxtl    v1.8h, v0.8b
         sxtl2   v2.8h, v0.16b
         sxtl    v3.4s, v1.4h
@@ -604,15 +609,18 @@ matmul_f32_range.blk_v2:
         scvtf   v4.4s, v4.4s
         scvtf   v5.4s, v5.4s
         scvtf   v6.4s, v6.4s
-        fmul    v3.4s, v3.4s, v7.4s
-        fmul    v4.4s, v4.4s, v7.4s
-        fmul    v5.4s, v5.4s, v7.4s
-        fmul    v6.4s, v6.4s, v7.4s
+        fmul    v3.4s, v3.4s, v7.s[0]
+        fmul    v4.4s, v4.4s, v7.s[0]
+        fmul    v5.4s, v5.4s, v7.s[0]
+        fmul    v6.4s, v6.4s, v7.s[0]
         fmla    v16.4s, v3.4s, v24.4s
         fmla    v17.4s, v4.4s, v25.4s
         fmla    v18.4s, v5.4s, v26.4s
         fmla    v19.4s, v6.4s, v27.4s
-        ldr     q0, [x8], #16
+        mov     v0.16b, v28.16b
+        ldp     q28, q29, [x10, #64]
+        ldp     q30, q31, [x10, #96]
+        add     x10, x10, #128
         sxtl    v1.8h, v0.8b
         sxtl2   v2.8h, v0.16b
         sxtl    v3.4s, v1.4h
@@ -623,10 +631,10 @@ matmul_f32_range.blk_v2:
         scvtf   v4.4s, v4.4s
         scvtf   v5.4s, v5.4s
         scvtf   v6.4s, v6.4s
-        fmul    v3.4s, v3.4s, v7.4s
-        fmul    v4.4s, v4.4s, v7.4s
-        fmul    v5.4s, v5.4s, v7.4s
-        fmul    v6.4s, v6.4s, v7.4s
+        fmul    v3.4s, v3.4s, v7.s[0]
+        fmul    v4.4s, v4.4s, v7.s[0]
+        fmul    v5.4s, v5.4s, v7.s[0]
+        fmul    v6.4s, v6.4s, v7.s[0]
         fmla    v20.4s, v3.4s, v28.4s
         fmla    v21.4s, v4.4s, v29.4s
         fmla    v22.4s, v5.4s, v30.4s
@@ -636,17 +644,18 @@ matmul_f32_range.blk_v2:
         b.lo    matmul_f32_range.blk_v2
 
 matmul_f32_range.row_end:
-        fadd    v16.4s, v16.4s, v17.4s
-        fadd    v18.4s, v18.4s, v19.4s
-        fadd    v20.4s, v20.4s, v21.4s
-        fadd    v22.4s, v22.4s, v23.4s
-        fadd    v16.4s, v16.4s, v18.4s
-        fadd    v20.4s, v20.4s, v22.4s
+        // Match x86 4xYMM reduction tree: YMM0=(v16,v17), YMM1=(v18,v19),
+        // YMM2=(v20,v21), YMM3=(v22,v23)
         fadd    v16.4s, v16.4s, v20.4s
+        fadd    v17.4s, v17.4s, v21.4s
+        fadd    v18.4s, v18.4s, v22.4s
+        fadd    v19.4s, v19.4s, v23.4s
+        fadd    v16.4s, v16.4s, v18.4s
+        fadd    v17.4s, v17.4s, v19.4s
+        fadd    v16.4s, v16.4s, v17.4s
         faddp   v16.4s, v16.4s, v16.4s
-        faddp   v16.4s, v16.4s, v16.4s
-        mov     s17, v16.s[0]
-        str     s17, [x22], #4
+        faddp   s16, v16.2s
+        str     s16, [x22], #4
         add     x19, x19, x25
         sub     x20, x20, #1
         cbnz    x20, matmul_f32_range.row_lp
@@ -657,16 +666,23 @@ matmul_f32_range.exit:
         ldp     x20, x21, [sp, #16]
         ldp     x19, x30, [sp], #80
         ret
+        .size   matmul_f32_range, . - matmul_f32_range
 
 // ----------------------------------------------------------------------------
 // float dot_f32(const float *a, const float *b, uint64 n) -> s0
-// x0=a, x1=b, x2=n (mult of 32)
+// x0=a, x1=b, x2=n (mult of 32). Frameless: 8x4 = 32-lane accumulators
+// (v0-v7), loads in v16-v31, matching x86 4xYMM reduction tree. Zero v8-v15.
 // ----------------------------------------------------------------------------
+        .type   dot_f32, %function
 dot_f32:
         movi    v0.4s, #0
         movi    v1.4s, #0
         movi    v2.4s, #0
         movi    v3.4s, #0
+        movi    v4.4s, #0
+        movi    v5.4s, #0
+        movi    v6.4s, #0
+        movi    v7.4s, #0
         lsl     x4, x2, #2
         mov     x5, #0
 dot_f32.lp:
@@ -674,34 +690,45 @@ dot_f32.lp:
         b.hs    dot_f32.red
         add     x6, x0, x5
         add     x7, x1, x5
-        ldr     q16, [x6]
-        ldr     q17, [x6, #16]
-        ldr     q18, [x6, #32]
-        ldr     q19, [x6, #48]
-        ldr     q20, [x7]
-        ldr     q21, [x7, #16]
-        ldr     q22, [x7, #32]
-        ldr     q23, [x7, #48]
-        fmla    v0.4s, v16.4s, v20.4s
-        fmla    v1.4s, v17.4s, v21.4s
-        fmla    v2.4s, v18.4s, v22.4s
-        fmla    v3.4s, v19.4s, v23.4s
-        add     x5, x5, #64
+        ldp     q16, q17, [x6]
+        ldp     q18, q19, [x6, #32]
+        ldp     q20, q21, [x6, #64]
+        ldp     q22, q23, [x6, #96]
+        ldp     q24, q25, [x7]
+        ldp     q26, q27, [x7, #32]
+        ldp     q28, q29, [x7, #64]
+        ldp     q30, q31, [x7, #96]
+        fmla    v0.4s, v16.4s, v24.4s
+        fmla    v1.4s, v17.4s, v25.4s
+        fmla    v2.4s, v18.4s, v26.4s
+        fmla    v3.4s, v19.4s, v27.4s
+        fmla    v4.4s, v20.4s, v28.4s
+        fmla    v5.4s, v21.4s, v29.4s
+        fmla    v6.4s, v22.4s, v30.4s
+        fmla    v7.4s, v23.4s, v31.4s
+        add     x5, x5, #128
         b       dot_f32.lp
 dot_f32.red:
-        fadd    v0.4s, v0.4s, v1.4s
-        fadd    v2.4s, v2.4s, v3.4s
+        // Match x86 4xYMM tree: YMM0=(v0,v1), YMM1=(v2,v3),
+        // YMM2=(v4,v5), YMM3=(v6,v7)
+        fadd    v0.4s, v0.4s, v4.4s
+        fadd    v1.4s, v1.4s, v5.4s
+        fadd    v2.4s, v2.4s, v6.4s
+        fadd    v3.4s, v3.4s, v7.4s
         fadd    v0.4s, v0.4s, v2.4s
+        fadd    v1.4s, v1.4s, v3.4s
+        fadd    v0.4s, v0.4s, v1.4s
         faddp   v0.4s, v0.4s, v0.4s
-        faddp   v0.4s, v0.4s, v0.4s
+        faddp   s0, v0.2s
         ret
+        .size   dot_f32, . - dot_f32
 
 // ----------------------------------------------------------------------------
 // void saxpy_f32(float *dst, const float *src, uint64 n, float alpha)
 // x0=dst, x1=src, x2=n (mult of 32), s0=alpha. dst[i] += alpha * src[i]
 // ----------------------------------------------------------------------------
+        .type   saxpy_f32, %function
 saxpy_f32:
-        dup     v0.4s, v0.s[0]
         lsl     x4, x2, #2
         mov     x5, #0
 saxpy_f32.lp:
@@ -709,26 +736,21 @@ saxpy_f32.lp:
         b.hs    saxpy_f32.done
         add     x6, x0, x5
         add     x7, x1, x5
-        ldr     q1, [x6]
-        ldr     q2, [x6, #16]
-        ldr     q3, [x6, #32]
-        ldr     q4, [x6, #48]
-        ldr     q16, [x7]
-        ldr     q17, [x7, #16]
-        ldr     q18, [x7, #32]
-        ldr     q19, [x7, #48]
-        fmla    v1.4s, v0.4s, v16.4s
-        fmla    v2.4s, v0.4s, v17.4s
-        fmla    v3.4s, v0.4s, v18.4s
-        fmla    v4.4s, v0.4s, v19.4s
-        str     q1, [x6]
-        str     q2, [x6, #16]
-        str     q3, [x6, #32]
-        str     q4, [x6, #48]
+        ldp     q1, q2, [x6]
+        ldp     q3, q4, [x6, #32]
+        ldp     q16, q17, [x7]
+        ldp     q18, q19, [x7, #32]
+        fmla    v1.4s, v16.4s, v0.s[0]
+        fmla    v2.4s, v17.4s, v0.s[0]
+        fmla    v3.4s, v18.4s, v0.s[0]
+        fmla    v4.4s, v19.4s, v0.s[0]
+        stp     q1, q2, [x6]
+        stp     q3, q4, [x6, #32]
         add     x5, x5, #64
         b       saxpy_f32.lp
 saxpy_f32.done:
         ret
+        .size   saxpy_f32, . - saxpy_f32
 
 // ----------------------------------------------------------------------------
 // matmul_q8_0_range_fast — SAME ABI as matmul_q8_0_range, llama-style scheme:
@@ -740,6 +762,7 @@ saxpy_f32.done:
 // x loads v24-v27 | scales s16-s19 (v16,v18 indexed) | row acc extract s20 |
 // ptrs x0-x13. All SIMD regs caller-saved (zero d8-d15).
 // ----------------------------------------------------------------------------
+        .type   matmul_q8_0_range_fast, %function
 matmul_q8_0_range_fast:
         stp     x19, x30, [sp, #-80]!
         stp     x20, x21, [sp, #16]
@@ -785,14 +808,12 @@ matmul_q8_0_range_fast.row_lp:
         // ---- v1 (fp32 scales) ----
         cbz     x13, matmul_q8_0_range_fast.tail_v1
 matmul_q8_0_range_fast.lp_v1:
-        ldr     q4, [x8], #16
-        ldr     q5, [x8], #16
-        ldr     q6, [x8], #16
-        ldr     q7, [x8], #16
-        ldr     q24, [x10], #16
-        ldr     q25, [x10], #16
-        ldr     q26, [x10], #16
-        ldr     q27, [x10], #16
+        ldp     q4, q5, [x8]
+        ldp     q6, q7, [x8, #32]
+        add     x8, x8, #64
+        ldp     q24, q25, [x10]
+        ldp     q26, q27, [x10, #32]
+        add     x10, x10, #64
         movi    v2.4s, #0
         movi    v3.4s, #0
         sdot    v2.4s, v4.16b, v24.16b
@@ -801,10 +822,8 @@ matmul_q8_0_range_fast.lp_v1:
         sdot    v3.4s, v7.16b, v27.16b
         scvtf   v2.4s, v2.4s
         scvtf   v3.4s, v3.4s
-        ldr     s16, [x9], #4
-        ldr     s17, [x11], #4
-        ldr     s18, [x9], #4
-        ldr     s19, [x11], #4
+        ldp     s16, s18, [x9], #8
+        ldp     s17, s19, [x11], #8
         fmul    s16, s16, s17
         fmul    s18, s18, s19
         fmla    v0.4s, v2.4s, v16.s[0]
@@ -813,10 +832,8 @@ matmul_q8_0_range_fast.lp_v1:
         b.ne    matmul_q8_0_range_fast.lp_v1
         tbz     x12, #0, matmul_q8_0_range_fast.row_end
 matmul_q8_0_range_fast.tail_v1:
-        ldr     q4, [x8], #16
-        ldr     q5, [x8], #16
-        ldr     q24, [x10], #16
-        ldr     q25, [x10], #16
+        ldp     q4, q5, [x8], #32
+        ldp     q24, q25, [x10], #32
         movi    v2.4s, #0
         sdot    v2.4s, v4.16b, v24.16b
         sdot    v2.4s, v5.16b, v25.16b
@@ -831,14 +848,12 @@ matmul_q8_0_range_fast.tail_v1:
 matmul_q8_0_range_fast.v2_entry:
         cbz     x13, matmul_q8_0_range_fast.tail_v2
 matmul_q8_0_range_fast.lp_v2:
-        ldr     q4, [x8], #16
-        ldr     q5, [x8], #16
-        ldr     q6, [x8], #16
-        ldr     q7, [x8], #16
-        ldr     q24, [x10], #16
-        ldr     q25, [x10], #16
-        ldr     q26, [x10], #16
-        ldr     q27, [x10], #16
+        ldp     q4, q5, [x8]
+        ldp     q6, q7, [x8, #32]
+        add     x8, x8, #64
+        ldp     q24, q25, [x10]
+        ldp     q26, q27, [x10, #32]
+        add     x10, x10, #64
         movi    v2.4s, #0
         movi    v3.4s, #0
         sdot    v2.4s, v4.16b, v24.16b
@@ -849,10 +864,9 @@ matmul_q8_0_range_fast.lp_v2:
         scvtf   v3.4s, v3.4s
         ldr     h16, [x9], #2
         fcvt    s16, h16
-        ldr     s17, [x11], #4
         ldr     h18, [x9], #2
         fcvt    s18, h18
-        ldr     s19, [x11], #4
+        ldp     s17, s19, [x11], #8
         fmul    s16, s16, s17
         fmul    s18, s18, s19
         fmla    v0.4s, v2.4s, v16.s[0]
@@ -861,10 +875,8 @@ matmul_q8_0_range_fast.lp_v2:
         b.ne    matmul_q8_0_range_fast.lp_v2
         tbz     x12, #0, matmul_q8_0_range_fast.row_end
 matmul_q8_0_range_fast.tail_v2:
-        ldr     q4, [x8], #16
-        ldr     q5, [x8], #16
-        ldr     q24, [x10], #16
-        ldr     q25, [x10], #16
+        ldp     q4, q5, [x8], #32
+        ldp     q24, q25, [x10], #32
         movi    v2.4s, #0
         sdot    v2.4s, v4.16b, v24.16b
         sdot    v2.4s, v5.16b, v25.16b
@@ -891,6 +903,7 @@ matmul_q8_0_range_fast.exit:
         ldp     x20, x21, [sp, #16]
         ldp     x19, x30, [sp], #80
         ret
+        .size   matmul_q8_0_range_fast, . - matmul_q8_0_range_fast
 
 
         .bss
@@ -909,7 +922,10 @@ q8_xs:          .space 2048                     // (Q8_MAX_K / 32) * 4
 // ----------------------------------------------------------------------------
         .section .rodata
         .balign 16
-q8_abs_mask:    .word 0x7FFFFFFF
-q8_f127:        .float 127.0
-q8_inv_127:     .float 0.007874015748031496     // 1.0f / 127.0f
-q8_min_i8b:     .word 0xFFFFFF81                // -127 as s8 (per byte)
+q8_tbl:
+q8_abs_mask:    .word 0x7FFFFFFF                //  +0: abs mask
+q8_f127:        .word 0x42FE0000                //  +4: 127.0f
+q8_inv_127:     .word 0x3C010204                //  +8: 1.0f / 127.0f
+q8_min_i8b:     .word 0xFFFFFF81                // +12: -127 as s8 (per byte)
+
+        .section .note.GNU-stack,"",@progbits

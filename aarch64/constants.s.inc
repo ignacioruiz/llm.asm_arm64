@@ -105,11 +105,24 @@
         .equ    TOK_NL,             198
         .equ    TOK_NL2,            271
 
+// --- Linux auxv / HWCAP constants (AArch64) ---
+        .equ    AT_NULL,            0
+        .equ    AT_PAGESZ,          6
+        .equ    AT_HWCAP,           16
+        .equ    AT_HWCAP2,          26
+        .equ    HWCAP_ATOMICS,      0x100       // bit 8  (FEAT_LSE)
+        .equ    HWCAP_ASIMDDP,      0x100000    // bit 20 (FEAT_DotProd)
+        .equ    HWCAP2_I8MM,        0x2000      // bit 13 (FEAT_I8MM)
+
 // --- Limits ---
         .equ    MAX_THREADS,        64
+        .equ    MAX_LAYERS,         255
+        .equ    Q8_MAX_K,           16384
         .equ    WORKER_STACK_SIZE,  65536
         .equ    MAX_PROMPT_TOKENS,  8192
         .equ    MAX_GEN_TOKENS,     8192
+        .equ    BPE_SCRATCH_TOKS,   16384
+        .equ    TOK_TOO_LONG,       -1
 
 // --- Runtime Context Struct (g_ctx) — offsets are arch-independent ---
         .equ    CTX_MMAP_BASE,      0
@@ -161,4 +174,34 @@
         .equ    CTX_BUF_PROBS,      360
         .equ    CTX_FP16_SCALES,    368         // uint32: 0 = v1 fp32 scales, 1 = v2 fp16 scales
         .equ    CTX_SCALE_SHIFT,    372         // uint32: 3 = fp32 (K>>3), 4 = fp16 (K>>4)
-        .equ    CTX_SIZE,           384
+        .equ    CTX_FLAGS,          376         // uint32: HDR_FLAGS
+        .equ    CTX_TOK_IM_START,   380         // uint32: special token <|im_start|>
+        .equ    CTX_TOK_IM_END,     384         // uint32: special token <|im_end|>
+        .equ    CTX_TOK_THINK_START,388         // uint32: special token <think>
+        .equ    CTX_TOK_THINK_END,  392         // uint32: special token </think>
+        .equ    CTX_TOK_USER,       396         // uint32: token "user"
+        .equ    CTX_TOK_ASSISTANT,  400         // uint32: token "assistant"
+        .equ    CTX_TOK_NL,         404         // uint32: token "\n"
+        .equ    CTX_TOK_NL2,        408         // uint32: token "\n\n"
+        .equ    CTX_LAYER_TAB,      416         // void* : precomputed layer pointer table (n_layers * LTAB_STRIDE)
+        .equ    CTX_TOK_BYTES_LEN,  424         // uint64: validated tok_bytes length
+        .equ    CTX_SIZE,           512
+
+// --- Precomputed Layer Pointer Table Entry (128 bytes per layer) ---
+        .equ    LTAB_IN_NORM,       0
+        .equ    LTAB_Q_NORM,        8
+        .equ    LTAB_K_NORM,        16
+        .equ    LTAB_POST_NORM,     24
+        .equ    LTAB_Q_PROJ,        32
+        .equ    LTAB_K_PROJ,        40
+        .equ    LTAB_V_PROJ,        48
+        .equ    LTAB_O_PROJ,        56
+        .equ    LTAB_GATE_PROJ,     64
+        .equ    LTAB_UP_PROJ,       72
+        .equ    LTAB_DOWN_PROJ,     80
+        .equ    LTAB_QKV_IL,        88          // Phase 4: interleaved Q+K+V weights
+        .equ    LTAB_O_IL,          96          // Phase 4: interleaved o_proj weights
+        .equ    LTAB_GATEUP_IL,     104         // Phase 4: interleaved gate+up weights
+        .equ    LTAB_DOWN_IL,       112         // Phase 4: interleaved down_proj weights
+        .equ    LTAB_STRIDE,        128
+        .equ    LTAB_SHIFT,         7

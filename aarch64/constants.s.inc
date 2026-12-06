@@ -21,11 +21,13 @@
         .equ    SYS_exit,           93      // x86: 60
         .equ    SYS_futex,          98      // x86: 202
         .equ    SYS_clock_gettime,  113     // x86: 228
+        .equ    SYS_sched_getaffinity, 123  // x86: 204
         .equ    SYS_exit_group,     94      // x86: 231
         .equ    SYS_openat,         56      // x86: 257
         .equ    SYS_madvise,        233     // x86: 28
+        .equ    SYS_set_mempolicy,  237     // x86: 238
 
-// --- Linux file / mmap / clone / futex constants (arch-independent) ---
+// --- Linux file / mmap / clone / futex / NUMA constants (arch-independent) ---
         .equ    AT_FDCWD,           -100
         .equ    O_RDONLY,           0
         .equ    O_WRONLY_CREAT_TR,  0x241       // O_WRONLY | O_CREAT | O_TRUNC
@@ -37,9 +39,13 @@
         .equ    MAP_PRIV_FIXED,     0x12        // MAP_PRIVATE | MAP_FIXED
         .equ    MAP_PRIV_ANON,      0x22        // MAP_PRIVATE | MAP_ANONYMOUS
         .equ    MADV_HUGEPAGE,      14
+        .equ    MPOL_DEFAULT,       0
+        .equ    MPOL_INTERLEAVE,    3
         .equ    CLOCK_MONOTONIC,    1
 
         .equ    CLONE_THREAD_FLAGS, 0x00050F00  // CLONE_VM|FS|FILES|SIGHAND|THREAD|SYSVSEM
+        .equ    FUTEX_WAIT,         0
+        .equ    FUTEX_WAKE,         1
         .equ    FUTEX_WAIT_PRIVATE, 128
         .equ    FUTEX_WAKE_PRIVATE, 129
         .equ    FUTEX_WAKE_ALL,     0x7FFFFFFF

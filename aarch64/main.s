@@ -17,6 +17,8 @@
         .extern sys_write_all
         .extern sys_clock_ns
         .extern sys_exit_group
+        .extern sys_usable_cpus
+        .extern sys_numa_interleave
         .extern str_len
         .extern str_eq
         .extern parse_u64
@@ -105,9 +107,17 @@ main.auxv_done:
         adr_reg  x10, opt_max_tok
         mov     x11, #128
         str     x11, [x10]
+        bl      sys_usable_cpus
+        cmp     x0, #1
+        b.hs    main.def_thr_max
+        mov     x0, #1
+main.def_thr_max:
+        cmp     x0, #32
+        b.ls    main.def_thr_store
+        mov     x0, #32
+main.def_thr_store:
         adr_reg  x10, opt_threads
-        mov     x11, #32
-        str     x11, [x10]
+        str     x0, [x10]
         adr_reg  x10, opt_ctx_len
         mov     x11, #2048
         str     x11, [x10]
@@ -394,6 +404,14 @@ main.args_done:
         ldr     x0, [x8]
         cbz     x0, main.usage
 
+        adr_reg  x8, opt_threads
+        ldr     x8, [x8]
+        cmp     x8, #3
+        b.lo    main.skip_numa
+        bl      sys_numa_interleave
+main.skip_numa:
+        adr_reg  x8, opt_model
+        ldr     x0, [x8]
         adr_reg  x8, opt_ctx_len
         ldr     x1, [x8]
         bl      model_init

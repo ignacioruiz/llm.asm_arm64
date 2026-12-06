@@ -38,6 +38,10 @@ extern void sys_mmap_anon(void);
 extern void sys_munmap(void);
 extern void sys_write_all(void);
 extern void sys_clock_ns(void);
+extern void sys_usable_cpus(void);
+extern void sys_parse_nodelist(void);
+extern void sys_numa_interleave(void);
+extern void sys_numa_default(void);
 extern void read_stdin_line(void);
 
 extern void fast_expf4(void);
@@ -68,6 +72,8 @@ extern void saxpy_f32(void);
 
 extern void tp_hal_wake(void);
 extern void tp_hal_sleep(void);
+extern void tp_hal_join(void);
+extern void tp_hal_usable_cpus(void);
 
 extern void tp_init(void);
 extern void tp_shutdown(void);
@@ -249,6 +255,23 @@ int main(int argc, char **argv) {
         memset(&c, 0, sizeof(c));
         c.fn = (void *)sys_clock_ns;
         check_abi("sys_clock_ns", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)sys_usable_cpus;
+        check_abi("sys_usable_cpus", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)sys_parse_nodelist;
+        c.x[0] = (uint64_t)"0,2-3\n";
+        check_abi("sys_parse_nodelist", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)sys_numa_interleave;
+        check_abi("sys_numa_interleave", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)sys_numa_default;
+        check_abi("sys_numa_default", &c);
 
         /* read_stdin_line: temporarily redirect fd 0 from a pipe */
         int ipipe[2];
@@ -595,6 +618,16 @@ int main(int argc, char **argv) {
         c.x[0] = (uint64_t)&fut;
         c.x[1] = 8; /* mismatch -> immediate EAGAIN */
         check_abi("tp_hal_sleep (EAGAIN)", &c);
+
+        uint32_t ctid_zero = 0;
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)tp_hal_join;
+        c.x[0] = (uint64_t)&ctid_zero;
+        check_abi("tp_hal_join (ctid==0)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)tp_hal_usable_cpus;
+        check_abi("tp_hal_usable_cpus", &c);
     }
 
     /* ==================== 6. prof.s ==================== */

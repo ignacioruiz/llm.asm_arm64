@@ -30,12 +30,15 @@
         .extern sample_top_p
         .extern tp_init
         .extern matmul_set_fast
+        .extern matmul_set_i8mm
         .extern tp_shutdown
         .extern tok_build_chat_prompt
         .extern tok_write_stdout
         .extern model_init
+        .extern model_prepare_fast
         .extern model_free
         .extern transformer_forward
+        .extern transformer_prefill
 
         .text
 
@@ -126,6 +129,8 @@ main.def_thr_store:
         adr_reg  x10, opt_raw
         str     wzr, [x10]
         adr_reg  x10, opt_fast
+        str     wzr, [x10]
+        adr_reg  x10, opt_no_i8mm
         str     wzr, [x10]
         adr_reg  x10, opt_chat
         str     wzr, [x10]
@@ -276,8 +281,19 @@ main.chk_fast:
         adrp    x1, flg_fast
         add     x1, x1, :lo12:flg_fast
         bl      str_eq
-        cbz     x0, main.chk_tokens
+        cbz     x0, main.chk_no_i8mm
         adr_reg  x8, opt_fast
+        mov     w9, #1
+        str     w9, [x8]
+        b       main.arg_next
+
+main.chk_no_i8mm:
+        mov     x0, x22
+        adrp    x1, flg_no_i8mm
+        add     x1, x1, :lo12:flg_no_i8mm
+        bl      str_eq
+        cbz     x0, main.chk_tokens
+        adr_reg  x8, opt_no_i8mm
         mov     w9, #1
         str     w9, [x8]
         b       main.arg_next
@@ -425,8 +441,29 @@ main.skip_numa:
         adr_reg  x8, opt_threads
         str     x0, [x8]
         adr_reg  x8, opt_fast
-        ldr     x0, [x8]
+        ldr     w0, [x8]
         bl      matmul_set_fast               // 0 = bit-exact (default), 1 = llama-style acc
+        adr_reg  x8, g_hwcap2
+        ldr     x9, [x8]
+        tst     x9, #HWCAP2_I8MM                // bit 13 (0x2000)
+        cset    x0, ne
+        adr_reg  x8, opt_no_i8mm
+        ldr     w9, [x8]
+        cbz     w9, main.set_i8mm
+        mov     x0, #0
+main.set_i8mm:
+        bl      matmul_set_i8mm
+        adr_reg  x8, opt_fast
+        ldr     w9, [x8]
+        cbz     w9, main.after_prepare_fast
+        bl      model_prepare_fast
+        tbz     x0, #63, main.after_prepare_fast
+        adr_reg  x9, g_model_err
+        str     x0, [x9]
+        bl      tp_shutdown
+        bl      model_free
+        b       main.err_model
+main.after_prepare_fast:
         PROF_INIT
 
         // single-shot vs chat
@@ -807,20 +844,12 @@ run_tokens.prefill:
         str     x0, [x8]
         adr_reg  x8, g_chat_pos
         ldr     x21, [x8]                       // pos (persists through decode)
-        mov     x22, #0                         // i
-        ldr     x23, [x25, #CTX_BUF_PROMPT]
-run_tokens.prefill_lp:
-        cmp     x22, x20
-        b.hs    run_tokens.prefill_done
-        ldr     w0, [x23, x22, lsl #2]          // token_id
-        mov     x1, x21                         // pos
-        add     x2, x22, #1
-        cmp     x2, x20
-        cset    x2, eq                          // compute_logits = (i == n-1)
-        bl      transformer_forward
-        add     x22, x22, #1
-        add     x21, x21, #1
-        b       run_tokens.prefill_lp
+        ldr     x0, [x25, #CTX_BUF_PROMPT]      // tokens
+        mov     x1, x21                         // pos0
+        mov     x2, x20                         // n_prompt
+        mov     x3, #1                          // compute_last_logits = 1
+        bl      transformer_prefill
+        add     x21, x21, x20                   // advance pos by n_prompt
 run_tokens.prefill_done:
         PROF_LAP P_SAMPLE                // close prefill (prompt-loop gap)
         PROF_SETCTX PROF_CTX_DECODE
@@ -1170,7 +1199,8 @@ flg_c:          .asciz "-c"
 flg_think:      .asciz "--think"
 flg_raw:        .asciz "--raw"
 flg_fast:       .asciz "--fast"
-msg_fast_banner: .asciz "[asm-llm] --fast: llama-style accumulator, NOT bit-exact with x86\n"
+flg_no_i8mm:    .asciz "--no-i8mm"
+msg_fast_banner: .asciz "[asm-llm] --fast: q8il interleaved weights + 4x4 prefill (NOT bit-exact with x86)\n"
 flg_tokens:     .asciz "--tokens"
 flg_temp:       .asciz "--temp"
 flg_topp:       .asciz "--topp"
@@ -1220,7 +1250,7 @@ msg_err_prompt: .asciz "error: empty prompt\n"
 msg_err_cpu:    .asciz "error: CPU lacks required ARMv8.2-A features (asimddp/atomics)\n"
 msg_err_tok_too_long: .asciz "error: prompt too long for token buffer\n"
 msg_usage:
-        .asciz "asm-llm (AArch64 NEON+SDOT Qwen3-0.6B Q8_0, zero libc)\nUsage: asm-llm -m <model.asmbin> [-p prompt] [-n toks] [-t threads] [-c ctx] [--chat] [--think] [--raw] [--fast] [--tokens csv] [--temp f] [--topp f] [--seed u] [--dump-logits path] [--print-tokens]\n\n--fast   llama-style 4-lane FP accumulator: faster single-thread decode,\n         no gain once bandwidth-bound. NOT bit-exact with the x86 engine:\n         token chains may diverge. Default = bit-exact.\n"
+        .asciz "asm-llm (AArch64 NEON+SDOT/I8MM Qwen3-0.6B Q8_0, zero libc)\nUsage: asm-llm -m <model.asmbin> [-p prompt] [-n toks] [-t threads] [-c ctx] [--chat] [--think] [--raw] [--fast] [--no-i8mm] [--tokens csv] [--temp f] [--topp f] [--seed u] [--dump-logits path] [--print-tokens]\n\n--fast     q8il interleaved weights + 4x4 tiled prefill (I8MM SMMLA if supported,\n           else SDOT); NOT bit-exact with x86. Default = bit-exact.\n--no-i8mm  disable FEAT_I8MM (SMMLA) dispatch even when HWCAP2_I8MM is present\n"
 
 // ----------------------------------------------------------------------------
         .bss
@@ -1239,9 +1269,11 @@ opt_topp:       .space 4
 opt_think:      .space 4
 opt_raw:        .space 4
 opt_fast:       .space 4
+opt_no_i8mm:    .space 4
 opt_chat:       .space 4
 opt_has_prompt: .space 4
 opt_print_toks: .space 4
+        .balign 8
 tm_prefill_start: .space 8
 tm_prefill_end: .space 8
 tm_decode_start: .space 8

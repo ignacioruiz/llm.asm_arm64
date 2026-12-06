@@ -16,7 +16,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/auxv.h>
 #include <unistd.h>
+
+#ifndef HWCAP2_I8MM
+#define HWCAP2_I8MM (1UL << 13)
+#endif
 
 #include "abi_trampoline.h"
 
@@ -62,10 +67,20 @@ extern void sample_top_p(void);
 
 extern void matmul_set_fp16(void);
 extern void matmul_set_fast(void);
+extern void matmul_set_i8mm(void);
+extern void matmul_get_i8mm(void);
 extern void quantize_x_q8_0(void);
+extern void quantize_x_q8b(void);
+extern void repack_q8_0_to_q8il(void);
 extern void dequant_row_q8_0(void);
 extern void matmul_q8_0_range(void);
 extern void matmul_q8_0_range_fast(void);
+extern void matmul_q8il_range(void);
+extern void matmul_q8il_dotprod(void);
+extern void matmul_q8il_i8mm(void);
+extern void matmul_q8b_range(void);
+extern void matmul_q8b_dotprod(void);
+extern void matmul_q8b_i8mm(void);
 extern void matmul_f32_range(void);
 extern void dot_f32(void);
 extern void saxpy_f32(void);
@@ -78,6 +93,8 @@ extern void tp_hal_usable_cpus(void);
 extern void tp_init(void);
 extern void tp_shutdown(void);
 extern void tp_matmul_q8_0(void);
+extern void tp_matmul_q8il(void);
+extern void tp_matmul_q8b(void);
 extern void tp_gqa_attn(void);
 
 extern void tok_encode_bpe(void);
@@ -86,8 +103,10 @@ extern void tok_write_stdout(void);
 extern void pretok_next(void);
 
 extern void model_init(void);
+extern void model_prepare_fast(void);
 extern void model_free(void);
 extern void transformer_forward(void);
+extern void transformer_prefill(void);
 extern void gqa_attn_range(void);
 extern uint8_t g_ctx[];
 
@@ -131,11 +150,17 @@ static uint16_t f32_to_f16(float f) {
 
 int main(int argc, char **argv) {
     if (argc < 2) {
-        fprintf(stderr, "Usage: %s <synth_model.asmbin>\n", argv[0]);
+        fprintf(stderr, "Usage: %s <synth_model.asmbin> [--require-i8mm]\n", argv[0]);
         return 2;
     }
     const char *model_path = argv[1];
-    alarm(20);
+    int require_i8mm = (argc >= 3 && strcmp(argv[2], "--require-i8mm") == 0);
+    int has_i8mm = ((getauxval(AT_HWCAP2) & HWCAP2_I8MM) != 0);
+    if (require_i8mm && !has_i8mm) {
+        fprintf(stderr, "ERROR: --require-i8mm specified, but HWCAP2_I8MM not present\n");
+        return 2;
+    }
+    alarm(60);
 
     int pfd[2];
     if (pipe(pfd) != 0) { perror("pipe"); return 2; }
@@ -433,12 +458,21 @@ int main(int argc, char **argv) {
     const uint64_t nb = K / 32;
     const uint64_t stride_v1 = K + nb * 4;
     const uint64_t stride_v2 = K + nb * 2;
-    uint8_t W_v1[4 * (64 + 8)];
-    uint8_t W_v2[4 * (64 + 4)];
+    uint8_t W_v1[5 * (64 + 8)];
+    uint8_t W_v2[5 * (64 + 4)];
+    uint8_t W_il_v1[2 * 2 * 144]; /* 2 panels (M=5) x nb=2 x 144B */
+    uint8_t W_il_v2[2 * 2 * 136]; /* 2 panels (M=5) x nb=2 x 136B */
     float x_vec[64], y_out[64];
+    float x_batch[4 * 64], y_batch[4 * 8];
+    const uint64_t M_il = 5;
 
     for (uint64_t i = 0; i < K; i++) x_vec[i] = 0.1f * (float)((int)i - 32);
-    for (uint64_t r = 0; r < M; r++) {
+    for (uint64_t t = 0; t < 4; t++) {
+        for (uint64_t i = 0; i < K; i++) {
+            x_batch[t * K + i] = 0.1f * (float)((int)i - 32 + (int)t * 3);
+        }
+    }
+    for (uint64_t r = 0; r < M_il; r++) {
         uint8_t *rv1 = W_v1 + r * stride_v1;
         uint8_t *rv2 = W_v2 + r * stride_v2;
         for (uint64_t i = 0; i < K; i++) {
@@ -601,6 +635,189 @@ int main(int argc, char **argv) {
         c.x[2] = K;
         abi_set_s(&c, 0, 0.5f);
         check_abi("saxpy_f32", &c);
+
+        /* Phase 4A/4B: q8il / q8b / i8mm kernels */
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_set_i8mm;
+        c.x[0] = 0;
+        check_abi("matmul_set_i8mm(0)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_get_i8mm;
+        check_abi("matmul_get_i8mm", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)repack_q8_0_to_q8il;
+        c.x[0] = (uint64_t)W_v1;
+        c.x[1] = (uint64_t)W_il_v1;
+        c.x[2] = M_il;
+        c.x[3] = K;
+        c.x[4] = 0;
+        check_abi("repack_q8_0_to_q8il (v1, M=5)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)repack_q8_0_to_q8il;
+        c.x[0] = (uint64_t)W_v2;
+        c.x[1] = (uint64_t)W_il_v2;
+        c.x[2] = M_il;
+        c.x[3] = K;
+        c.x[4] = 1;
+        check_abi("repack_q8_0_to_q8il (v2, M=5)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)quantize_x_q8b;
+        c.x[0] = (uint64_t)x_batch;
+        c.x[1] = 3;
+        c.x[2] = K;
+        check_abi("quantize_x_q8b (B=3)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)quantize_x_q8b;
+        c.x[0] = (uint64_t)x_batch;
+        c.x[1] = 4;
+        c.x[2] = K;
+        check_abi("quantize_x_q8b (B=4)", &c);
+
+        /* v1 q8il / q8b dotprod (and i8mm when available) */
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_set_fp16;
+        c.x[0] = 0;
+        abi_trampoline(&c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_q8il_dotprod;
+        c.x[0] = (uint64_t)W_il_v1;
+        c.x[1] = 0;
+        c.x[2] = (uint64_t)y_out;
+        c.x[3] = K;
+        c.x[4] = 1;
+        c.x[5] = M_il;
+        check_abi("matmul_q8il_dotprod (v1, partial)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_q8b_dotprod;
+        c.x[0] = (uint64_t)W_il_v1;
+        c.x[1] = (3ULL << 32) | M_il;
+        c.x[2] = (uint64_t)y_batch;
+        c.x[3] = K;
+        c.x[4] = 1;
+        c.x[5] = M_il;
+        check_abi("matmul_q8b_dotprod (v1, B=3)", &c);
+
+        if (has_i8mm) {
+            memset(&c, 0, sizeof(c));
+            c.fn = (void *)matmul_q8il_i8mm;
+            c.x[0] = (uint64_t)W_il_v1;
+            c.x[1] = 0;
+            c.x[2] = (uint64_t)y_out;
+            c.x[3] = K;
+            c.x[4] = 1;
+            c.x[5] = M_il;
+            check_abi("matmul_q8il_i8mm (v1, partial)", &c);
+
+            memset(&c, 0, sizeof(c));
+            c.fn = (void *)matmul_q8b_i8mm;
+            c.x[0] = (uint64_t)W_il_v1;
+            c.x[1] = (3ULL << 32) | M_il;
+            c.x[2] = (uint64_t)y_batch;
+            c.x[3] = K;
+            c.x[4] = 1;
+            c.x[5] = M_il;
+            check_abi("matmul_q8b_i8mm (v1, B=3)", &c);
+        }
+
+        /* v2 q8il / q8b dotprod & dispatch (and i8mm when available) */
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_set_fp16;
+        c.x[0] = 1;
+        abi_trampoline(&c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_q8il_dotprod;
+        c.x[0] = (uint64_t)W_il_v2;
+        c.x[1] = 0;
+        c.x[2] = (uint64_t)y_out;
+        c.x[3] = K;
+        c.x[4] = 0;
+        c.x[5] = M_il;
+        check_abi("matmul_q8il_dotprod (v2, M=5)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_q8b_dotprod;
+        c.x[0] = (uint64_t)W_il_v2;
+        c.x[1] = (4ULL << 32) | M_il;
+        c.x[2] = (uint64_t)y_batch;
+        c.x[3] = K;
+        c.x[4] = 0;
+        c.x[5] = M_il;
+        check_abi("matmul_q8b_dotprod (v2, B=4)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_q8il_range;
+        c.x[0] = (uint64_t)W_il_v2;
+        c.x[1] = 0;
+        c.x[2] = (uint64_t)y_out;
+        c.x[3] = K;
+        c.x[4] = 0;
+        c.x[5] = M_il;
+        check_abi("matmul_q8il_range (dotprod)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)matmul_q8b_range;
+        c.x[0] = (uint64_t)W_il_v2;
+        c.x[1] = (4ULL << 32) | M_il;
+        c.x[2] = (uint64_t)y_batch;
+        c.x[3] = K;
+        c.x[4] = 0;
+        c.x[5] = M_il;
+        check_abi("matmul_q8b_range (dotprod)", &c);
+
+        if (has_i8mm) {
+            memset(&c, 0, sizeof(c));
+            c.fn = (void *)matmul_set_i8mm;
+            c.x[0] = 1;
+            check_abi("matmul_set_i8mm(1)", &c);
+
+            memset(&c, 0, sizeof(c));
+            c.fn = (void *)matmul_q8il_i8mm;
+            c.x[0] = (uint64_t)W_il_v2;
+            c.x[1] = 0;
+            c.x[2] = (uint64_t)y_out;
+            c.x[3] = K;
+            c.x[4] = 0;
+            c.x[5] = M_il;
+            check_abi("matmul_q8il_i8mm (v2, M=5)", &c);
+
+            memset(&c, 0, sizeof(c));
+            c.fn = (void *)matmul_q8b_i8mm;
+            c.x[0] = (uint64_t)W_il_v2;
+            c.x[1] = (4ULL << 32) | M_il;
+            c.x[2] = (uint64_t)y_batch;
+            c.x[3] = K;
+            c.x[4] = 0;
+            c.x[5] = M_il;
+            check_abi("matmul_q8b_i8mm (v2, B=4)", &c);
+
+            memset(&c, 0, sizeof(c));
+            c.fn = (void *)matmul_q8il_range;
+            c.x[0] = (uint64_t)W_il_v2;
+            c.x[1] = 0;
+            c.x[2] = (uint64_t)y_out;
+            c.x[3] = K;
+            c.x[4] = 0;
+            c.x[5] = M_il;
+            check_abi("matmul_q8il_range (i8mm)", &c);
+
+            memset(&c, 0, sizeof(c));
+            c.fn = (void *)matmul_q8b_range;
+            c.x[0] = (uint64_t)W_il_v2;
+            c.x[1] = (4ULL << 32) | M_il;
+            c.x[2] = (uint64_t)y_batch;
+            c.x[3] = K;
+            c.x[4] = 0;
+            c.x[5] = M_il;
+            check_abi("matmul_q8b_range (i8mm)", &c);
+        }
     }
 
     /* ==================== 5. tp_hal_linux.s ==================== */
@@ -836,12 +1053,64 @@ int main(int argc, char **argv) {
         check_abi("tp_matmul_q8_0 (1T)", &c);
 
         memset(&c, 0, sizeof(c));
+        c.fn = (void *)tp_matmul_q8il;
+        c.x[0] = (uint64_t)W_il_v2;
+        c.x[1] = (uint64_t)x_vec;
+        c.x[2] = (uint64_t)y_out;
+        c.x[3] = M_il;
+        c.x[4] = K;
+        check_abi("tp_matmul_q8il (1T)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)tp_matmul_q8b;
+        c.x[0] = (uint64_t)W_il_v2;
+        c.x[1] = (uint64_t)x_batch;
+        c.x[2] = (uint64_t)y_batch;
+        c.x[3] = (4ULL << 32) | M_il;
+        c.x[4] = K;
+        check_abi("tp_matmul_q8b (1T, B=4)", &c);
+
+        memset(&c, 0, sizeof(c));
         c.fn = (void *)tp_gqa_attn;
         c.x[0] = 0;
         c.x[1] = 0;
         c.x[2] = packed;
         c.x[3] = n_heads;
         check_abi("tp_gqa_attn (1T)", &c);
+
+        /* transformer_prefill (exact mode) */
+        uint32_t pre_toks[5] = { 65, 66, 67, 68, 69 };
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)transformer_prefill;
+        c.x[0] = (uint64_t)pre_toks;
+        c.x[1] = 0;
+        c.x[2] = 5;
+        c.x[3] = 1;
+        check_abi("transformer_prefill (exact, 1T)", &c);
+
+        /* Phase 4C: model_prepare_fast + idempotence + fast prefill/forward */
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)model_prepare_fast;
+        check_abi("model_prepare_fast (init)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)model_prepare_fast;
+        check_abi("model_prepare_fast (idempotent)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)transformer_prefill;
+        c.x[0] = (uint64_t)pre_toks;
+        c.x[1] = 0;
+        c.x[2] = 5; /* B=4 batch + rem=1 tail */
+        c.x[3] = 1;
+        check_abi("transformer_prefill (fast, 1T)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)transformer_forward;
+        c.x[0] = 70;
+        c.x[1] = 5;
+        c.x[2] = 1;
+        check_abi("transformer_forward (fast q8il)", &c);
 
         /* threads.s: multi-thread paths (2T) */
         memset(&c, 0, sizeof(c));
@@ -859,12 +1128,38 @@ int main(int argc, char **argv) {
         check_abi("tp_matmul_q8_0 (2T)", &c);
 
         memset(&c, 0, sizeof(c));
+        c.fn = (void *)tp_matmul_q8il;
+        c.x[0] = (uint64_t)W_il_v2;
+        c.x[1] = (uint64_t)x_vec;
+        c.x[2] = (uint64_t)y_out;
+        c.x[3] = M_il;
+        c.x[4] = K;
+        check_abi("tp_matmul_q8il (2T)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)tp_matmul_q8b;
+        c.x[0] = (uint64_t)W_il_v2;
+        c.x[1] = (uint64_t)x_batch;
+        c.x[2] = (uint64_t)y_batch;
+        c.x[3] = (3ULL << 32) | M_il;
+        c.x[4] = K;
+        check_abi("tp_matmul_q8b (2T, B=3)", &c);
+
+        memset(&c, 0, sizeof(c));
         c.fn = (void *)tp_gqa_attn;
         c.x[0] = 0;
         c.x[1] = 0;
         c.x[2] = packed;
         c.x[3] = n_heads;
         check_abi("tp_gqa_attn (2T)", &c);
+
+        memset(&c, 0, sizeof(c));
+        c.fn = (void *)transformer_prefill;
+        c.x[0] = (uint64_t)pre_toks;
+        c.x[1] = 0;
+        c.x[2] = 5;
+        c.x[3] = 1;
+        check_abi("transformer_prefill (fast, 2T)", &c);
 
         memset(&c, 0, sizeof(c));
         c.fn = (void *)tp_shutdown;

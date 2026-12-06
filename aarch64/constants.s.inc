@@ -191,7 +191,22 @@
         .equ    CTX_TOK_NL2,        408         // uint32: token "\n\n"
         .equ    CTX_LAYER_TAB,      416         // void* : precomputed layer pointer table (n_layers * LTAB_STRIDE)
         .equ    CTX_TOK_BYTES_LEN,  424         // uint64: validated tok_bytes length
+        .equ    CTX_IL_BASE,        432         // void* : mmap base of repacked q8il weights + batch bufs (--fast)
+        .equ    CTX_IL_SIZE,        440         // uint64: mmap byte size of CTX_IL_BASE
+        .equ    CTX_EMB_IL_PTR,     448         // void* : repacked q8il tied lm_head weights
+        .equ    CTX_BUF_BX,         456         // float*: [4, dim] prefill residual stream
+        .equ    CTX_BUF_BXB,        464         // float*: [4, dim] prefill scratch
+        .equ    CTX_BUF_BQ,         472         // float*: [4, q_dim + 2*kv_dim] prefill QKV output
+        .equ    CTX_BUF_BATT,       480         // float*: [4, q_dim] prefill attention output
+        .equ    CTX_BUF_BGATE,      488         // float*: [4, 2*hidden_dim] prefill gate+up output
+        .equ    CTX_BUF_BCOS,       496         // float*: [4, head_dim/2] prefill RoPE cos
+        .equ    CTX_BUF_BSIN,       504         // float*: [4, head_dim/2] prefill RoPE sin
         .equ    CTX_SIZE,           512
+
+// --- Interleaved Q8_0 (q8il) Block Sizes (4 rows x 32 elements + 4 inline scales) ---
+        .equ    Q8IL_BLK_V1,        144         // 128B weights + 4*4B fp32 scales
+        .equ    Q8IL_BLK_V2,        136         // 128B weights + 4*2B fp16 scales
+        .equ    Q8B_MAX_BATCH,      4           // 4x4 tiled prefill batch size
 
 // --- Precomputed Layer Pointer Table Entry (128 bytes per layer) ---
         .equ    LTAB_IN_NORM,       0

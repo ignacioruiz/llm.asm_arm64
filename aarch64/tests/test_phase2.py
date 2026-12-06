@@ -51,6 +51,7 @@ PROD_SRCS = [
     "aarch64/tokenizer.s",
     "aarch64/math.s",
     "aarch64/matmul.s",
+    "aarch64/matmul_i8mm.s",
     "aarch64/transformer.s",
     "aarch64/main.s",
     "aarch64/prof.s",
@@ -286,7 +287,8 @@ def main():
         for m in re.finditer(r"^\s*\.global\s+([A-Za-z0-9_]+)", txt, re.M):
             sym = m.group(1)
             # Exclude pure data objects (.type sym, %object or defined in .bss/.data)
-            if sym in ("g_ctx", "g_fp16_scales", "g_fast", "q8_xq", "q8_xs",
+            if sym in ("g_ctx", "g_fp16_scales", "g_fast", "g_use_i8mm",
+                       "q8_xq", "q8_xs", "q8b_xq", "q8b_xs",
                        "g_page_size", "g_hwcap", "g_hwcap2", "prof_enabled"):
                 continue
             if not re.search(rf"\.type\s+{sym}\s*,\s*%function", txt):
@@ -294,16 +296,17 @@ def main():
             if not re.search(rf"\.size\s+{sym}\s*,", txt):
                 missing_type_size.append(f"{src}:no-.size({sym})")
 
+    n_srcs = len(PROD_SRCS)
     record("hygiene: 0 .float/.double literals", len(bad_fp_lit) == 0,
            "clean" if not bad_fp_lit else ", ".join(bad_fp_lit))
     record("hygiene: 0 +fp16 in .arch directives", len(bad_arch) == 0,
            "clean" if not bad_arch else ", ".join(bad_arch))
-    record("hygiene: .note.GNU-stack in all 11 .s files", len(missing_stack_note) == 0,
-           "11/11 present" if not missing_stack_note else ", ".join(missing_stack_note))
+    record(f"hygiene: .note.GNU-stack in all {n_srcs} .s files", len(missing_stack_note) == 0,
+           f"{n_srcs}/{n_srcs} present" if not missing_stack_note else ", ".join(missing_stack_note))
     record("hygiene: .type/.size on every global fn", len(missing_type_size) == 0,
            "all present" if not missing_type_size else ", ".join(missing_type_size))
 
-    # 5b. Dual-assembler check (GNU as + clang) on all 11 production .s files
+    # 5b. Dual-assembler check (GNU as + clang) on all production .s files
     as_bad, cl_bad = [], []
     for src in PROD_SRCS:
         base = os.path.basename(src)[:-2]
@@ -311,15 +314,16 @@ def main():
                             capture_output=True, text=True)
         if r1.returncode != 0:
             as_bad.append(f"{src}: {r1.stderr.strip()}")
-        r2 = subprocess.run(["clang", "--target=aarch64-linux-gnu", "-march=armv8.2-a+dotprod",
+        march = "armv8.2-a+dotprod+i8mm" if base == "matmul_i8mm" else "armv8.2-a+dotprod"
+        r2 = subprocess.run(["clang", "--target=aarch64-linux-gnu", f"-march={march}",
                              "-I", "aarch64", "-c", "-o", f"/tmp/p2_cl_{base}.o", src],
                             capture_output=True, text=True)
         if r2.returncode != 0:
             cl_bad.append(f"{src}: {r2.stderr.strip()}")
-    record("dual-assembler: GNU as (11/11 .s)", len(as_bad) == 0,
-           "11/11 clean" if not as_bad else "; ".join(as_bad))
-    record("dual-assembler: clang (11/11 .s)", len(cl_bad) == 0,
-           "11/11 clean" if not cl_bad else "; ".join(cl_bad))
+    record(f"dual-assembler: GNU as ({n_srcs}/{n_srcs} .s)", len(as_bad) == 0,
+           f"{n_srcs}/{n_srcs} clean" if not as_bad else "; ".join(as_bad))
+    record(f"dual-assembler: clang ({n_srcs}/{n_srcs} .s)", len(cl_bad) == 0,
+           f"{n_srcs}/{n_srcs} clean" if not cl_bad else "; ".join(cl_bad))
 
     # 5c. Bare-metal seam: 0 svc outside sys_linux.o & tp_hal_linux.o; 0 x18 in all .o
     svc_bad = []
@@ -336,7 +340,7 @@ def main():
             x18_bad.append(f"{base}.o({x18_cnt})")
     record("seam: 0 svc outside sys_linux & tp_hal_linux", len(svc_bad) == 0,
            "clean" if not svc_bad else ", ".join(svc_bad))
-    record("ABI: 0 x18/w18 insns in all 11 prod .o", len(x18_bad) == 0,
+    record(f"ABI: 0 x18/w18 insns in all {n_srcs} prod .o", len(x18_bad) == 0,
            "clean" if not x18_bad else ", ".join(x18_bad))
 
     # 5d. ELF hardening check via readelf -lW / -SW

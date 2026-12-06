@@ -24,19 +24,24 @@
         .extern dequant_row_q8_0
         .extern dot_f32
         .extern saxpy_f32
+        .extern repack_q8_0_to_q8il
         .extern tp_matmul_q8_0
+        .extern tp_matmul_q8il
+        .extern tp_matmul_q8b
         .extern tp_gqa_attn
 
         .text
 
         .global g_ctx
         .global model_init
+        .global model_prepare_fast
         .ifdef PROF_ENABLED
         .extern prof_lap
         .endif
 
         .global model_free
         .global transformer_forward
+        .global transformer_prefill
         .global gqa_attn_range
 
         .macro ldr_const reg, sym
@@ -360,6 +365,13 @@ model_init.chk_ht_next:
         adrp    x23, g_ctx
         add     x23, x23, :lo12:g_ctx           // x23 = g_ctx (through init)
 
+        // Ensure --fast state starts clean (exact mode / re-init safety)
+        stp     xzr, xzr, [x23, #CTX_IL_BASE]   // CTX_IL_BASE, CTX_IL_SIZE
+        stp     xzr, xzr, [x23, #CTX_EMB_IL_PTR]// CTX_EMB_IL_PTR, CTX_BUF_BX
+        stp     xzr, xzr, [x23, #CTX_BUF_BXB]   // CTX_BUF_BXB, CTX_BUF_BQ
+        stp     xzr, xzr, [x23, #CTX_BUF_BATT]  // CTX_BUF_BATT, CTX_BUF_BGATE
+        stp     xzr, xzr, [x23, #CTX_BUF_BCOS]  // CTX_BUF_BCOS, CTX_BUF_BSIN
+
         str     w19, [x23, #CTX_FP16_SCALES]
         add     w10, w19, #3                    // 3 (fp32) / 4 (fp16)
         str     w10, [x23, #CTX_SCALE_SHIFT]
@@ -659,12 +671,260 @@ model_init.ret:
         .size   model_init, . - model_init
 
 // ----------------------------------------------------------------------------
+// Internal helper: uint64 q8il_matrix_bytes(uint64 M, uint64 K, uint64 blk_bytes)
+// Computes align64(((M + 3) >> 2) * (K >> 5) * blk_bytes). Frameless leaf.
+// ----------------------------------------------------------------------------
+        .type   q8il_matrix_bytes, %function
+q8il_matrix_bytes:
+        add     x0, x0, #3
+        lsr     x0, x0, #2                      // panels = (M + 3) >> 2
+        lsr     x1, x1, #5                      // nb = K >> 5
+        mul     x0, x0, x1
+        mul     x0, x0, x2
+        ALIGN64 x0
+        ret
+        .size   q8il_matrix_bytes, . - q8il_matrix_bytes
+
+// ----------------------------------------------------------------------------
+// Internal helper: void copy_aligned32(void *dst, const void *src, uint64 bytes)
+// x0=dst, x1=src, x2=bytes (multiple of 32). Uses caller-saved q0, q1 only.
+// ----------------------------------------------------------------------------
+        .type   copy_aligned32, %function
+copy_aligned32:
+        add     x3, x1, x2
+copy_aligned32.lp:
+        cmp     x1, x3
+        b.hs    copy_aligned32.done
+        ldp     q0, q1, [x1], #32
+        stp     q0, q1, [x0], #32
+        b       copy_aligned32.lp
+copy_aligned32.done:
+        ret
+        .size   copy_aligned32, . - copy_aligned32
+
+// ----------------------------------------------------------------------------
+// int64 model_prepare_fast(void) -> x0 = 0 ok, -4 on mmap error
+// Idempotent: returns 0 immediately if CTX_IL_BASE != 0.
+// Allocates repacked q8il weight storage + 7 prefill batch buffers, then
+// repacks all layer weights and tied lm_head via repack_q8_0_to_q8il.
+// Frame 192: x29/x30 @0, locals [16..111], x19-x28 @112..191.
+// ----------------------------------------------------------------------------
+        .type   model_prepare_fast, %function
+model_prepare_fast:
+        adrp    x8, g_ctx
+        add     x8, x8, :lo12:g_ctx
+        ldr     x9, [x8, #CTX_IL_BASE]
+        cbz     x9, model_prepare_fast.init
+        mov     x0, #0
+        ret
+
+model_prepare_fast.init:
+        stp     x29, x30, [sp, #-192]!
+        mov     x29, sp
+        stp     x19, x20, [sp, #112]
+        stp     x21, x22, [sp, #128]
+        stp     x23, x24, [sp, #144]
+        stp     x25, x26, [sp, #160]
+        stp     x27, x28, [sp, #176]
+
+        adrp    x25, g_ctx
+        add     x25, x25, :lo12:g_ctx
+
+        ldr     w8, [x25, #CTX_FP16_SCALES]
+        mov     x9, #Q8IL_BLK_V1
+        mov     x10, #Q8IL_BLK_V2
+        cmp     w8, #0
+        csel    x28, x10, x9, ne                // x28 = blk_bytes (136 or 144)
+
+        ldr     x21, [x25, #CTX_DIM]            // x21 = dim
+        ldr     x22, [x25, #CTX_HIDDEN_DIM]     // x22 = hidden_dim
+        ldr     x23, [x25, #CTX_Q_DIM]          // x23 = q_dim
+        ldr     x8, [x25, #CTX_KV_DIM]
+        add     x26, x23, x8
+        add     x26, x26, x8                    // x26 = qkv_M = q_dim + 2*kv_dim
+        add     x27, x22, x22                   // x27 = gateup_M = 2*hidden_dim
+
+        // Per-layer q8il matrix sizes (each individually 64B-aligned)
+        mov     x0, x26
+        mov     x1, x21
+        mov     x2, x28
+        bl      q8il_matrix_bytes
+        str     x0, [sp, #16]                   // sz_qkv
+        mov     x19, x0
+
+        mov     x0, x21
+        mov     x1, x23
+        mov     x2, x28
+        bl      q8il_matrix_bytes
+        str     x0, [sp, #24]                   // sz_o
+        add     x19, x19, x0
+
+        mov     x0, x27
+        mov     x1, x21
+        mov     x2, x28
+        bl      q8il_matrix_bytes
+        str     x0, [sp, #32]                   // sz_gateup
+        add     x19, x19, x0
+
+        mov     x0, x21
+        mov     x1, x22
+        mov     x2, x28
+        bl      q8il_matrix_bytes
+        str     x0, [sp, #40]                   // sz_down
+        add     x19, x19, x0                    // x19 = per_layer_il
+
+        ldr     x8, [x25, #CTX_N_LAYERS]
+        mul     x24, x8, x19                    // x24 = n_layers * per_layer_il
+
+        // Tied lm_head size: [vocab_size, dim]
+        ldr     x0, [x25, #CTX_VOCAB_SIZE]
+        mov     x1, x21
+        mov     x2, x28
+        bl      q8il_matrix_bytes
+        str     x0, [sp, #48]                   // sz_emb
+        add     x24, x24, x0
+
+        // 7 prefill batch buffers (Q8B_MAX_BATCH = 4, each 64B-aligned)
+        .macro IL_ALLOC64 slot_off, byte_reg
+        ALIGN64 x24
+        str     x24, [sp, #\slot_off]
+        add     x24, x24, \byte_reg
+        .endm
+
+        lsl     x8, x21, #4                     // 4 * dim * 4
+        IL_ALLOC64 56, x8                       // off_bx
+        IL_ALLOC64 64, x8                       // off_bxb
+        lsl     x8, x26, #4                     // 4 * (q_dim + 2*kv_dim) * 4
+        IL_ALLOC64 72, x8                       // off_bq
+        lsl     x8, x23, #4                     // 4 * q_dim * 4
+        IL_ALLOC64 80, x8                       // off_batt
+        lsl     x8, x27, #4                     // 4 * 2 * hidden_dim * 4
+        IL_ALLOC64 88, x8                       // off_bgate
+        ldr     x8, [x25, #CTX_HEAD_DIM]
+        lsr     x8, x8, #1                      // half_dim
+        lsl     x8, x8, #4                      // 4 * half_dim * 4
+        IL_ALLOC64 96, x8                       // off_bcos
+        IL_ALLOC64 104, x8                      // off_bsin
+        ALIGN64 x24                             // total allocation size
+
+        mov     x0, x24
+        bl      sys_mmap_anon
+        tbnz    x0, #63, model_prepare_fast.err_mmap
+
+        str     x0, [x25, #CTX_IL_BASE]
+        str     x24, [x25, #CTX_IL_SIZE]
+        mov     x24, x0                         // x24 = cur destination ptr (starts at base)
+
+        // Relocate the 7 batch buffer offsets -> pointers in g_ctx
+        add     x9, sp, #56
+        add     x10, x25, #CTX_BUF_BX
+        mov     x11, #7
+model_prepare_fast.reloc_lp:
+        ldr     x12, [x9], #8
+        add     x12, x12, x24
+        str     x12, [x10], #8
+        sub     x11, x11, #1
+        cbnz    x11, model_prepare_fast.reloc_lp
+
+        // Repack all layers l = 0..n_layers-1
+        mov     x19, #0                         // l = 0
+        ldr     x20, [x25, #CTX_N_LAYERS]
+        ldr     x28, [x25, #CTX_LAYER_TAB]      // l_ptr
+model_prepare_fast.layer_lp:
+        cmp     x19, x20
+        b.hs    model_prepare_fast.layers_done
+
+        // QKV: [q_dim + 2*kv_dim, dim]
+        str     x24, [x28, #LTAB_QKV_IL]
+        ldr     x0, [x28, #LTAB_Q_PROJ]
+        mov     x1, x24
+        mov     x2, x26
+        mov     x3, x21
+        ldr     w4, [x25, #CTX_FP16_SCALES]
+        bl      repack_q8_0_to_q8il
+        ldr     x8, [sp, #16]
+        add     x24, x24, x8
+
+        // O: [dim, q_dim]
+        str     x24, [x28, #LTAB_O_IL]
+        ldr     x0, [x28, #LTAB_O_PROJ]
+        mov     x1, x24
+        mov     x2, x21
+        mov     x3, x23
+        ldr     w4, [x25, #CTX_FP16_SCALES]
+        bl      repack_q8_0_to_q8il
+        ldr     x8, [sp, #24]
+        add     x24, x24, x8
+
+        // GATEUP: [2*hidden_dim, dim]
+        str     x24, [x28, #LTAB_GATEUP_IL]
+        ldr     x0, [x28, #LTAB_GATE_PROJ]
+        mov     x1, x24
+        mov     x2, x27
+        mov     x3, x21
+        ldr     w4, [x25, #CTX_FP16_SCALES]
+        bl      repack_q8_0_to_q8il
+        ldr     x8, [sp, #32]
+        add     x24, x24, x8
+
+        // DOWN: [dim, hidden_dim]
+        str     x24, [x28, #LTAB_DOWN_IL]
+        ldr     x0, [x28, #LTAB_DOWN_PROJ]
+        mov     x1, x24
+        mov     x2, x21
+        mov     x3, x22
+        ldr     w4, [x25, #CTX_FP16_SCALES]
+        bl      repack_q8_0_to_q8il
+        ldr     x8, [sp, #40]
+        add     x24, x24, x8
+
+        add     x28, x28, #LTAB_STRIDE
+        add     x19, x19, #1
+        b       model_prepare_fast.layer_lp
+
+model_prepare_fast.layers_done:
+        // Tied lm_head: [vocab_size, dim]
+        str     x24, [x25, #CTX_EMB_IL_PTR]
+        ldr     x0, [x25, #CTX_EMB_PTR]
+        mov     x1, x24
+        ldr     x2, [x25, #CTX_VOCAB_SIZE]
+        mov     x3, x21
+        ldr     w4, [x25, #CTX_FP16_SCALES]
+        bl      repack_q8_0_to_q8il
+
+        mov     x0, #0
+        b       model_prepare_fast.ret
+model_prepare_fast.err_mmap:
+        mov     x0, #-4
+model_prepare_fast.ret:
+        ldp     x27, x28, [sp, #176]
+        ldp     x25, x26, [sp, #160]
+        ldp     x23, x24, [sp, #144]
+        ldp     x21, x22, [sp, #128]
+        ldp     x19, x20, [sp, #112]
+        ldp     x29, x30, [sp], #192
+        ret
+        .size   model_prepare_fast, . - model_prepare_fast
+
+// ----------------------------------------------------------------------------
 // void model_free(void)
 // ----------------------------------------------------------------------------
         .type   model_free, %function
 model_free:
         stp     x29, x30, [sp, #-16]!
         mov     x29, sp
+        adrp    x8, g_ctx
+        add     x8, x8, :lo12:g_ctx
+        ldr     x0, [x8, #CTX_IL_BASE]
+        cbz     x0, model_free.unmap_arena
+        ldr     x1, [x8, #CTX_IL_SIZE]
+        stp     xzr, xzr, [x8, #CTX_IL_BASE]
+        stp     xzr, xzr, [x8, #CTX_EMB_IL_PTR]
+        stp     xzr, xzr, [x8, #CTX_BUF_BXB]
+        stp     xzr, xzr, [x8, #CTX_BUF_BATT]
+        stp     xzr, xzr, [x8, #CTX_BUF_BCOS]
+        bl      sys_munmap
+model_free.unmap_arena:
         adrp    x8, g_ctx
         add     x8, x8, :lo12:g_ctx
         ldr     x0, [x8, #CTX_ARENA_BASE]
@@ -774,7 +1034,6 @@ transformer_forward.layer_lp:
         PROF_LAP P_INNORM
 
         // 3b. fused Q+K+V projection: M = q_dim + 2*kv_dim, K = dim
-        ldr     x0, [x24, #LTAB_Q_PROJ]
         ldr     x1, [x25, #CTX_BUF_XB]
         ldr     x2, [x25, #CTX_BUF_Q]
         ldr     x3, [x25, #CTX_Q_DIM]
@@ -782,7 +1041,15 @@ transformer_forward.layer_lp:
         add     x3, x3, x4
         add     x3, x3, x4
         ldr     x4, [x25, #CTX_DIM]
+        ldr     x8, [x25, #CTX_IL_BASE]
+        cbz     x8, transformer_forward.qkv_raw
+        ldr     x0, [x24, #LTAB_QKV_IL]
+        bl      tp_matmul_q8il
+        b       transformer_forward.qkv_done
+transformer_forward.qkv_raw:
+        ldr     x0, [x24, #LTAB_Q_PROJ]
         bl      tp_matmul_q8_0
+transformer_forward.qkv_done:
         PROF_LAP P_QKV
 
         // 3c. QK-norm per head (in-place)
@@ -885,12 +1152,19 @@ transformer_forward.kv_head_next:
         PROF_LAP P_ATTN
 
         // 3g. o_proj + residual
-        ldr     x0, [x24, #LTAB_O_PROJ]
         ldr     x1, [x25, #CTX_BUF_ATT_OUT]
         ldr     x2, [x25, #CTX_BUF_XB]
         ldr     x3, [x25, #CTX_DIM]
         ldr     x4, [x25, #CTX_Q_DIM]
+        ldr     x8, [x25, #CTX_IL_BASE]
+        cbz     x8, transformer_forward.o_raw
+        ldr     x0, [x24, #LTAB_O_IL]
+        bl      tp_matmul_q8il
+        b       transformer_forward.o_done
+transformer_forward.o_raw:
+        ldr     x0, [x24, #LTAB_O_PROJ]
         bl      tp_matmul_q8_0
+transformer_forward.o_done:
         ldr     x0, [x25, #CTX_BUF_X]
         ldr     x1, [x25, #CTX_BUF_XB]
         ldr     x2, [x25, #CTX_DIM]
@@ -905,25 +1179,39 @@ transformer_forward.kv_head_next:
         ldr     s0, [x25, #CTX_RMS_EPS]
         bl      rmsnorm
         PROF_LAP P_POSTNORM
-        ldr     x0, [x24, #LTAB_GATE_PROJ]
         ldr     x1, [x25, #CTX_BUF_XB]
         ldr     x2, [x25, #CTX_BUF_GATE]
         ldr     x3, [x25, #CTX_HIDDEN_DIM]
         add     x3, x3, x3
         ldr     x4, [x25, #CTX_DIM]
+        ldr     x8, [x25, #CTX_IL_BASE]
+        cbz     x8, transformer_forward.gu_raw
+        ldr     x0, [x24, #LTAB_GATEUP_IL]
+        bl      tp_matmul_q8il
+        b       transformer_forward.gu_done
+transformer_forward.gu_raw:
+        ldr     x0, [x24, #LTAB_GATE_PROJ]
         bl      tp_matmul_q8_0
+transformer_forward.gu_done:
         PROF_LAP P_GATEUP
         ldr     x0, [x25, #CTX_BUF_GATE]
         ldr     x1, [x25, #CTX_BUF_UP]
         ldr     x2, [x25, #CTX_HIDDEN_DIM]
         bl      silu_mul
         PROF_LAP P_SILU
-        ldr     x0, [x24, #LTAB_DOWN_PROJ]
         ldr     x1, [x25, #CTX_BUF_GATE]
         ldr     x2, [x25, #CTX_BUF_XB]
         ldr     x3, [x25, #CTX_DIM]
         ldr     x4, [x25, #CTX_HIDDEN_DIM]
+        ldr     x8, [x25, #CTX_IL_BASE]
+        cbz     x8, transformer_forward.dn_raw
+        ldr     x0, [x24, #LTAB_DOWN_IL]
+        bl      tp_matmul_q8il
+        b       transformer_forward.dn_done
+transformer_forward.dn_raw:
+        ldr     x0, [x24, #LTAB_DOWN_PROJ]
         bl      tp_matmul_q8_0
+transformer_forward.dn_done:
         ldr     x0, [x25, #CTX_BUF_X]
         ldr     x1, [x25, #CTX_BUF_XB]
         ldr     x2, [x25, #CTX_DIM]
@@ -945,12 +1233,19 @@ transformer_forward.layers_done:
         ldr     s0, [x25, #CTX_RMS_EPS]
         bl      rmsnorm
         PROF_LAP P_FINALNORM
-        ldr     x0, [x25, #CTX_EMB_PTR]
         ldr     x1, [x25, #CTX_BUF_X]
         ldr     x2, [x25, #CTX_BUF_LOGITS]
         ldr     x3, [x25, #CTX_VOCAB_SIZE]
         ldr     x4, [x25, #CTX_DIM]
+        ldr     x8, [x25, #CTX_IL_BASE]
+        cbz     x8, transformer_forward.lm_raw
+        ldr     x0, [x25, #CTX_EMB_IL_PTR]
+        bl      tp_matmul_q8il
+        b       transformer_forward.lm_done
+transformer_forward.lm_raw:
+        ldr     x0, [x25, #CTX_EMB_PTR]
         bl      tp_matmul_q8_0
+transformer_forward.lm_done:
         PROF_LAP P_LMHEAD
 
 transformer_forward.done:
@@ -961,6 +1256,483 @@ transformer_forward.done:
         ldp     x29, x30, [sp], #128
         ret
         .size   transformer_forward, . - transformer_forward
+
+// ----------------------------------------------------------------------------
+// void transformer_prefill(const uint32 *toks, uint64 pos0, uint64 n_toks,
+//                          uint64 compute_last_logits)
+// x0=toks, x1=pos0, x2=n_toks, x3=compute_last_logits
+// Batches up to Q8B_MAX_BATCH (4) tokens at a time via tp_matmul_q8b when
+// CTX_IL_BASE != 0 && n_toks >= 2; falls back to sequential transformer_forward
+// in exact mode, for n_toks < 2, rem == 1 tail, or bounds-check fallback.
+// Frame 176: x29/x30 @0, locals [16..95], x19-x28 @96..175.
+// ----------------------------------------------------------------------------
+        .type   transformer_prefill, %function
+transformer_prefill:
+        cbz     x2, transformer_prefill.early_ret
+
+        stp     x29, x30, [sp, #-176]!
+        mov     x29, sp
+        stp     x19, x20, [sp, #96]
+        stp     x21, x22, [sp, #112]
+        stp     x23, x24, [sp, #128]
+        stp     x25, x26, [sp, #144]
+        stp     x27, x28, [sp, #160]
+
+        mov     x19, x0                         // toks
+        mov     x20, #0                         // idx = 0
+        mov     x21, x1                         // cur_pos = pos0
+        mov     x22, x2                         // n_toks
+        str     x3, [sp, #16]                   // compute_last_logits
+
+        adrp    x25, g_ctx
+        add     x25, x25, :lo12:g_ctx
+
+        // Exact mode (CTX_IL_BASE == 0) or n_toks < 2 -> sequential transformer_forward
+        ldr     x8, [x25, #CTX_IL_BASE]
+        cbz     x8, transformer_prefill.fallback_lp
+        cmp     x22, #2
+        b.lo    transformer_prefill.fallback_lp
+
+        // Precompute loop-invariant constants for batched prefill
+        ldr     x8, [x25, #CTX_HEAD_DIM]
+        ucvtf   s0, x8
+        fsqrt   s0, s0
+        fmov    s1, #1.0
+        fdiv    s1, s1, s0                      // att_scale = 1/sqrt(head_dim)
+        fmov    w2, s1                          // att_scale_bits (zero-extended)
+        ldr     x8, [x25, #CTX_N_HEADS]
+        ldr     x9, [x25, #CTX_N_KV_HEADS]
+        udiv    x9, x8, x9                      // gqa_ratio
+        orr     x2, x2, x9, lsl #32             // (gqa_ratio << 32) | att_scale_bits
+        str     x2, [sp, #24]
+
+        ldr     x8, [x25, #CTX_Q_DIM]
+        lsl     x9, x8, #2
+        str     x9, [sp, #64]                   // q_dim_bytes
+        ldr     x9, [x25, #CTX_KV_DIM]
+        add     x8, x8, x9
+        add     x8, x8, x9
+        str     x8, [sp, #40]                   // qkv_M = q_dim + 2*kv_dim
+        lsl     x8, x8, #2
+        str     x8, [sp, #48]                   // qkv_bytes
+        ldr     x8, [x25, #CTX_DIM]
+        lsl     x8, x8, #2
+        str     x8, [sp, #56]                   // dim_bytes
+        ldr     x8, [x25, #CTX_HIDDEN_DIM]
+        lsl     x8, x8, #2
+        str     x8, [sp, #72]                   // hidden_bytes
+
+transformer_prefill.batch_lp:
+        sub     x8, x22, x20                    // rem = n_toks - idx
+        cbz     x8, transformer_prefill.done
+        cmp     x8, #1
+        b.eq    transformer_prefill.fallback_lp
+
+        cmp     x8, #Q8B_MAX_BATCH
+        mov     x9, #Q8B_MAX_BATCH
+        csel    x23, x9, x8, hi                 // x23 = B = min(4, rem)
+
+        // Overflow-safe bounds check: cur_pos < max_seq && B <= max_seq - cur_pos
+        ldr     x8, [x25, #CTX_MAX_SEQ]
+        cmp     x21, x8
+        b.hs    transformer_prefill.fallback_lp
+        sub     x9, x8, x21
+        cmp     x23, x9
+        b.hi    transformer_prefill.fallback_lp
+
+        // Token ID bounds check: every toks[idx + t] < vocab_size
+        ldr     x8, [x25, #CTX_VOCAB_SIZE]
+        mov     x9, #0
+transformer_prefill.chk_tok_lp:
+        add     x10, x20, x9
+        ldr     w11, [x19, x10, lsl #2]         // zero-extended uint32 tok
+        cmp     x11, x8
+        b.hs    transformer_prefill.fallback_lp
+        add     x9, x9, #1
+        cmp     x9, x23
+        b.lo    transformer_prefill.chk_tok_lp
+
+        // Step 1a: dequant embeddings for t = 0..B-1 -> BX[t]
+        mov     x27, #0
+transformer_prefill.emb_lp:
+        add     x8, x20, x27
+        ldr     w0, [x19, x8, lsl #2]           // tok = toks[idx + t]
+        ldr     x8, [x25, #CTX_DIM]
+        ldr     w9, [x25, #CTX_SCALE_SHIFT]
+        lsr     x10, x8, x9
+        add     x10, x10, x8                    // emb row stride
+        mul     x0, x0, x10
+        ldr     x11, [x25, #CTX_EMB_PTR]
+        add     x0, x0, x11
+        ldr     x11, [sp, #56]                  // dim_bytes
+        ldr     x1, [x25, #CTX_BUF_BX]
+        madd    x1, x27, x11, x1
+        mov     x2, x8
+        bl      dequant_row_q8_0
+        add     x27, x27, #1
+        cmp     x27, x23
+        b.lo    transformer_prefill.emb_lp
+        PROF_LAP P_EMBED
+
+        // Step 1b: RoPE cos/sin for t = 0..B-1 -> BCOS[t], BSIN[t]
+        mov     x27, #0
+transformer_prefill.ropecs_lp:
+        ldr     x3, [x25, #CTX_HEAD_DIM]
+        lsr     x3, x3, #1                      // half_dim
+        lsl     x8, x3, #2                      // half_dim * 4 bytes
+        ldr     x0, [x25, #CTX_BUF_BCOS]
+        madd    x0, x27, x8, x0
+        ldr     x1, [x25, #CTX_BUF_BSIN]
+        madd    x1, x27, x8, x1
+        ldr     x2, [x25, #CTX_BUF_INV_FREQ]
+        add     x4, x21, x27                    // cur_pos + t
+        bl      compute_rope_cs
+        add     x27, x27, #1
+        cmp     x27, x23
+        b.lo    transformer_prefill.ropecs_lp
+        PROF_LAP P_ROPECS
+
+        // Step 2: layer loop l = 0..n_layers-1
+        mov     x26, #0                         // l = 0
+transformer_prefill.layer_lp:
+        ldr     x8, [x25, #CTX_N_LAYERS]
+        cmp     x26, x8
+        b.hs    transformer_prefill.layers_done
+
+        ldr     x10, [x25, #CTX_LAYER_TAB]
+        add     x24, x10, x26, lsl #LTAB_SHIFT  // l_ptr
+
+        // layer_kv_base = l * max_seq * kv_dim * 4
+        ldr     x9, [x25, #CTX_MAX_SEQ]
+        mul     x8, x26, x9
+        ldr     x9, [x25, #CTX_KV_DIM]
+        mul     x8, x8, x9
+        lsl     x8, x8, #2
+        str     x8, [sp, #32]                   // layer_kv_base
+
+        // 2a. input RMSNorm for t = 0..B-1
+        mov     x27, #0
+transformer_prefill.innorm_lp:
+        ldr     x8, [sp, #56]                   // dim_bytes
+        ldr     x0, [x25, #CTX_BUF_BXB]
+        madd    x0, x27, x8, x0
+        ldr     x1, [x25, #CTX_BUF_BX]
+        madd    x1, x27, x8, x1
+        ldr     x2, [x24, #LTAB_IN_NORM]
+        ldr     x3, [x25, #CTX_DIM]
+        ldr     s0, [x25, #CTX_RMS_EPS]
+        bl      rmsnorm
+        add     x27, x27, #1
+        cmp     x27, x23
+        b.lo    transformer_prefill.innorm_lp
+        PROF_LAP P_INNORM
+
+        // 2b. batched QKV: M = q_dim + 2*kv_dim, K = dim
+        ldr     x0, [x24, #LTAB_QKV_IL]
+        ldr     x1, [x25, #CTX_BUF_BXB]
+        ldr     x2, [x25, #CTX_BUF_BQ]
+        ldr     x3, [sp, #40]                   // qkv_M
+        orr     x3, x3, x23, lsl #32            // (B << 32) | qkv_M
+        ldr     x4, [x25, #CTX_DIM]
+        bl      tp_matmul_q8b
+        PROF_LAP P_QKV
+
+        // 2c-2f. strict causal per-token QK-norm, RoPE, KV store, and GQA attention
+        mov     x27, #0
+transformer_prefill.tok_attn_lp:
+        ldr     x8, [sp, #48]                   // qkv_bytes
+        ldr     x9, [x25, #CTX_BUF_BQ]
+        madd    x28, x27, x8, x9                // qkv_t
+        str     x28, [sp, #80]
+
+        // 2c. QK-norm on Q_t (n_heads) and K_t (n_kv_heads)
+        ldr     x8, [x25, #CTX_N_HEADS]
+        str     x8, [sp, #88]                   // h_rem
+transformer_prefill.qnorm_lp:
+        mov     x0, x28
+        mov     x1, x28
+        ldr     x2, [x24, #LTAB_Q_NORM]
+        ldr     x3, [x25, #CTX_HEAD_DIM]
+        ldr     s0, [x25, #CTX_RMS_EPS]
+        bl      rmsnorm
+        ldr     x8, [x25, #CTX_HEAD_DIM]
+        lsl     x8, x8, #2
+        add     x28, x28, x8
+        ldr     x9, [sp, #88]
+        sub     x9, x9, #1
+        str     x9, [sp, #88]
+        cbnz    x9, transformer_prefill.qnorm_lp
+
+        ldr     x8, [sp, #80]                   // qkv_t
+        ldr     x9, [sp, #64]                   // q_dim_bytes
+        add     x28, x8, x9                     // K_t
+        ldr     x8, [x25, #CTX_N_KV_HEADS]
+        str     x8, [sp, #88]
+transformer_prefill.knorm_lp:
+        mov     x0, x28
+        mov     x1, x28
+        ldr     x2, [x24, #LTAB_K_NORM]
+        ldr     x3, [x25, #CTX_HEAD_DIM]
+        ldr     s0, [x25, #CTX_RMS_EPS]
+        bl      rmsnorm
+        ldr     x8, [x25, #CTX_HEAD_DIM]
+        lsl     x8, x8, #2
+        add     x28, x28, x8
+        ldr     x9, [sp, #88]
+        sub     x9, x9, #1
+        str     x9, [sp, #88]
+        cbnz    x9, transformer_prefill.knorm_lp
+        PROF_LAP P_QKNORM
+
+        // 2d. RoPE on Q_t and K_t using BCOS[t], BSIN[t]
+        ldr     x0, [sp, #80]                   // Q_t
+        ldr     x8, [x25, #CTX_HEAD_DIM]
+        lsl     x9, x8, #1                      // half_dim * 4 bytes
+        mul     x9, x27, x9
+        ldr     x10, [x25, #CTX_BUF_BCOS]
+        add     x1, x10, x9
+        ldr     x10, [x25, #CTX_BUF_BSIN]
+        add     x2, x10, x9
+        ldr     x3, [x25, #CTX_N_HEADS]
+        mov     x4, x8
+        bl      rope_apply
+
+        ldr     x0, [sp, #80]
+        ldr     x8, [sp, #64]                   // q_dim_bytes
+        add     x0, x0, x8                      // K_t
+        ldr     x8, [x25, #CTX_HEAD_DIM]
+        lsl     x9, x8, #1                      // half_dim * 4 bytes
+        mul     x9, x27, x9
+        ldr     x10, [x25, #CTX_BUF_BCOS]
+        add     x1, x10, x9
+        ldr     x10, [x25, #CTX_BUF_BSIN]
+        add     x2, x10, x9
+        ldr     x3, [x25, #CTX_N_KV_HEADS]
+        mov     x4, x8
+        bl      rope_apply
+        PROF_LAP P_ROPE
+
+        // 2e. KV-cache store at cur_pos + t (using caller-saved q0, q1 only!)
+        ldr     x10, [sp, #32]                  // layer_kv_base
+        ldr     x5, [x25, #CTX_HEAD_DIM]
+        lsl     x5, x5, #2                      // head_bytes
+        ldr     x4, [x25, #CTX_MAX_SEQ]
+        mul     x4, x4, x5                      // kv_head_stride
+        add     x8, x21, x27                    // cur_pos + t
+        madd    x8, x8, x5, x10                 // layer_kv_base + (cur_pos + t) * head_bytes
+
+        ldr     x0, [x25, #CTX_BUF_K_CACHE]
+        add     x0, x0, x8
+        ldr     x2, [x25, #CTX_BUF_V_CACHE]
+        add     x2, x2, x8
+        ldr     x1, [sp, #80]                   // qkv_t
+        ldr     x8, [sp, #64]                   // q_dim_bytes
+        add     x1, x1, x8                      // K_t
+        ldr     x8, [x25, #CTX_KV_DIM]
+        lsl     x8, x8, #2                      // kv_bytes
+        add     x3, x1, x8                      // V_t
+        ldr     x6, [x25, #CTX_N_KV_HEADS]
+transformer_prefill.kv_head_lp:
+        mov     x9, #0
+transformer_prefill.kv_copy_lp:
+        cmp     x9, x5
+        b.hs    transformer_prefill.kv_head_next
+        ldr     q0, [x1, x9]
+        ldr     q1, [x3, x9]
+        str     q0, [x0, x9]
+        str     q1, [x2, x9]
+        add     x9, x9, #16
+        b       transformer_prefill.kv_copy_lp
+transformer_prefill.kv_head_next:
+        add     x1, x1, x5
+        add     x3, x3, x5
+        add     x0, x0, x4
+        add     x2, x2, x4
+        sub     x6, x6, #1
+        cbnz    x6, transformer_prefill.kv_head_lp
+        PROF_LAP P_KVCOPY
+
+        // 2f. copy Q_t -> CTX_BUF_Q, run tp_gqa_attn, copy CTX_BUF_ATT_OUT -> BATT[t]
+        ldr     x0, [x25, #CTX_BUF_Q]
+        ldr     x1, [sp, #80]
+        ldr     x2, [sp, #64]                   // q_dim_bytes
+        bl      copy_aligned32
+
+        ldr     x0, [sp, #32]                   // layer_kv_base
+        add     x1, x21, x27                    // pos = cur_pos + t
+        ldr     x2, [sp, #24]                   // packed_gqa_scale
+        ldr     x3, [x25, #CTX_N_HEADS]
+        bl      tp_gqa_attn
+
+        ldr     x2, [sp, #64]                   // q_dim_bytes
+        ldr     x0, [x25, #CTX_BUF_BATT]
+        madd    x0, x27, x2, x0
+        ldr     x1, [x25, #CTX_BUF_ATT_OUT]
+        bl      copy_aligned32
+        PROF_LAP P_ATTN
+
+        add     x27, x27, #1
+        cmp     x27, x23
+        b.lo    transformer_prefill.tok_attn_lp
+
+        // 2g. batched o_proj + residual vec_add
+        ldr     x0, [x24, #LTAB_O_IL]
+        ldr     x1, [x25, #CTX_BUF_BATT]
+        ldr     x2, [x25, #CTX_BUF_BXB]
+        ldr     x3, [x25, #CTX_DIM]
+        orr     x3, x3, x23, lsl #32            // (B << 32) | dim
+        ldr     x4, [x25, #CTX_Q_DIM]
+        bl      tp_matmul_q8b
+
+        mov     x27, #0
+transformer_prefill.oadd_lp:
+        ldr     x8, [sp, #56]                   // dim_bytes
+        ldr     x0, [x25, #CTX_BUF_BX]
+        madd    x0, x27, x8, x0
+        ldr     x1, [x25, #CTX_BUF_BXB]
+        madd    x1, x27, x8, x1
+        ldr     x2, [x25, #CTX_DIM]
+        bl      vec_add
+        add     x27, x27, #1
+        cmp     x27, x23
+        b.lo    transformer_prefill.oadd_lp
+        PROF_LAP P_OPROJ
+
+        // 2h. post-norm for t = 0..B-1
+        mov     x27, #0
+transformer_prefill.postnorm_lp:
+        ldr     x8, [sp, #56]                   // dim_bytes
+        ldr     x0, [x25, #CTX_BUF_BXB]
+        madd    x0, x27, x8, x0
+        ldr     x1, [x25, #CTX_BUF_BX]
+        madd    x1, x27, x8, x1
+        ldr     x2, [x24, #LTAB_POST_NORM]
+        ldr     x3, [x25, #CTX_DIM]
+        ldr     s0, [x25, #CTX_RMS_EPS]
+        bl      rmsnorm
+        add     x27, x27, #1
+        cmp     x27, x23
+        b.lo    transformer_prefill.postnorm_lp
+        PROF_LAP P_POSTNORM
+
+        // batched gate+up: M = 2*hidden_dim, K = dim
+        ldr     x0, [x24, #LTAB_GATEUP_IL]
+        ldr     x1, [x25, #CTX_BUF_BXB]
+        ldr     x2, [x25, #CTX_BUF_BGATE]
+        ldr     x3, [x25, #CTX_HIDDEN_DIM]
+        add     x3, x3, x3
+        orr     x3, x3, x23, lsl #32            // (B << 32) | (2*hidden_dim)
+        ldr     x4, [x25, #CTX_DIM]
+        bl      tp_matmul_q8b
+        PROF_LAP P_GATEUP
+
+        // silu_mul + non-overlapping in-place compaction in BGATE
+        mov     x27, #0
+transformer_prefill.silu_lp:
+        ldr     x8, [sp, #72]                   // hidden_bytes
+        lsl     x9, x8, #1                      // 2 * hidden_bytes
+        ldr     x10, [x25, #CTX_BUF_BGATE]
+        madd    x0, x27, x9, x10                // gate_t
+        add     x1, x0, x8                      // up_t
+        ldr     x2, [x25, #CTX_HIDDEN_DIM]
+        bl      silu_mul
+        cbz     x27, transformer_prefill.silu_next
+        ldr     x2, [sp, #72]                   // hidden_bytes
+        lsl     x9, x2, #1
+        ldr     x10, [x25, #CTX_BUF_BGATE]
+        madd    x1, x27, x9, x10                // src = gate_t
+        madd    x0, x27, x2, x10                // dst = BGATE + t * hidden_bytes
+        bl      copy_aligned32
+transformer_prefill.silu_next:
+        add     x27, x27, #1
+        cmp     x27, x23
+        b.lo    transformer_prefill.silu_lp
+        PROF_LAP P_SILU
+
+        // batched down_proj + residual vec_add
+        ldr     x0, [x24, #LTAB_DOWN_IL]
+        ldr     x1, [x25, #CTX_BUF_BGATE]
+        ldr     x2, [x25, #CTX_BUF_BXB]
+        ldr     x3, [x25, #CTX_DIM]
+        orr     x3, x3, x23, lsl #32            // (B << 32) | dim
+        ldr     x4, [x25, #CTX_HIDDEN_DIM]
+        bl      tp_matmul_q8b
+
+        mov     x27, #0
+transformer_prefill.dadd_lp:
+        ldr     x8, [sp, #56]                   // dim_bytes
+        ldr     x0, [x25, #CTX_BUF_BX]
+        madd    x0, x27, x8, x0
+        ldr     x1, [x25, #CTX_BUF_BXB]
+        madd    x1, x27, x8, x1
+        ldr     x2, [x25, #CTX_DIM]
+        bl      vec_add
+        add     x27, x27, #1
+        cmp     x27, x23
+        b.lo    transformer_prefill.dadd_lp
+        PROF_LAP P_DOWN
+
+        add     x26, x26, #1
+        b       transformer_prefill.layer_lp
+
+transformer_prefill.layers_done:
+        // Step 3: advance batch; compute final logits if rem == 0 && compute_last_logits != 0
+        add     x20, x20, x23
+        add     x21, x21, x23
+        sub     x8, x22, x20
+        cbnz    x8, transformer_prefill.batch_lp
+
+        ldr     x8, [sp, #16]                   // compute_last_logits
+        cbz     x8, transformer_prefill.done
+
+        sub     x9, x23, #1                     // B - 1
+        ldr     x8, [sp, #56]                   // dim_bytes
+        ldr     x1, [x25, #CTX_BUF_BX]
+        madd    x1, x9, x8, x1                  // BX[B - 1]
+        ldr     x0, [x25, #CTX_BUF_X]
+        ldr     x2, [x25, #CTX_FINAL_NORM_PTR]
+        ldr     x3, [x25, #CTX_DIM]
+        ldr     s0, [x25, #CTX_RMS_EPS]
+        bl      rmsnorm
+        PROF_LAP P_FINALNORM
+
+        ldr     x0, [x25, #CTX_EMB_IL_PTR]
+        ldr     x1, [x25, #CTX_BUF_X]
+        ldr     x2, [x25, #CTX_BUF_LOGITS]
+        ldr     x3, [x25, #CTX_VOCAB_SIZE]
+        ldr     x4, [x25, #CTX_DIM]
+        bl      tp_matmul_q8il
+        PROF_LAP P_LMHEAD
+        b       transformer_prefill.done
+
+transformer_prefill.fallback_lp:
+        cmp     x20, x22
+        b.hs    transformer_prefill.done
+        ldr     w0, [x19, x20, lsl #2]          // toks[idx]
+        mov     x1, x21                         // cur_pos
+        add     x8, x20, #1
+        cmp     x8, x22
+        b.ne    transformer_prefill.fb_no_logits
+        ldr     x2, [sp, #16]                   // compute_last_logits
+        b       transformer_prefill.fb_call
+transformer_prefill.fb_no_logits:
+        mov     x2, #0
+transformer_prefill.fb_call:
+        bl      transformer_forward
+        add     x20, x20, #1
+        add     x21, x21, #1
+        b       transformer_prefill.fallback_lp
+
+transformer_prefill.done:
+        ldp     x27, x28, [sp, #160]
+        ldp     x25, x26, [sp, #144]
+        ldp     x23, x24, [sp, #128]
+        ldp     x21, x22, [sp, #112]
+        ldp     x19, x20, [sp, #96]
+        ldp     x29, x30, [sp], #176
+transformer_prefill.early_ret:
+        ret
+        .size   transformer_prefill, . - transformer_prefill
 
 // ----------------------------------------------------------------------------
 // void gqa_attn_range(uint64 layer_kv_base, uint64 pos, uint64 scale_gqa_packed,

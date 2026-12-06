@@ -90,11 +90,14 @@ $(BUILD)/test_math.o: aarch64/test_math.s aarch64/constants.s.inc $(BUILD)/.flag
 $(BUILD)/matmul.o: aarch64/matmul.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/test_math: $(MATH_OBJS) $(BUILD)/matmul.o
-	$(LD) $(LDFLAGS) -o $@ $(MATH_OBJS) $(BUILD)/matmul.o
+$(BUILD)/matmul_i8mm.o: aarch64/matmul_i8mm.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+$(BUILD)/test_math: $(MATH_OBJS) $(BUILD)/matmul.o $(BUILD)/matmul_i8mm.o
+	$(LD) $(LDFLAGS) -o $@ $(MATH_OBJS) $(BUILD)/matmul.o $(BUILD)/matmul_i8mm.o
 
 # Stage 1e/1f: thread pool + transformer + full inference binary
-CORE_OBJS := $(SYS_OBJS) $(BUILD)/tokenizer.o $(BUILD)/pretok.o $(BUILD)/math.o $(BUILD)/matmul.o $(BUILD)/threads.o $(BUILD)/tp_hal_linux.o $(BUILD)/transformer.o
+CORE_OBJS := $(SYS_OBJS) $(BUILD)/tokenizer.o $(BUILD)/pretok.o $(BUILD)/math.o $(BUILD)/matmul.o $(BUILD)/matmul_i8mm.o $(BUILD)/threads.o $(BUILD)/tp_hal_linux.o $(BUILD)/transformer.o
 
 $(BUILD)/threads.o: aarch64/threads.s aarch64/constants.s.inc $(BUILD)/.flags | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
@@ -140,7 +143,7 @@ $(PBUILD)/%.o: aarch64/%.s aarch64/constants.s.inc aarch64/prof.s.inc $(PBUILD)/
 	$(AS) $(PAFLAGS) -o $@ $<
 
 $(PBUILD)/asm-llm-prof: $(PBUILD)/sys_linux.o $(PBUILD)/strutil.o $(PBUILD)/tokenizer.o $(PBUILD)/pretok.o $(PBUILD)/math.o \
-                        $(PBUILD)/matmul.o $(PBUILD)/threads.o $(PBUILD)/tp_hal_linux.o $(PBUILD)/transformer.o \
+                        $(PBUILD)/matmul.o $(PBUILD)/matmul_i8mm.o $(PBUILD)/threads.o $(PBUILD)/tp_hal_linux.o $(PBUILD)/transformer.o \
                         $(PBUILD)/main.o $(PBUILD)/prof.o
 	$(LD) $(LDFLAGS) -o $@ $^
 

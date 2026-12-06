@@ -93,6 +93,8 @@
         .global tp_init
         .global tp_shutdown
         .global tp_matmul_q8_0
+        .global tp_matmul_q8il
+        .global tp_matmul_q8b
         .global tp_gqa_attn
         .global tp_worker_entry             // entered by the HAL's worker start
 
@@ -105,8 +107,11 @@
         .extern tp_hal_free_stack
         .extern tp_hal_usable_cpus
         .extern matmul_q8_0_range
+        .extern matmul_q8il_range
+        .extern matmul_q8b_range
         .extern gqa_attn_range
         .extern quantize_x_q8_0
+        .extern quantize_x_q8b
 
 // ----------------------------------------------------------------------------
 // Internal helper: void tp_calc_spin_ticks(uint64 n, uint64 usable)
@@ -188,6 +193,9 @@ tp_init.no_prev:
         str     wzr, [x9]
         adrp    x9, tp_join_wait
         add     x9, x9, :lo12:tp_join_wait
+        str     wzr, [x9]
+        adrp    x9, tp_job_kind
+        add     x9, x9, :lo12:tp_job_kind
         str     wzr, [x9]
 
         // Clear per-worker 128B-strided ctid slots and stack pointers
@@ -347,8 +355,8 @@ tp_worker_entry.exit:
 // ----------------------------------------------------------------------------
 // Internal helper: void tp_run_claims(uint32 expected_tag)   w0 = expected_tag
 // Dynamically claims [start, end) chunks from 64-bit tp_claim_word via CAS,
-// executes matmul_q8_0_range or gqa_attn_range, and updates tp_claim_done.
-// If this chunk completes M total items, performs Dekker 2 wake on tp_claim_done.
+// dispatches by tp_job_kind (0=q8_0, 1=gqa_attn, 2=q8il, 3=q8b), and updates
+// tp_claim_done. If this chunk completes M total items, performs Dekker 2 wake.
 // Preserves x19-x29, d8-d15 per AAPCS64.
 // ----------------------------------------------------------------------------
         .type   tp_run_claims, %function
@@ -401,15 +409,29 @@ tp_run_claims.claimed:
         adrp    x9, tp_W
         add     x9, x9, :lo12:tp_W
         ldr     x0, [x9]                        // tp_W (or layer_kv_base)
-        ldr     x1, [x9, #8]                    // tp_x (or pos)
+        ldr     x1, [x9, #8]                    // tp_x (or pos, or B_M_packed)
         ldr     x2, [x9, #16]                   // tp_out (or scale_gqa_packed)
-        tbnz    x8, #48, tp_run_claims.do_attn
-
+        ldr     w10, [x9, #40]                  // tp_job_kind
+        cmp     w10, #1
+        b.eq    tp_run_claims.do_attn
         ldr     x3, [x9, #32]                   // tp_K (offset +32 from tp_W)
-        mov     x1, #0                          // x unused by Q8 matmul path
         mov     x4, x11                         // r0 = start
         mov     x5, x13                         // r1 = end
+        cmp     w10, #2
+        b.eq    tp_run_claims.do_q8il
+        cmp     w10, #3
+        b.eq    tp_run_claims.do_q8b
+        mov     x1, #0                          // x unused by Q8 matmul path
         bl      matmul_q8_0_range
+        b       tp_run_claims.chunk_done
+
+tp_run_claims.do_q8il:
+        mov     x1, #0                          // x unused by Q8IL matmul path
+        bl      matmul_q8il_range
+        b       tp_run_claims.chunk_done
+
+tp_run_claims.do_q8b:
+        bl      matmul_q8b_range                // x1 = tp_x = B_M_packed
         b       tp_run_claims.chunk_done
 
 tp_run_claims.do_attn:
@@ -611,6 +633,9 @@ tp_shutdown.join_done:
         adrp    x8, tp_join_wait
         add     x8, x8, :lo12:tp_join_wait
         str     wzr, [x8]
+        adrp    x8, tp_job_kind
+        add     x8, x8, :lo12:tp_job_kind
+        str     wzr, [x8]
 tp_shutdown.ret:
         ldp     x21, x22, [sp, #32]
         ldp     x19, x20, [sp, #16]
@@ -619,18 +644,42 @@ tp_shutdown.ret:
         .size   tp_shutdown, . - tp_shutdown
 
 // ----------------------------------------------------------------------------
-// void tp_matmul_q8_0(const void *W, const float *x, float *out,
-//                     uint64 M, uint64 K)
-// x0=W, x1=x, x2=out, x3=M, x4=K
+// Internal helper: void tp_store_q8_chunk(uint64 M, uint64 N)
+// Computes chunk = align4(max(16, ceil(M / (4 * N)))) so every worker chunk
+// starts on a 4-row q8il panel boundary, and stores it to tp_chunk.
+// Frameless leaf (clobbers x8-x11).
 // ----------------------------------------------------------------------------
-        .type   tp_matmul_q8_0, %function
-tp_matmul_q8_0:
-        stp     x29, x30, [sp, #-48]!
+        .type   tp_store_q8_chunk, %function
+tp_store_q8_chunk:
+        lsl     x9, x1, #2                      // denom = 4 * N
+        sub     x10, x9, #1
+        add     x10, x0, x10
+        udiv    x10, x10, x9
+        cmp     x10, #16
+        mov     x11, #16
+        csel    x10, x11, x10, lo
+        add     x10, x10, #3
+        and     x10, x10, #-4                   // 4-row panel aligned
+        adrp    x8, tp_chunk
+        add     x8, x8, :lo12:tp_chunk
+        str     x10, [x8]
+        ret
+        .size   tp_store_q8_chunk, . - tp_store_q8_chunk
+
+// ----------------------------------------------------------------------------
+// Internal shared body for tp_matmul_q8_0 (w5=0) and tp_matmul_q8il (w5=2).
+// x0=W, x1=x, x2=out, x3=M, x4=K, w5=job_kind
+// ----------------------------------------------------------------------------
+        .type   tp_matmul_q8_common, %function
+tp_matmul_q8_common:
+        stp     x29, x30, [sp, #-64]!
         mov     x29, sp
-        stp     x20, x21, [sp, #16]
-        stp     x22, x23, [sp, #32]
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
 
         // Quantize x ONCE for all workers
+        mov     w19, w5                         // job_kind (0 or 2)
         mov     x20, x0                         // W
         mov     x21, x2                         // out
         mov     x22, x3                         // M
@@ -643,50 +692,146 @@ tp_matmul_q8_0:
         add     x8, x8, :lo12:tp_n_threads
         ldr     x9, [x8]                        // n_threads
         cmp     x9, #1
-        b.le    tp_matmul_q8_0.single
-        cbz     x22, tp_matmul_q8_0.single      // M == 0 -> single
+        b.le    tp_matmul_q8_common.single
+        cbz     x22, tp_matmul_q8_common.single // M == 0 -> single
         lsr     x10, x22, #24
-        cbnz    x10, tp_matmul_q8_0.single      // M > 0xFFFFFF -> single
+        cbnz    x10, tp_matmul_q8_common.single // M > 0xFFFFFF -> single
 
         adrp    x8, tp_W
         add     x8, x8, :lo12:tp_W
         str     x20, [x8]                       // tp_W
-        str     xzr, [x8, #8]                   // tp_x (unused by Q8 path)
+        str     xzr, [x8, #8]                   // tp_x (unused by Q8/Q8IL path)
         str     x21, [x8, #16]                  // tp_out
         str     x22, [x8, #24]                  // tp_M
         str     x23, [x8, #32]                  // tp_K
+        str     w19, [x8, #40]                  // tp_job_kind (0 or 2)
 
-        // chunk = max(16, ceil(M / (4 * N)))
-        lsl     x9, x9, #2                      // denom = 4 * N
-        sub     x10, x9, #1
-        add     x10, x22, x10
-        udiv    x10, x10, x9
-        cmp     x10, #16
-        mov     x11, #16
-        csel    x10, x11, x10, lo
-        adrp    x8, tp_chunk
-        add     x8, x8, :lo12:tp_chunk
-        str     x10, [x8]
+        mov     x0, x22                         // M
+        mov     x1, x9                          // N
+        bl      tp_store_q8_chunk
 
         mov     x0, x22                         // M
         mov     x1, #0                          // is_attn = 0
-        ldp     x22, x23, [sp, #32]
-        ldp     x20, x21, [sp, #16]
-        ldp     x29, x30, [sp], #48
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #64
         b       tp_dispatch_and_join
 
-tp_matmul_q8_0.single:
+tp_matmul_q8_common.single:
         mov     x0, x20                         // W
-        mov     x1, #0                          // x (unused by Q8 path)
+        mov     x1, #0                          // x (unused by Q8/Q8IL path)
         mov     x2, x21                         // out
         mov     x3, x23                         // K
         mov     x4, #0                          // r0 = 0
         mov     x5, x22                         // r1 = M
-        ldp     x22, x23, [sp, #32]
-        ldp     x20, x21, [sp, #16]
-        ldp     x29, x30, [sp], #48
+        cmp     w19, #0
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #64
+        b.ne    matmul_q8il_range
         b       matmul_q8_0_range
+        .size   tp_matmul_q8_common, . - tp_matmul_q8_common
+
+// ----------------------------------------------------------------------------
+// void tp_matmul_q8_0(const void *W, const float *x, float *out,
+//                     uint64 M, uint64 K)
+// x0=W, x1=x, x2=out, x3=M, x4=K
+// ----------------------------------------------------------------------------
+        .type   tp_matmul_q8_0, %function
+tp_matmul_q8_0:
+        mov     w5, #0
+        b       tp_matmul_q8_common
         .size   tp_matmul_q8_0, . - tp_matmul_q8_0
+
+// ----------------------------------------------------------------------------
+// void tp_matmul_q8il(const void *W_il, const float *x, float *out,
+//                     uint64 M, uint64 K)
+// x0=W_il, x1=x, x2=out, x3=M, x4=K
+// ----------------------------------------------------------------------------
+        .type   tp_matmul_q8il, %function
+tp_matmul_q8il:
+        mov     w5, #2
+        b       tp_matmul_q8_common
+        .size   tp_matmul_q8il, . - tp_matmul_q8il
+
+// ----------------------------------------------------------------------------
+// void tp_matmul_q8b(const void *W_il, const float *X_batch, float *out,
+//                    uint64 B_M_packed, uint64 K)
+// x0=W_il, x1=X_batch, x2=out, x3=(B<<32)|M, x4=K
+// ----------------------------------------------------------------------------
+        .type   tp_matmul_q8b, %function
+tp_matmul_q8b:
+        lsr     x9, x3, #32                     // B = B_M_packed >> 32
+        mov     w10, w3                         // M = B_M_packed & 0xFFFFFFFF
+        cbz     x9, tp_matmul_q8b.early_ret
+        cbz     x10, tp_matmul_q8b.early_ret
+
+        stp     x29, x30, [sp, #-64]!
+        mov     x29, sp
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+
+        mov     x19, x0                         // W_il
+        mov     x20, x3                         // B_M_packed
+        mov     x21, x2                         // out
+        mov     x22, x10                        // M
+        mov     x23, x4                         // K
+
+        // Quantize X_batch[0..B-1] ONCE for all workers
+        mov     x0, x1                          // X_batch
+        mov     x1, x9                          // B
+        mov     x2, x23                         // K
+        bl      quantize_x_q8b
+
+        adrp    x8, tp_n_threads
+        add     x8, x8, :lo12:tp_n_threads
+        ldr     x9, [x8]                        // n_threads
+        cmp     x9, #1
+        b.le    tp_matmul_q8b.single
+        lsr     x10, x22, #24
+        cbnz    x10, tp_matmul_q8b.single       // M > 0xFFFFFF -> single
+
+        adrp    x8, tp_W
+        add     x8, x8, :lo12:tp_W
+        str     x19, [x8]                       // tp_W = W_il
+        str     x20, [x8, #8]                   // tp_x = B_M_packed
+        str     x21, [x8, #16]                  // tp_out = out
+        str     x22, [x8, #24]                  // tp_M = M
+        str     x23, [x8, #32]                  // tp_K = K
+        mov     w10, #3
+        str     w10, [x8, #40]                  // tp_job_kind = 3 (q8b)
+
+        mov     x0, x22                         // M
+        mov     x1, x9                          // N
+        bl      tp_store_q8_chunk
+
+        mov     x0, x22                         // M
+        mov     x1, #0                          // is_attn = 0
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #64
+        b       tp_dispatch_and_join
+
+tp_matmul_q8b.single:
+        mov     x0, x19                         // W_il
+        mov     x1, x20                         // B_M_packed
+        mov     x2, x21                         // out
+        mov     x3, x23                         // K
+        mov     x4, #0                          // r0 = 0
+        mov     x5, x22                         // r1 = M
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #64
+        b       matmul_q8b_range
+
+tp_matmul_q8b.early_ret:
+        ret
+        .size   tp_matmul_q8b, . - tp_matmul_q8b
 
 // ----------------------------------------------------------------------------
 // void tp_gqa_attn(uint64 layer_kv_base, uint64 pos, uint64 scale_gqa_packed,
@@ -711,6 +856,8 @@ tp_gqa_attn:
         str     x2, [x8, #16]                   // tp_out = scale_gqa_packed
         str     x3, [x8, #24]                   // tp_M = n_heads
         str     xzr, [x8, #32]                  // tp_K = 0
+        mov     w10, #1
+        str     w10, [x8, #40]                  // tp_job_kind = 1 (gqa_attn)
 
         mov     x10, #1
         adrp    x8, tp_chunk
@@ -731,7 +878,7 @@ tp_gqa_attn.single:
 // 128-byte cache-line-separated .bss layout (zero false sharing on Apple/Neoverse)
 // ----------------------------------------------------------------------------
         .bss
-        // Line 0: read-mostly dispatch metadata (tp_W..tp_K contiguous at +0..+32)
+        // Line 0: read-mostly dispatch metadata (tp_W..tp_job_kind contiguous at +0..+40)
         .balign 128
 tp_gen:         .space 4
 tp_stop:        .space 4
@@ -743,6 +890,7 @@ tp_x:           .space 8
 tp_out:         .space 8
 tp_M:           .space 8
 tp_K:           .space 8
+tp_job_kind:    .space 4
 
         // Line 1: Dekker 1 worker sleeper count
         .balign 128

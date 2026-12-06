@@ -4,7 +4,7 @@
 //   v1 matmul_4row_shared  — 4 rows/group, x-block loaded once per block
 //   v2 matmul_4row_unshare — 4 rows/group, each row loads its own x-block
 // Prints one ns value per line: shapes A,B,C × v0..v2 (A-v0, A-v1, A-v2, B-v0, ...).
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
 
         .extern g_fp16_scales
@@ -269,7 +269,7 @@ m4s.grp:
         add     x0, x5, x3
         add     x1, x7, x3
         add     x2, x10, x3
-        mov     x18, x12
+        mov     x17, x12
         mov     x15, x13
         movi    v16.4s, #0
         movi    v17.4s, #0
@@ -277,8 +277,8 @@ m4s.grp:
         movi    v19.4s, #0
         mov     x6, x23
 m4s.blk:
-        ldr     q14, [x18], #16
-        ldr     q15, [x18], #16
+        ldr     q14, [x17], #16
+        ldr     q15, [x17], #16
         ldr     s6, [x15], #4
         ROW_BLK v8, s16, x19, x9
         ROW_BLK v9, s17, x5, x0
@@ -369,7 +369,7 @@ m4u.grp:
         add     x0, x5, x3
         add     x1, x7, x3
         add     x2, x10, x3
-        mov     x18, x12                         // per-row xq cursor (resets by
+        mov     x17, x12                         // per-row xq cursor (resets by
         mov     x15, x13                         // wrapping? NO — see note below)
         movi    v16.4s, #0
         movi    v17.4s, #0
@@ -377,11 +377,11 @@ m4u.grp:
         movi    v19.4s, #0
         mov     x6, x23
 m4u.blk:
-        ROW_BLK_U v8, s16, x19, x9, x18
-        ROW_BLK_U v9, s17, x5, x0, x18
-        ROW_BLK_U v10, s18, x7, x1, x18
-        ROW_BLK_U v11, s19, x10, x2, x18
-        add     x18, x18, #32
+        ROW_BLK_U v8, s16, x19, x9, x17
+        ROW_BLK_U v9, s17, x5, x0, x17
+        ROW_BLK_U v10, s18, x7, x1, x17
+        ROW_BLK_U v11, s19, x10, x2, x17
+        add     x17, x17, #32
         add     x15, x15, #4
         subs    x6, x6, #1
         b.ne    m4u.blk
@@ -411,3 +411,5 @@ shape_I:        .quad 3, 20, 20, 20
         .balign 64
 bm_W:           .space 8
 bm_OUT:         .space 8
+
+        .section .note.GNU-stack,"",@progbits

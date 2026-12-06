@@ -149,4 +149,6 @@ $(PBUILD)/asm-llm-prof: $(PBUILD)/sys_linux.o $(PBUILD)/strutil.o $(PBUILD)/toke
 
 $(PBUILD)/prof.o: aarch64/prof.s aarch64/constants.s.inc aarch64/prof.s.inc $(PBUILD)/.flags | $(PBUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
-.PHONY: prof
+.PHONY: prof test-all
+test-all:
+	bash aarch64/tests/run_all_tests.sh

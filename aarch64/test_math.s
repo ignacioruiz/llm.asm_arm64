@@ -11,7 +11,7 @@
 //         [13 sm13_out] [4 sm4_out] [1 sm1_out]
 // ============================================================================
 
-        .arch   armv8.2-a+dotprod+fp16
+        .arch   armv8.2-a+dotprod
         .include "constants.s.inc"
 
         .extern sys_write_all
@@ -275,8 +275,10 @@ tm.do_rope:
 
 // sm_copy_run(src, dst, n): copy n floats src->dst then softmax(dst, n).
 sm_copy_run:
-        stp     x29, x30, [sp, #-32]!
+        stp     x29, x30, [sp, #-48]!
+        mov     x29, sp
         stp     x20, x21, [sp, #16]
+        str     x22, [sp, #32]
         mov     x20, x0                         // src
         mov     x21, x1                         // dst
         mov     x22, x2                         // n
@@ -292,8 +294,9 @@ sm_copy_run.call:
         mov     x0, x21
         mov     x1, x22
         bl      softmax
+        ldr     x22, [sp, #32]
         ldp     x20, x21, [sp, #16]
-        ldp     x29, x30, [sp], #32
+        ldp     x29, x30, [sp], #48
         ret
 
 // ----------------------------------------------------------------------------
@@ -326,3 +329,5 @@ out_sm1:        .space 4
         .section .rodata
 f_theta:        .float 1000000.0
 f_eps:          .float 1.0e-6
+
+        .section .note.GNU-stack,"",@progbits

@@ -1,0 +1,75 @@
+=== COMMAND: /home/ubuntu/llm.asm_arm64/aarch64/build-prof/asm-llm-prof -m /mnt/huge/qwen3-0.6b-q8_0.asmbin -p "<W1_PROMPT>" -n 64 -t 4 --print-tokens --fast --no-i8mm ===
+=== STDERR (timings + phase CSV) ===
+[asm-llm] --fast: q8il interleaved weights + 4x4 prefill (NOT bit-exact with x86)
+PROMPT_TOKENS:151644,872,198,7985,264,11682,3019,553,3019,11116,369,27815,20282,67,1384,16002,11,2670,4734,21595,323,84798,151645,198,151644,77091,198,151667,271,151668,271
+GEN_TOKENS:8420,748,264,3070,67,10111,11,3019,14319,29208,11116,369,27815,20282,67,1384,16002,97219,2670,3070,46385,21595,323,84798,334,13,1096,11116,5711,3070,16,15,15,70,315,19828,97219,3070,16,15,15,70,315,3015,97219,3070,16,15,15,70,315,13163,97219,3070,16,15,15,70,315,40480,97219,323,3070,16
+[asm-llm] prefill: 31 tok in 70.85 ms (437.54 tok/s)
+[asm-llm] decode : 64 tok in 471.49 ms (133.62 tok/s, threads=4)
+# ctx,phase,ns,calls,ns_per_call
+prefill,embed,70221,9,7802
+prefill,rope_cs,11111,8,1388
+prefill,in_norm,245704,224,1096
+prefill,qkv,14737147,224,65790
+prefill,qk_norm,632380,868,728
+prefill,rope,304990,868,351
+prefill,kv_copy,2217667,868,2554
+prefill,attention,3741928,868,4310
+prefill,o_proj,8772828,224,39164
+prefill,post_norm,204471,224,912
+prefill,gate_up,21007096,224,93781
+prefill,silu,4579204,224,20442
+prefill,down_proj,12607774,224,56284
+prefill,final_norm,4709,1,4709
+prefill,lm_head,1763061,1,1763061
+prefill,sample,152,1,152
+decode,embed,517792,63,8218
+decode,rope_cs,35226,63,559
+decode,in_norm,938276,1764,531
+decode,qkv,83553032,1764,47365
+decode,qk_norm,1433026,1764,812
+decode,rope,676963,1764,383
+decode,kv_copy,4991543,1764,2829
+decode,attention,28378933,1764,16087
+decode,o_proj,45323449,1764,25693
+decode,post_norm,569096,1764,322
+decode,gate_up,122903861,1764,69673
+decode,silu,8866277,1764,5026
+decode,down_proj,65283228,1764,37008
+decode,final_norm,36393,63,577
+decode,lm_head,103486165,63,1642637
+decode,sample,4558940,65,70137
+
+=== STDOUT (generated text + folded flamegraph) ===
+Here’s a **detailed, step-by-step recipe for baking sourdough bread**, including **exact measurements and timings**. This recipe uses **100g of flour**, **100g of water**, **100g of sugar**, **100g of yeast**, and **1
+prefill;transformer_forward;embed 70221
+prefill;transformer_forward;rope_cs 11111
+prefill;transformer_forward;in_norm 245704
+prefill;transformer_forward;qkv 14737147
+prefill;transformer_forward;qk_norm 632380
+prefill;transformer_forward;rope 304990
+prefill;transformer_forward;kv_copy 2217667
+prefill;transformer_forward;attention 3741928
+prefill;transformer_forward;o_proj 8772828
+prefill;transformer_forward;post_norm 204471
+prefill;transformer_forward;gate_up 21007096
+prefill;transformer_forward;silu 4579204
+prefill;transformer_forward;down_proj 12607774
+prefill;transformer_forward;final_norm 4709
+prefill;transformer_forward;lm_head 1763061
+prefill;transformer_forward;sample 152
+decode;transformer_forward;embed 517792
+decode;transformer_forward;rope_cs 35226
+decode;transformer_forward;in_norm 938276
+decode;transformer_forward;qkv 83553032
+decode;transformer_forward;qk_norm 1433026
+decode;transformer_forward;rope 676963
+decode;transformer_forward;kv_copy 4991543
+decode;transformer_forward;attention 28378933
+decode;transformer_forward;o_proj 45323449
+decode;transformer_forward;post_norm 569096
+decode;transformer_forward;gate_up 122903861
+decode;transformer_forward;silu 8866277
+decode;transformer_forward;down_proj 65283228
+decode;transformer_forward;final_norm 36393
+decode;transformer_forward;lm_head 103486165
+decode;transformer_forward;sample 4558940

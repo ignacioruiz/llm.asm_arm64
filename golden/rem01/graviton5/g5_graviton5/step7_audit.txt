@@ -1,0 +1,352 @@
+=== STEP 7 AUTOMATED AUDIT REPORT ===
+bench_g5_gate.sh exit_code : 0
+bench_g5_gate.sh wall_time : 740.288 s (12.34 min)
+total_script_wall (to audit): 757.599 s (12.63 min)
+
+--- W2 Prompt Token Count Check (scripts/g5_w2_prompt.txt) ---
+g5_w2_prompt.txt token_count = 329 (llama-bench pp used N_PROMPT=512)
+[asm-llm] prefill: 329 tok in 1339.55 ms (245.61 tok/s)
+
+--- /proc/meminfo Snapshots ---
+[BEFORE bench_g5_gate.sh]
+MemTotal:       32206460 kB
+MemFree:        22195852 kB
+MemAvailable:   30016640 kB
+Shmem:           1416340 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+[AFTER bench_g5_gate.sh]
+MemTotal:       32206460 kB
+MemFree:        22164696 kB
+MemAvailable:   30023216 kB
+Shmem:           1416348 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+[AFTER asm-llm-prof]
+MemTotal:       32206460 kB
+MemFree:        21414128 kB
+MemAvailable:   29272760 kB
+Shmem:           1416348 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+
+--- GEN_TOKENS Determinism Audit (raw_runs.csv, sha256[:12]) ---
+  exact         t=1  reps=7 unique_shas=['3a43c5fa4464'] -> OK
+  exact         t=2  reps=7 unique_shas=['3a43c5fa4464'] -> OK
+  exact         t=4  reps=7 unique_shas=['3a43c5fa4464'] -> OK
+  exact         t=8  reps=7 unique_shas=['3a43c5fa4464'] -> OK
+  exact         t=16 reps=7 unique_shas=['3a43c5fa4464'] -> OK
+  fast          t=1  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  fast          t=2  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  fast          t=4  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  fast          t=8  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  fast          t=16 reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  fast_no_i8mm  t=1  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  fast_no_i8mm  t=2  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  fast_no_i8mm  t=4  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  fast_no_i8mm  t=8  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  fast_no_i8mm  t=16 reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  thp_fast      t=1  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  thp_fast      t=2  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  thp_fast      t=4  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  thp_fast      t=8  reps=7 unique_shas=['f3f8c124e17e'] -> OK
+  thp_fast      t=16 reps=7 unique_shas=['f3f8c124e17e'] -> OK
+
+Cross-variant GEN_TOKENS hash comparison (raw_runs.csv 12-hex prefix):
+  exact        : ['3a43c5fa4464']
+  fast         : ['f3f8c124e17e']
+  fast_no_i8mm : ['f3f8c124e17e']
+  thp_fast     : ['f3f8c124e17e']
+  fast == fast_no_i8mm == thp_fast : PASS (['f3f8c124e17e'])
+  exact vs fast                    : DIFFERS (expected: bit-exact vs 4-lane accumulator)
+  overall per-cell 7/7 determinism : PASS
+
+--- Statistical Summary & §3.5 Drift Guard (|med(r5..r7) - med(r1..r3)| / med(r1..r3) < 3.0%) ---
+variant        t metric   n      med      min      max     iqr      sd    cv%   med1_3   med5_7  drift% guard 
+exact          1 prefill  7    39.88    39.48    40.41    0.75    0.35   0.89    39.88    40.02    0.35 PASS  
+exact          1 decode   7    32.89    32.59    33.32    0.51    0.27   0.82    32.89    32.78    0.33 PASS  
+exact          2 prefill  7    69.54    68.11    70.63    1.91    0.97   1.40    70.33    68.42    2.72 PASS  
+exact          2 decode   7    57.62    55.20    58.67    1.34    1.14   1.98    57.92    56.95    1.67 PASS  
+exact          4 prefill  7   121.66   120.18   122.14    1.49    0.78   0.64   121.66   120.56    0.90 PASS  
+exact          4 decode   7   101.63    99.63   103.74    2.45    1.43   1.41   100.77   101.93    1.15 PASS  
+exact          8 prefill  7   200.50   198.56   201.97    0.85    1.05   0.52   201.31   200.46    0.42 PASS  
+exact          8 decode   7   167.40   156.21   170.04    6.10    4.79   2.88   170.01   166.49    2.07 PASS  
+exact         16 prefill  7   240.15   238.29   243.25    2.24    1.61   0.67   239.22   241.46    0.94 PASS  
+exact         16 decode   7   202.22   181.20   204.32   13.88    8.87   4.51   189.81   203.69    7.31 FLAG  
+fast           1 prefill  7   144.47   142.66   145.31    2.41    1.08   0.75   144.68   144.29    0.27 PASS  
+fast           1 decode   7    48.64    48.30    49.25    0.44    0.31   0.65    48.53    48.64    0.23 PASS  
+fast           2 prefill  7   252.66   249.19   255.04    1.37    1.76   0.70   253.21   251.84    0.54 PASS  
+fast           2 decode   7    83.87    81.46    87.18    4.35    2.38   2.82    82.60    83.87    1.54 PASS  
+fast           4 prefill  7   410.88   405.02   421.56    4.68    5.10   1.24   409.91   414.59    1.14 PASS  
+fast           4 decode   7   137.80   129.53   142.85    8.78    4.85   3.53   141.72   136.34    3.80 FLAG  
+fast           8 prefill  7   573.00   547.82   595.61   28.37   16.70   2.91   579.93   573.00    1.19 PASS  
+fast           8 decode   7   196.15   183.44   200.13    8.27    5.95   3.05   191.09   199.36    4.33 FLAG  
+fast          16 prefill  7   634.49   619.93   661.66   31.77   16.50   2.58   634.49   657.35    3.60 FLAG  
+fast          16 decode   7   192.14   183.39   193.87    8.68    4.53   2.39   193.11   192.14    0.50 PASS  
+fast_no_i8mm   1 prefill  7   124.05   123.59   125.10    0.83    0.54   0.43   124.05   123.77    0.23 PASS  
+fast_no_i8mm   1 decode   7    48.93    47.22    49.57    1.16    0.83   1.69    49.52    48.36    2.34 PASS  
+fast_no_i8mm   2 prefill  7   217.65   209.22   218.38    5.68    3.51   1.63   217.77   217.65    0.06 PASS  
+fast_no_i8mm   2 decode   7    85.50    81.12    87.48    2.29    2.09   2.45    86.49    85.45    1.20 PASS  
+fast_no_i8mm   4 prefill  7   358.63   348.55   367.43    8.13    6.07   1.69   362.90   354.77    2.24 PASS  
+fast_no_i8mm   4 decode   7   135.41   129.66   142.44   11.12    5.28   3.89   137.95   130.43    5.45 FLAG  
+fast_no_i8mm   8 prefill  7   529.60   524.93   549.17   14.10    9.14   1.71   528.81   540.69    2.25 PASS  
+fast_no_i8mm   8 decode   7   190.79   173.63   198.75   14.01    9.11   4.85   181.33   195.34    7.73 FLAG  
+fast_no_i8mm  16 prefill  7   658.70   628.77   666.80   11.87   12.86   1.96   664.53   658.70    0.88 PASS  
+fast_no_i8mm  16 decode   7   191.04   176.89   195.58    5.45    6.55   3.44   195.03   191.04    2.05 PASS  
+thp_fast       1 prefill  7   144.40   140.15   146.29    2.85    2.09   1.45   143.98   145.25    0.88 PASS  
+thp_fast       1 decode   7    48.31    47.62    49.79    1.35    0.77   1.58    48.78    48.31    0.96 PASS  
+thp_fast       2 prefill  7   250.26   241.71   252.92    7.78    4.31   1.73   250.26   251.99    0.69 PASS  
+thp_fast       2 decode   7    82.37    81.13    89.52    5.34    3.19   3.80    81.67    82.51    1.03 PASS  
+thp_fast       4 prefill  7   419.68   411.27   438.94   14.41    9.60   2.27   426.69   419.68    1.64 PASS  
+thp_fast       4 decode   7   146.08   139.08   148.46    6.33    3.51   2.42   141.78   148.11    4.46 FLAG  
+thp_fast       8 prefill  7   607.14   586.01   623.97   18.59   13.41   2.22   592.60   607.14    2.45 PASS  
+thp_fast       8 decode   7   204.67   194.49   207.38    8.47    4.89   2.41   205.86   200.76    2.48 PASS  
+thp_fast      16 prefill  7   663.62   648.35   674.39   22.20   10.62   1.60   663.62   657.58    0.91 PASS  
+thp_fast      16 decode   7   193.98   187.54   201.47    7.96    4.94   2.55   188.83   196.79    4.22 FLAG  
+
+Drift guard summary (>= 3.0%): 8 / 40 cells flagged
+  FLAGGED: variant=exact t=16 metric=decode drift=7.31%
+  FLAGGED: variant=fast t=4 metric=decode drift=3.80%
+  FLAGGED: variant=fast t=8 metric=decode drift=4.33%
+  FLAGGED: variant=fast t=16 metric=prefill drift=3.60%
+  FLAGGED: variant=fast_no_i8mm t=4 metric=decode drift=5.45%
+  FLAGGED: variant=fast_no_i8mm t=8 metric=decode drift=7.73%
+  FLAGGED: variant=thp_fast t=4 metric=decode drift=4.46%
+  FLAGGED: variant=thp_fast t=16 metric=decode drift=4.22%
+
+--- Equal-Bytes Decode Ratios vs llama-bench (BW_NORM=1.0, notes/06 §12) ---
+ t       llama_tg    exact  ex/lla     fast  fa/lla  no_i8mm  ni/lla thp_fast  th/lla
+ 1   46.07+/-0.41    32.89  0.714x    48.64  1.056x    48.93  1.062x    48.31  1.049x
+ 2   77.86+/-0.95    57.62  0.740x    83.87  1.077x    85.50  1.098x    82.37  1.058x
+ 4  132.91+/-2.77   101.63  0.765x   137.80  1.037x   135.41  1.019x   146.08  1.099x
+ 8  183.44+/-4.98   167.40  0.913x   196.15  1.069x   190.79  1.040x   204.67  1.116x
+16  186.75+/-9.14   202.22  1.083x   192.14  1.029x   191.04  1.023x   193.98  1.039x
+
+--- asm-llm-prof Phase Profile Summary ---
+## prof exact t=1: wall_prefill=679.91ms (31 tok) | wall_decode=Nonems (None tok, 63 forwards) | instr_decode=1879.02ms
+   buckets (decode): matmuls=95.34% (28.436 ms/fwd) | attn_blk=3.89% (1.159 ms/fwd) | rmsnorm=0.05% (0.014 ms/fwd) | other(embed/silu/sample)=0.73% (0.217 ms/fwd)
+   phase          ms_tot  share%   calls   us/call   ms/fwd  ms/64tok
+   embed           0.326    0.02      63      5.17    0.005     0.005
+   rope_cs         0.035    0.00      63      0.56    0.001     0.001
+   in_norm         0.309    0.02    1764      0.17    0.005     0.005
+   qkv           355.222   18.90    1764    201.37    5.638     5.550
+   qk_norm         1.273    0.07    1764      0.72    0.020     0.020
+   rope            0.564    0.03    1764      0.32    0.009     0.009
+   kv_copy         6.279    0.33    1764      3.56    0.100     0.098
+   attention      64.856    3.45    1764     36.77    1.029     1.013
+   o_proj        181.526    9.66    1764    102.91    2.881     2.836
+   post_norm       0.565    0.03    1764      0.32    0.009     0.009
+   gate_up       526.088   28.00    1764    298.24    8.351     8.220
+   silu            8.839    0.47    1764      5.01    0.140     0.138
+   down_proj     271.260   14.44    1764    153.78    4.306     4.238
+   final_norm      0.009    0.00      63      0.15    0.000     0.000
+   lm_head       457.369   24.34      63   7259.83    7.260     7.146
+   sample          4.496    0.24      65     69.17    0.071     0.070
+   prefill summary: instr=679.96ms matmuls=97.21%
+
+## prof exact t=4: wall_prefill=233.31ms (31 tok) | wall_decode=Nonems (None tok, 63 forwards) | instr_decode=623.44ms
+   buckets (decode): matmuls=91.86% (9.090 ms/fwd) | attn_blk=5.78% (0.572 ms/fwd) | rmsnorm=0.17% (0.017 ms/fwd) | other(embed/silu/sample)=2.19% (0.217 ms/fwd)
+   phase          ms_tot  share%   calls   us/call   ms/fwd  ms/64tok
+   embed           0.330    0.05      63      5.24    0.005     0.005
+   rope_cs         0.032    0.01      63      0.51    0.001     0.001
+   in_norm         0.472    0.08    1764      0.27    0.007     0.007
+   qkv           117.603   18.86    1764     66.67    1.867     1.838
+   qk_norm         1.337    0.21    1764      0.76    0.021     0.021
+   rope            0.662    0.11    1764      0.38    0.011     0.010
+   kv_copy         5.969    0.96    1764      3.38    0.095     0.093
+   attention      28.013    4.49    1764     15.88    0.445     0.438
+   o_proj         62.082    9.96    1764     35.19    0.985     0.970
+   post_norm       0.590    0.09    1764      0.33    0.009     0.009
+   gate_up       172.673   27.70    1764     97.89    2.741     2.698
+   silu            8.835    1.42    1764      5.01    0.140     0.138
+   down_proj      91.453   14.67    1764     51.84    1.452     1.429
+   final_norm      0.015    0.00      63      0.24    0.000     0.000
+   lm_head       128.872   20.67      63   2045.58    2.046     2.014
+   sample          4.507    0.72      65     69.34    0.072     0.070
+   prefill summary: instr=233.35ms matmuls=94.08%
+
+## prof exact t=16: wall_prefill=117.17ms (31 tok) | wall_decode=Nonems (None tok, 63 forwards) | instr_decode=320.31ms
+   buckets (decode): matmuls=88.99% (4.524 ms/fwd) | attn_blk=6.32% (0.321 ms/fwd) | rmsnorm=0.38% (0.019 ms/fwd) | other(embed/silu/sample)=4.31% (0.219 ms/fwd)
+   phase          ms_tot  share%   calls   us/call   ms/fwd  ms/64tok
+   embed           0.450    0.14      63      7.14    0.007     0.007
+   rope_cs         0.031    0.01      63      0.49    0.000     0.000
+   in_norm         0.591    0.18    1764      0.33    0.009     0.009
+   qkv            56.381   17.60    1764     31.96    0.895     0.881
+   qk_norm         1.427    0.45    1764      0.81    0.023     0.022
+   rope            0.709    0.22    1764      0.40    0.011     0.011
+   kv_copy         5.031    1.57    1764      2.85    0.080     0.079
+   attention      13.037    4.07    1764      7.39    0.207     0.204
+   o_proj         30.114    9.40    1764     17.07    0.478     0.471
+   post_norm       0.615    0.19    1764      0.35    0.010     0.010
+   gate_up        79.929   24.95    1764     45.31    1.269     1.249
+   silu            8.846    2.76    1764      5.01    0.140     0.138
+   down_proj      46.324   14.46    1764     26.26    0.735     0.724
+   final_norm      0.019    0.01      63      0.31    0.000     0.000
+   lm_head        72.290   22.57      63   1147.45    1.147     1.130
+   sample          4.516    1.41      65     69.48    0.072     0.071
+   prefill summary: instr=117.22ms matmuls=90.02%
+
+## prof fast t=1: wall_prefill=158.17ms (31 tok) | wall_decode=Nonems (None tok, 63 forwards) | instr_decode=1284.80ms
+   buckets (decode): matmuls=93.13% (18.992 ms/fwd) | attn_blk=5.67% (1.156 ms/fwd) | rmsnorm=0.12% (0.024 ms/fwd) | other(embed/silu/sample)=1.08% (0.221 ms/fwd)
+   phase          ms_tot  share%   calls   us/call   ms/fwd  ms/64tok
+   embed           0.491    0.04      63      7.79    0.008     0.008
+   rope_cs         0.038    0.00      63      0.60    0.001     0.001
+   in_norm         0.923    0.07    1764      0.52    0.015     0.014
+   qkv           235.332   18.32    1764    133.41    3.735     3.677
+   qk_norm         1.348    0.10    1764      0.76    0.021     0.021
+   rope            0.565    0.04    1764      0.32    0.009     0.009
+   kv_copy         5.736    0.45    1764      3.25    0.091     0.090
+   attention      65.155    5.07    1764     36.94    1.034     1.018
+   o_proj        120.334    9.37    1764     68.22    1.910     1.880
+   post_norm       0.551    0.04    1764      0.31    0.009     0.009
+   gate_up       352.926   27.47    1764    200.07    5.602     5.514
+   silu            8.912    0.69    1764      5.05    0.141     0.139
+   down_proj     177.822   13.84    1764    100.81    2.823     2.778
+   final_norm      0.038    0.00      63      0.61    0.001     0.001
+   lm_head       310.107   24.14      63   4922.33    4.922     4.845
+   sample          4.523    0.35      65     69.59    0.072     0.071
+   prefill summary: instr=158.22ms matmuls=90.37%
+
+## prof fast t=4: wall_prefill=60.71ms (31 tok) | wall_decode=Nonems (None tok, 63 forwards) | instr_decode=472.18ms
+   buckets (decode): matmuls=89.40% (6.700 ms/fwd) | attn_blk=7.31% (0.548 ms/fwd) | rmsnorm=0.33% (0.025 ms/fwd) | other(embed/silu/sample)=2.96% (0.222 ms/fwd)
+   phase          ms_tot  share%   calls   us/call   ms/fwd  ms/64tok
+   embed           0.530    0.11      63      8.41    0.008     0.008
+   rope_cs         0.036    0.01      63      0.56    0.001     0.001
+   in_norm         0.938    0.20    1764      0.53    0.015     0.015
+   qkv            83.848   17.76    1764     47.53    1.331     1.310
+   qk_norm         1.431    0.30    1764      0.81    0.023     0.022
+   rope            0.679    0.14    1764      0.38    0.011     0.011
+   kv_copy         4.702    1.00    1764      2.67    0.075     0.073
+   attention      27.646    5.85    1764     15.67    0.439     0.432
+   o_proj         45.485    9.63    1764     25.79    0.722     0.711
+   post_norm       0.595    0.13    1764      0.34    0.009     0.009
+   gate_up       123.231   26.10    1764     69.86    1.956     1.925
+   silu            8.911    1.89    1764      5.05    0.141     0.139
+   down_proj      65.214   13.81    1764     36.97    1.035     1.019
+   final_norm      0.035    0.01      63      0.56    0.001     0.001
+   lm_head       104.351   22.10      63   1656.37    1.656     1.630
+   sample          4.549    0.96      65     69.98    0.072     0.071
+   prefill summary: instr=60.76ms matmuls=80.38%
+
+## prof fast t=16: wall_prefill=41.83ms (31 tok) | wall_decode=Nonems (None tok, 63 forwards) | instr_decode=336.28ms
+   buckets (decode): matmuls=89.18% (4.760 ms/fwd) | attn_blk=6.11% (0.326 ms/fwd) | rmsnorm=0.50% (0.027 ms/fwd) | other(embed/silu/sample)=4.21% (0.225 ms/fwd)
+   phase          ms_tot  share%   calls   us/call   ms/fwd  ms/64tok
+   embed           0.697    0.21      63     11.06    0.011     0.011
+   rope_cs         0.030    0.01      63      0.48    0.000     0.000
+   in_norm         0.948    0.28    1764      0.54    0.015     0.015
+   qkv            57.881   17.21    1764     32.81    0.919     0.904
+   qk_norm         1.463    0.44    1764      0.83    0.023     0.023
+   rope            0.704    0.21    1764      0.40    0.011     0.011
+   kv_copy         4.238    1.26    1764      2.40    0.067     0.066
+   attention      14.123    4.20    1764      8.01    0.224     0.221
+   o_proj         30.785    9.15    1764     17.45    0.489     0.481
+   post_norm       0.682    0.20    1764      0.39    0.011     0.011
+   gate_up        86.589   25.75    1764     49.09    1.374     1.353
+   silu            8.955    2.66    1764      5.08    0.142     0.140
+   down_proj      46.706   13.89    1764     26.48    0.741     0.730
+   final_norm      0.039    0.01      63      0.63    0.001     0.001
+   lm_head        77.933   23.17      63   1237.04    1.237     1.218
+   sample          4.508    1.34      65     69.36    0.072     0.070
+   prefill summary: instr=41.89ms matmuls=73.73%
+
+## prof fast_no_i8mm t=4: wall_prefill=70.85ms (31 tok) | wall_decode=Nonems (None tok, 63 forwards) | instr_decode=471.55ms
+   buckets (decode): matmuls=89.18% (6.675 ms/fwd) | attn_blk=7.53% (0.564 ms/fwd) | rmsnorm=0.33% (0.025 ms/fwd) | other(embed/silu/sample)=2.96% (0.221 ms/fwd)
+   phase          ms_tot  share%   calls   us/call   ms/fwd  ms/64tok
+   embed           0.518    0.11      63      8.22    0.008     0.008
+   rope_cs         0.035    0.01      63      0.56    0.001     0.001
+   in_norm         0.938    0.20    1764      0.53    0.015     0.015
+   qkv            83.553   17.72    1764     47.37    1.326     1.306
+   qk_norm         1.433    0.30    1764      0.81    0.023     0.022
+   rope            0.677    0.14    1764      0.38    0.011     0.011
+   kv_copy         4.992    1.06    1764      2.83    0.079     0.078
+   attention      28.379    6.02    1764     16.09    0.450     0.443
+   o_proj         45.323    9.61    1764     25.69    0.719     0.708
+   post_norm       0.569    0.12    1764      0.32    0.009     0.009
+   gate_up       122.904   26.06    1764     69.67    1.951     1.920
+   silu            8.866    1.88    1764      5.03    0.141     0.139
+   down_proj      65.283   13.84    1764     37.01    1.036     1.020
+   final_norm      0.036    0.01      63      0.58    0.001     0.001
+   lm_head       103.486   21.95      63   1642.64    1.643     1.617
+   sample          4.559    0.97      65     70.14    0.072     0.071
+   prefill summary: instr=70.90ms matmuls=83.06%
+
+## prof fast_no_i8mm t=16: wall_prefill=40.91ms (31 tok) | wall_decode=Nonems (None tok, 63 forwards) | instr_decode=325.30ms
+   buckets (decode): matmuls=88.83% (4.587 ms/fwd) | attn_blk=6.36% (0.328 ms/fwd) | rmsnorm=0.50% (0.026 ms/fwd) | other(embed/silu/sample)=4.31% (0.223 ms/fwd)
+   phase          ms_tot  share%   calls   us/call   ms/fwd  ms/64tok
+   embed           0.637    0.20      63     10.11    0.010     0.010
+   rope_cs         0.033    0.01      63      0.53    0.001     0.001
+   in_norm         0.937    0.29    1764      0.53    0.015     0.015
+   qkv            56.246   17.29    1764     31.89    0.893     0.879
+   qk_norm         1.457    0.45    1764      0.83    0.023     0.023
+   rope            0.708    0.22    1764      0.40    0.011     0.011
+   kv_copy         4.685    1.44    1764      2.65    0.074     0.073
+   attention      13.790    4.24    1764      7.82    0.219     0.215
+   o_proj         29.747    9.14    1764     16.86    0.472     0.465
+   post_norm       0.653    0.20    1764      0.37    0.010     0.010
+   gate_up        84.366   25.94    1764     47.83    1.339     1.318
+   silu            8.904    2.74    1764      5.05    0.141     0.139
+   down_proj      45.635   14.03    1764     25.87    0.724     0.713
+   final_norm      0.035    0.01      63      0.55    0.001     0.001
+   lm_head        72.974   22.43      63   1158.32    1.158     1.140
+   sample          4.490    1.38      65     69.08    0.071     0.070
+   prefill summary: instr=40.96ms matmuls=73.26%
+
+--- Full SHA-256 of GEN_TOKENS from asm-llm-prof runs ---
+  exact         t=1  sha256=3a43c5fa446430e2ac864ef4bebcfc6d1e711a88231323fcfe2978c0ceebfea7 (prefix12=3a43c5fa4464)
+  exact         t=4  sha256=3a43c5fa446430e2ac864ef4bebcfc6d1e711a88231323fcfe2978c0ceebfea7 (prefix12=3a43c5fa4464)
+  exact         t=16 sha256=3a43c5fa446430e2ac864ef4bebcfc6d1e711a88231323fcfe2978c0ceebfea7 (prefix12=3a43c5fa4464)
+  fast          t=1  sha256=f3f8c124e17e88a057058f7b1e9e6fa786013b9aa20511b582d496f51ec4ed9c (prefix12=f3f8c124e17e)
+  fast          t=4  sha256=f3f8c124e17e88a057058f7b1e9e6fa786013b9aa20511b582d496f51ec4ed9c (prefix12=f3f8c124e17e)
+  fast          t=16 sha256=f3f8c124e17e88a057058f7b1e9e6fa786013b9aa20511b582d496f51ec4ed9c (prefix12=f3f8c124e17e)
+  fast_no_i8mm  t=4  sha256=f3f8c124e17e88a057058f7b1e9e6fa786013b9aa20511b582d496f51ec4ed9c (prefix12=f3f8c124e17e)
+  fast_no_i8mm  t=16 sha256=f3f8c124e17e88a057058f7b1e9e6fa786013b9aa20511b582d496f51ec4ed9c (prefix12=f3f8c124e17e)
+  exact vs fast first token diff index (0-based): 6
+
+--- Output Directory File Manifest (bytes + sha256) ---
+          81  11ea6ff6bc3365a7576c516eb7cfbcd774211828340b4e06501f41c3047810cc  bwprobe.csv
+        4074  571a669627287a5e983bd001387e62c9399ee795d44ab92f7acb2a326139a005  fingerprint.json
+        2379  e13734d57a28ec2667d802872717a9baf2da3a25bf0918319314a5acaaae2010  fingerprint.txt
+        4117  7d45d97dbdb4b725f5b7cf5206afbb0bc32abde87ee8ad5c087a6b24f6b73e38  llama_bench.csv
+        2061  44b5f4ec6f3353b3d7cf3009cedba7c0e67c4a2c85fbbda75639497ba858c876  llama_pp.csv
+        2056  fa9beb151c346e0198bc4e7430f8c9dde29fef44e7aead92ba08908896447773  llama_tg.csv
+        2373  baa6bcc52eda2f69fa369556543f8b514b282b66e2680d39bfd556cf1272849b  lscpu.txt
+        1655  185b12323a5a7f2710a5b0358e9e572b3a9dc30eb4a58837fbf103b96f3c0e56  prof_exact_t1.csv
+        3496  816eb8dc0ea5a3b0b34c2c83780dcd7a0248d176d63928be21b465deff91017c  prof_exact_t1.txt
+        1641  08a91ed180e2422f8762896914b79cf5ff118579194932c6bcfaa0dd425cf7d2  prof_exact_t16.csv
+        3477  11fe9af3d51e49c99ef8613a5d4e80a082936da5fdd79fcdce6c5b34572cb8e4  prof_exact_t16.txt
+        1643  c5a28cc6ca9a09a4f925fbe1953db77e517bc985a980c48bf8cad081f327feed  prof_exact_t4.csv
+        3480  366baeda3804c27d9873e4ade2e86ba6d26d445e09b5661fa3d1e8e834b08bdc  prof_exact_t4.txt
+        1721  2edeacfff183a7c5f074d9943b9ff0674fedb65b411976be1290dc10a3352e0d  prof_fast_no_i8mm_t16.csv
+        3569  c2237edea2b8b972e179ad28c29773109f0152d63bdde2e125f843722ce71ac3  prof_fast_no_i8mm_t16.txt
+        1725  146dcaaf15d8b8061ed6ab357b1bb4dd22869ad67087f989a46963c4409c2fa4  prof_fast_no_i8mm_t4.csv
+        3577  1cee032ef7ee26156e43118be067f4c30a0f310216b49709697c0c88396f412d  prof_fast_no_i8mm_t4.txt
+        1735  0500b049128c4150e8b4d0ea0831ac97e9ba129bf7c538a1436c22bedadc6722  prof_fast_t1.csv
+        3581  938b9859c76d7a06f8d80a2059f56a1bd11449c6c4220b930400c809a109a472  prof_fast_t1.txt
+        1721  130a8126ba257cd4ce197c7eb59e546bd3b93ced982bdecc97849090b19182c4  prof_fast_t16.csv
+        3559  1cf1812ca2403a7b767bf5511976261632431593e5eb524e14870a2847c4f2aa  prof_fast_t16.txt
+        1725  90716001247d151af08eb07d65f08e55c574ad935594ccaca6315bee0ab6135f  prof_fast_t4.csv
+        3567  c8767bbac867c9204b66fe9a849096631124bab9ee4537f05bcfa5d0c85201ff  prof_fast_t4.txt
+        7477  64d00ef8f550342d84234e740dc534c3eba886504fbc14e8d198633504158b2b  raw_runs.csv
+        2391  0e2be8c41fda4398f2f7be28b6deb1c8ed59a4f5357d2b69b1b65e2e38b33004  report.md
+        1295  5a31e6adb4e6dcbc8b6110b0e770e3b9821e7aff2317f888177dee9e400ec00c  summary.csv

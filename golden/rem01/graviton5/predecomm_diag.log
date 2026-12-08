@@ -1,0 +1,1041 @@
+================================================================================
+PRE-DECOMM RUN B START: 2026-12-06T21:42:18Z
+Host: ip-172-31-5-16 | Kernel: Linux ip-172-31-5-16 7.0.0-1021-aws #22~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 14:44:05 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+================================================================================
+
+=== OBJECTIVE 1: Verify Run A Artifacts & System State ===
+--- Removing /tmp/run_predecomm_a.sh if present ---
+-rw-r--r-- 1 ubuntu ubuntu 28818 Dec  6 21:41 /tmp/run_predecomm_b.sh
+After rm -f /tmp/run_predecomm_a.sh:
+-rw-r--r-- 1 ubuntu ubuntu 28818 Dec  6 21:41 /tmp/run_predecomm_b.sh
+
+--- Process check (llama- / asm-llm / bwprobe) ---
+No stale benchmark processes running.
+
+--- Uptime & /proc/meminfo & THP settings ---
+ 21:42:18 up  3:24,  2 users,  load average: 0.00, 0.00, 0.00
+MemTotal:       32206460 kB
+MemFree:        22148388 kB
+MemAvailable:   30022676 kB
+Buffers:           81160 kB
+Cached:          9262396 kB
+SwapCached:            0 kB
+AnonPages:        105260 kB
+Shmem:           1416344 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+THP enabled: always [madvise] never
+THP defrag:  always defer defer+madvise [madvise] never
+--- /mnt/huge & df ---
+total 1415172
+drwxrwxrwt 2 root root        80 Dec  6 19:04 .
+drwxr-xr-x 3 root root      4096 Dec  6 19:04 ..
+-rw-r--r-- 1 root root 643469504 Dec  6 19:04 qwen3-0.6b-q8_0.asmbin
+-rw-r--r-- 1 root root 804753344 Dec  6 19:04 qwen3-0.6b-q8_0.gguf
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  9.1G   19G  33% /
+tmpfs           4.0G  1.4G  2.7G  34% /mnt/huge
+
+--- Directory inventory ---
+-rw-rw-r-- 1 ubuntu ubuntu   1792 Dec  6 21:42 /home/ubuntu/predecomm_diag.log
+-rw-rw-r-- 1 ubuntu ubuntu  53599 Dec  6 20:31 /home/ubuntu/predecomm_pass2.log
+-rw-rw-r-- 1 ubuntu ubuntu  41857 Dec  6 18:48 /home/ubuntu/step3_test_all.log
+-rw-rw-r-- 1 ubuntu ubuntu  48370 Dec  6 18:58 /home/ubuntu/step5_llama_build.log
+-rw-rw-r-- 1 ubuntu ubuntu 112935 Dec  6 19:04 /home/ubuntu/step6_models.log
+-rw-rw-r-- 1 ubuntu ubuntu  37634 Dec  6 19:22 /home/ubuntu/step7_bench_g5.log
+
+/home/ubuntu/g5_graviton5_pass2/:
+total 56
+drwxrwxr-x  2 ubuntu ubuntu 4096 Dec  6 20:22 .
+drwxr-x--- 12 ubuntu ubuntu 4096 Dec  6 21:42 ..
+-rw-rw-r--  1 ubuntu ubuntu   81 Dec  6 20:10 bwprobe.csv
+-rw-rw-r--  1 ubuntu ubuntu 4074 Dec  6 20:22 fingerprint.json
+-rw-rw-r--  1 ubuntu ubuntu 2379 Dec  6 20:10 fingerprint.txt
+-rw-rw-r--  1 ubuntu ubuntu 4118 Dec  6 20:22 llama_bench.csv
+-rw-rw-r--  1 ubuntu ubuntu 2063 Dec  6 20:22 llama_pp.csv
+-rw-rw-r--  1 ubuntu ubuntu 2055 Dec  6 20:22 llama_tg.csv
+-rw-rw-r--  1 ubuntu ubuntu 2373 Dec  6 20:10 lscpu.txt
+-rw-rw-r--  1 ubuntu ubuntu 7475 Dec  6 20:19 raw_runs.csv
+-rw-rw-r--  1 ubuntu ubuntu 2391 Dec  6 20:22 report.md
+-rw-rw-r--  1 ubuntu ubuntu 1296 Dec  6 20:22 summary.csv
+
+/home/ubuntu/g5_predecomm/:
+total 13060
+drwxrwxr-x  2 ubuntu ubuntu     4096 Dec  6 20:30 .
+drwxr-x--- 12 ubuntu ubuntu     4096 Dec  6 21:42 ..
+-rw-rw-r--  1 ubuntu ubuntu     4363 Dec  6 20:23 llama_bench_help.txt
+-rw-rw-r--  1 ubuntu ubuntu      604 Dec  6 20:23 llama_cli_check.csv
+-rw-rw-r--  1 ubuntu ubuntu    46879 Dec  6 20:22 llama_cli_help.txt
+-rw-rw-r--  1 ubuntu ubuntu 13278275 Dec  6 20:23 llama_cli_raw.txt
+-rw-rw-r--  1 ubuntu ubuntu     2058 Dec  6 20:24 llama_pp329.csv
+-rw-rw-r--  1 ubuntu ubuntu     2385 Dec  6 20:31 llama_pp512_ub.csv
+-rw-rw-r--  1 ubuntu ubuntu    14012 Dec  6 20:30 llama_pp_sweep.csv
+
+--- Verbatim: /home/ubuntu/g5_graviton5_pass2/report.md ---
+# Gate-5 Benchmark Report — `aws-graviton5`
+
+## Platform Fingerprint
+| Field | Value |
+|---|---|
+| **Family / Cloud** | `aws-graviton5` (`aws`) |
+| **Timestamp (UTC)** | `2026-12-06T20:10:06Z` |
+| **OS / Kernel** | Ubuntu 24.04.5 LTS — `Linux ip-172-31-5-16 7.0.0-1021-aws #22~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 14:44:05 UTC 2026 aarch64 aarch64` |
+| **Page Size / THP** | `4096 B` / `always [madvise] never` |
+| **CPU / MIDR** | `Neoverse-V3` (`0x00000000410fd841`, `nproc=16`, `aff=16`) |
+| **Caches** | L1d `None`, L2 `None` (sysfs `2048K`), L3 `None` |
+| **HWCAP / ISA** | `0xeff3ffff` / `0x801bf3bf` (`dotprod=True`, `lse=True`, **`i8mm=True`**, `sve2=True`) |
+| **NUMA / Cgroup** | nodes=`0` (count=`1`, auto-interleave=`False`) / cgroup `v2` (`cpu.max=None`) |
+| **BW Probe (2 GB)** | status=`ok`, medians(GB/s)=`{'1': 30.11, '16': 89.31}`, est_weights=`0.633496 GB` |
+| **Repo / Binaries** | `9b0a4e0` (dirty=`False`), `asm-llm=29120 B`, `thp=29232 B` |
+| **Model (.asmbin)** | `v2` `fp16` (`dim=1024`, `layers=28`, `sha256=14dc92c18dfd4182…`) |
+| **Model Mount** | `/mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always` |
+| **llama-bench** | `f6d944f6d` |
+
+## Decode Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama | fast %BW |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 32.96 | 47.38 | 47.15 | 49.39 | 1.00x | 47.73 | 0.99x | 99.7% |
+| 2 | 57.76 | 82.34 | 84.15 | 82.86 | 0.98x | 83.58 | 0.99x | 58.4% |
+| 4 | 100.40 | 133.05 | 135.33 | 142.36 | 0.98x | 134.77 | 0.99x | 94.4% |
+| 8 | 162.61 | 184.82 | 198.43 | 200.35 | 0.93x | 181.57 | 1.02x | 131.1% |
+| 16 | 188.77 | 186.83 | 176.72 | 193.24 | 1.06x | 185.72 | 1.01x | 132.5% |
+
+## Prefill Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 39.70 | 144.18 | 124.29 | 146.60 | 1.16x | 55.14 | 2.61x |
+| 2 | 69.22 | 243.74 | 213.57 | 244.28 | 1.14x | 110.36 | 2.21x |
+| 4 | 120.60 | 404.01 | 361.39 | 407.50 | 1.12x | 216.39 | 1.87x |
+| 8 | 196.40 | 564.42 | 535.48 | 591.74 | 1.05x | 377.01 | 1.50x |
+| 16 | 233.60 | 616.42 | 615.77 | 654.37 | 1.00x | 732.69 | 0.84x |
+
+## Determinism & Parity Guard
+- PASS: fast == fast_no_i8mm == thp_fast identical across all reps/threads (sha=f3f8c124e17e)
+
+--- Verbatim: /home/ubuntu/g5_graviton5_pass2/summary.csv ---
+family,variant,threads,prefill_med_tok_s,decode_med_tok_s,decode_bw_floor_pct,det_ok
+aws-graviton5,exact,1,39.70,32.96,69.3%,1
+aws-graviton5,exact,2,69.22,57.76,41.0%,1
+aws-graviton5,exact,4,120.60,100.40,71.2%,1
+aws-graviton5,exact,8,196.40,162.61,115.3%,1
+aws-graviton5,exact,16,233.60,188.77,133.9%,1
+aws-graviton5,fast,1,144.18,47.38,99.7%,1
+aws-graviton5,fast,2,243.74,82.34,58.4%,1
+aws-graviton5,fast,4,404.01,133.05,94.4%,1
+aws-graviton5,fast,8,564.42,184.82,131.1%,1
+aws-graviton5,fast,16,616.42,186.83,132.5%,1
+aws-graviton5,fast_no_i8mm,1,124.29,47.15,99.2%,1
+aws-graviton5,fast_no_i8mm,2,213.57,84.15,59.7%,1
+aws-graviton5,fast_no_i8mm,4,361.39,135.33,96.0%,1
+aws-graviton5,fast_no_i8mm,8,535.48,198.43,140.8%,1
+aws-graviton5,fast_no_i8mm,16,615.77,176.72,125.4%,1
+aws-graviton5,thp_fast,1,146.60,49.39,103.9%,1
+aws-graviton5,thp_fast,2,244.28,82.86,58.8%,1
+aws-graviton5,thp_fast,4,407.50,142.36,101.0%,1
+aws-graviton5,thp_fast,8,591.74,200.35,142.1%,1
+aws-graviton5,thp_fast,16,654.37,193.24,137.1%,1
+aws-graviton5,llama_bench,1,55.14,47.73,100.4%,NA
+aws-graviton5,llama_bench,2,110.36,83.58,59.3%,NA
+aws-graviton5,llama_bench,4,216.39,134.77,95.6%,NA
+aws-graviton5,llama_bench,8,377.01,181.57,128.8%,NA
+aws-graviton5,llama_bench,16,732.69,185.72,131.7%,NA
+
+--- Verbatim: /home/ubuntu/g5_graviton5_pass2/bwprobe.csv ---
+threads,rep,gb_s
+1,1,29.98
+1,2,30.11
+1,3,30.25
+16,1,89.31
+16,2,114.45
+16,3,87.93
+
+--- Verbatim: /home/ubuntu/g5_graviton5/summary.csv ---
+family,variant,threads,prefill_med_tok_s,decode_med_tok_s,decode_bw_floor_pct,det_ok
+aws-graviton5,exact,1,39.88,32.89,67.5%,1
+aws-graviton5,exact,2,69.54,57.62,41.1%,1
+aws-graviton5,exact,4,121.66,101.63,72.5%,1
+aws-graviton5,exact,8,200.50,167.40,119.5%,1
+aws-graviton5,exact,16,240.15,202.22,144.3%,1
+aws-graviton5,fast,1,144.47,48.64,99.8%,1
+aws-graviton5,fast,2,252.66,83.87,59.9%,1
+aws-graviton5,fast,4,410.88,137.80,98.3%,1
+aws-graviton5,fast,8,573.00,196.15,140.0%,1
+aws-graviton5,fast,16,634.49,192.14,137.1%,1
+aws-graviton5,fast_no_i8mm,1,124.05,48.93,100.4%,1
+aws-graviton5,fast_no_i8mm,2,217.65,85.50,61.0%,1
+aws-graviton5,fast_no_i8mm,4,358.63,135.41,96.6%,1
+aws-graviton5,fast_no_i8mm,8,529.60,190.79,136.2%,1
+aws-graviton5,fast_no_i8mm,16,658.70,191.04,136.3%,1
+aws-graviton5,thp_fast,1,144.40,48.31,99.1%,1
+aws-graviton5,thp_fast,2,250.26,82.37,58.8%,1
+aws-graviton5,thp_fast,4,419.68,146.08,104.2%,1
+aws-graviton5,thp_fast,8,607.14,204.67,146.1%,1
+aws-graviton5,thp_fast,16,663.62,193.98,138.4%,1
+aws-graviton5,llama_bench,1,55.33,46.07,94.5%,NA
+aws-graviton5,llama_bench,2,110.47,77.86,55.6%,NA
+aws-graviton5,llama_bench,4,217.11,132.91,94.8%,NA
+aws-graviton5,llama_bench,8,377.07,183.44,130.9%,NA
+aws-graviton5,llama_bench,16,733.21,186.75,133.3%,NA
+
+--- Verbatim: /home/ubuntu/g5_predecomm/llama_cli_check.csv ---
+threads,source,p_r1,p_r2,p_r3,prompt_eval_med_tps,e_r1,e_r2,e_r3,eval_med_tps,llama_bench_tg64_tps,delta_vs_lb_pct,abs_delta_pct,within_10pct
+1,classic,161.80,163.78,165.49,163.78,43.16,44.41,45.40,44.41,47.73,-6.96%,6.96%,PASS
+2,classic,316.11,312.36,311.63,312.36,74.02,79.33,72.94,74.02,83.58,-11.44%,11.44%,FLAG
+4,classic,600.32,606.24,601.31,601.31,127.99,123.98,121.59,123.98,134.77,-8.01%,8.01%,PASS
+8,classic,1067.40,1074.71,1068.21,1068.21,164.73,177.40,176.19,176.19,181.57,-2.96%,2.96%,PASS
+16,classic,1687.18,1637.55,1672.66,1672.66,168.11,156.73,171.56,168.11,185.72,-9.48%,9.48%,PASS
+
+--- Verbatim: /home/ubuntu/g5_predecomm/llama_pp329.csv ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:23:40Z","5544245056","4543337","59.340843","0.048583"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","2","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:24:14Z","2831467820","3348599","116.194281","0.137449"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:24:31Z","1424101049","1584336","231.023161","0.257126"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","8","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:24:39Z","868281919","227149","378.909211","0.097444"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:24:45Z","513457954","551178","640.754126","0.686872"
+
+--- Verbatim: /home/ubuntu/g5_predecomm/llama_pp512_ub.csv ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","16","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:23Z","1655511520","1127172","309.270067","0.210596"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","32","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:29Z","1569818404","2600492","326.152970","0.539678"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","64","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:36Z","2355648480","1465364","217.349972","0.135026"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","128","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:45Z","2362567651","53872626","216.787544","4.879252"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","256","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:55Z","2319469239","1729127","220.740237","0.164424"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:31:04Z","2318096077","334791","220.870917","0.031231"
+
+--- Verbatim: /home/ubuntu/g5_predecomm/llama_pp_sweep.csv ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:24:49Z","202339479","732360","79.075855","0.285888"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:24:50Z","389697133","1347859","82.115835","0.283336"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:24:53Z","767698252","991664","83.366199","0.107788"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:24:57Z","1518046496","1028813","84.318924","0.057076"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:25:06Z","3022667124","1704074","84.693436","0.047718"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:25:25Z","6279012321","11609674","52.396919","0.096754"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:26:02Z","9752213694","2354417","52.500903","0.012651"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:27:01Z","55039448","293241","290.707207","1.552893"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:27:01Z","102267654","496543","312.910301","1.516569"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:27:02Z","196734521","171817","325.311687","0.283633"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:27:03Z","383898483","162451","333.421526","0.140513"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:27:05Z","761744821","221762","336.070571","0.097063"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:27:10Z","1591457847","599654","206.728716","0.077556"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:27:19Z","2461635928","2001227","207.991874","0.169064"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:27:34Z","17452092","114016","916.826828","5.999792"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:27:34Z","29987478","308988","1067.203425","11.083543"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:27:34Z","54826208","334395","1167.359631","7.111392"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:27:35Z","103885269","111181","1232.129600","1.309184"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:27:35Z","204093311","191328","1254.329096","1.171723"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:27:37Z","422514758","584062","778.672213","1.075474"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:27:39Z","650095511","348971","787.576761","0.421046"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:27:43Z","84213545","539867","189.999421","1.215581"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:27:44Z","168542393","2011416","189.884796","2.260869"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:27:45Z","496412727","1567230","128.926006","0.406847"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:27:48Z","1152504408","1257875","111.062587","0.120976"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:27:55Z","3064153514","2862881","83.546786","0.077998"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:28:13Z","5544500062","2005314","59.338088","0.021450"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:28:46Z","9248959796","2249756","55.357579","0.013448"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:29:42Z","25200108","201356","634.950367","5.080285"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:29:42Z","45848476","100664","697.953918","1.532977"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:29:42Z","124818057","122845","512.746720","0.503761"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:29:43Z","297651619","5244936","430.140494","7.629861"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:29:45Z","776041272","2566443","329.882246","1.090068"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:29:49Z","1407074064","1618092","233.818785","0.268782"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:29:58Z","2344673961","3752381","218.367694","0.348725"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:30:12Z","9594638","206140","1668.214114","35.848134"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:30:12Z","14903827","149765","2147.271411","21.409278"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:30:12Z","74887720","581687","854.653591","6.575447"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:30:13Z","126003708","316032","1015.848218","2.546872"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:30:13Z","228427257","86941","1120.707016","0.426579"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:30:15Z","513352780","597610","640.885506","0.745414"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:18Z","698210066","833927","733.304498","0.873826"
+
+--- Pass 1 vs Pass 2 summary.csv side-by-side comparison ---
+P1 cols: ['family', 'variant', 'threads', 'prefill_med_tok_s', 'decode_med_tok_s', 'decode_bw_floor_pct', 'det_ok']
+P2 cols: ['family', 'variant', 'threads', 'prefill_med_tok_s', 'decode_med_tok_s', 'decode_bw_floor_pct', 'det_ok']
+
+--- Run A formatted summary: llama_pp_sweep.csv ---
+n_prompt n_threads  fa n_batch n_ubatch     avg_ts  stddev_ts
+      16         1   0    2048      512      79.08       0.29
+      32         1   0    2048      512      82.12       0.28
+      64         1   0    2048      512      83.37       0.11
+     128         1   0    2048      512      84.32       0.06
+     256         1   0    2048      512      84.69       0.05
+     329         1   0    2048      512      52.40       0.10
+     512         1   0    2048      512      52.50       0.01
+      16         4   0    2048      512     290.71       1.55
+      32         4   0    2048      512     312.91       1.52
+      64         4   0    2048      512     325.31       0.28
+     128         4   0    2048      512     333.42       0.14
+     256         4   0    2048      512     336.07       0.10
+     329         4   0    2048      512     206.73       0.08
+     512         4   0    2048      512     207.99       0.17
+      16        16   0    2048      512     916.83       6.00
+      32        16   0    2048      512    1067.20      11.08
+      64        16   0    2048      512    1167.36       7.11
+     128        16   0    2048      512    1232.13       1.31
+     256        16   0    2048      512    1254.33       1.17
+     329        16   0    2048      512     778.67       1.08
+     512        16   0    2048      512     787.58       0.42
+      16         1   1    2048      512     190.00       1.22
+      32         1   1    2048      512     189.88       2.26
+      64         1   1    2048      512     128.93       0.41
+     128         1   1    2048      512     111.06       0.12
+     256         1   1    2048      512      83.55       0.08
+     329         1   1    2048      512      59.34       0.02
+     512         1   1    2048      512      55.36       0.01
+      16         4   1    2048      512     634.95       5.08
+      32         4   1    2048      512     697.95       1.53
+      64         4   1    2048      512     512.75       0.50
+     128         4   1    2048      512     430.14       7.63
+     256         4   1    2048      512     329.88       1.09
+     329         4   1    2048      512     233.82       0.27
+     512         4   1    2048      512     218.37       0.35
+      16        16   1    2048      512    1668.21      35.85
+      32        16   1    2048      512    2147.27      21.41
+      64        16   1    2048      512     854.65       6.58
+     128        16   1    2048      512    1015.85       2.55
+     256        16   1    2048      512    1120.71       0.43
+     329        16   1    2048      512     640.89       0.75
+     512        16   1    2048      512     733.30       0.87
+
+--- Inspecting /home/ubuntu/g5_predecomm/llama_cli_raw.txt (non-destructive) ---
+13278275 bytes /home/ubuntu/g5_predecomm/llama_cli_raw.txt
+  116727 13278275 /home/ubuntu/g5_predecomm/llama_cli_raw.txt
+gzipped_bytes=1019674
+total_bytes=13278275 lf_count=116727 cr_count=0 esc_csi_count=330 splitlines=116727 lines_with_cr=0
+--- head(600B escaped) ---
+=== LLAMA-CLI PROBE ===
+--- Probe n=1 flags=['--single-turn', '--simple-io', '--perf'] rc=0 wall=1.931s parsed=None ---
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+
+
+Loading model... 
+
+▄▄ ▄▄
+██ ██
+██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄
+██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██
+--- mid(400B escaped) ---
+D llama_graph_n_input_tensors: input tensor '                attn_inp_kq_mask' [f16, ne = { 40960,     1,     1,     1 }] is used by node 'node_763' (FLASH_ATTN_EXT)
+0.00.130.167 D llama_graph_n_input_tensors: input tensor '                attn_inp_kq_mask' [f16, ne = { 40960,     1,     1,     1 }] is used by node 'node_798' (FLASH_ATTN_EXT)
+0.00.130.167 D llama_graph_n_input_tensors: input tenso
+--- tail(600B escaped) ---
+xit...
+0.01.991.379 I common_memory_breakdown_print: | memory breakdown [MiB] | total   free    self   model   context   compute    unaccounted |
+0.01.991.389 I common_memory_breakdown_print: |   - Host               |                 4705 =   157 +    4480 +      68                |
+0.01.991.394 I common_memory_breakdown_print: |   - CPU_REPACK         |                  603 =   603 +       0 +       0                |
+0.01.991.511 D ~llama_context:        CPU compute buffer size is  68.0176 MiB, matches expectation of  68.0176 MiB
+
+[ Prompt: 1672.7 t/s | Generation: 171.6 t/s ]
+
+
+Exiting...
+
+
+=== TASK 1: True Empirical DRAM Bandwidth Probe (NEON ldp q) ===
+[bwprobe] mode=thp_2m threads=1 smaps_rollup: Rss=2098516 kB AnonPages=-1 kB AnonHugePages=2097152 kB
+  rep 1: 121.480 ms | 35.355 GB/s (32.927 GiB/s)
+  rep 2: 121.259 ms | 35.420 GB/s (32.987 GiB/s)
+  rep 3: 120.755 ms | 35.568 GB/s (33.125 GiB/s)
+  rep 4: 120.410 ms | 35.670 GB/s (33.220 GiB/s)
+  rep 5: 120.643 ms | 35.601 GB/s (33.156 GiB/s)
+[bwprobe] mode=thp_2m threads=1 sink=0x0000000000000000
+[bwprobe] mode=thp_2m threads=2 smaps_rollup: Rss=2098724 kB AnonPages=-1 kB AnonHugePages=2097152 kB
+  rep 1: 64.786 ms | 66.294 GB/s (61.741 GiB/s)
+  rep 2: 70.088 ms | 61.280 GB/s (57.072 GiB/s)
+  rep 3: 69.742 ms | 61.584 GB/s (57.354 GiB/s)
+  rep 4: 69.957 ms | 61.395 GB/s (57.178 GiB/s)
+  rep 5: 66.859 ms | 64.239 GB/s (59.828 GiB/s)
+[bwprobe] mode=thp_2m threads=2 sink=0x0000000000000000
+[bwprobe] mode=thp_2m threads=4 smaps_rollup: Rss=2098740 kB AnonPages=-1 kB AnonHugePages=2097152 kB
+  rep 1: 39.093 ms | 109.866 GB/s (102.320 GiB/s)
+  rep 2: 39.448 ms | 108.876 GB/s (101.399 GiB/s)
+  rep 3: 39.894 ms | 107.660 GB/s (100.266 GiB/s)
+  rep 4: 38.791 ms | 110.722 GB/s (103.118 GiB/s)
+  rep 5: 39.052 ms | 109.979 GB/s (102.426 GiB/s)
+[bwprobe] mode=thp_2m threads=4 sink=0x0000000000000000
+[bwprobe] mode=thp_2m threads=8 smaps_rollup: Rss=2098776 kB AnonPages=-1 kB AnonHugePages=2097152 kB
+  rep 1: 35.549 ms | 120.819 GB/s (112.521 GiB/s)
+  rep 2: 36.396 ms | 118.008 GB/s (109.904 GiB/s)
+  rep 3: 37.714 ms | 113.881 GB/s (106.060 GiB/s)
+  rep 4: 37.152 ms | 115.605 GB/s (107.665 GiB/s)
+  rep 5: 35.139 ms | 122.227 GB/s (113.833 GiB/s)
+[bwprobe] mode=thp_2m threads=8 sink=0x0000000000000000
+[bwprobe] mode=thp_2m threads=16 smaps_rollup: Rss=2098836 kB AnonPages=-1 kB AnonHugePages=2097152 kB
+  rep 1: 40.129 ms | 107.028 GB/s (99.678 GiB/s)
+  rep 2: 37.071 ms | 115.859 GB/s (107.902 GiB/s)
+  rep 3: 37.312 ms | 115.108 GB/s (107.203 GiB/s)
+  rep 4: 37.541 ms | 114.409 GB/s (106.551 GiB/s)
+  rep 5: 33.509 ms | 128.173 GB/s (119.370 GiB/s)
+[bwprobe] mode=thp_2m threads=16 sink=0x0000000000000000
+[bwprobe] mode=pages_4k threads=1 smaps_rollup: Rss=2098740 kB AnonPages=-1 kB AnonHugePages=0 kB
+  rep 1: 127.726 ms | 33.627 GB/s (31.317 GiB/s)
+  rep 2: 127.978 ms | 33.560 GB/s (31.255 GiB/s)
+  rep 3: 128.567 ms | 33.406 GB/s (31.112 GiB/s)
+  rep 4: 122.143 ms | 35.163 GB/s (32.748 GiB/s)
+  rep 5: 120.793 ms | 35.556 GB/s (33.115 GiB/s)
+[bwprobe] mode=pages_4k threads=1 sink=0x0000000000000000
+[bwprobe] mode=pages_4k threads=2 smaps_rollup: Rss=2098744 kB AnonPages=-1 kB AnonHugePages=0 kB
+  rep 1: 64.921 ms | 66.157 GB/s (61.613 GiB/s)
+  rep 2: 64.990 ms | 66.087 GB/s (61.548 GiB/s)
+  rep 3: 64.060 ms | 67.046 GB/s (62.442 GiB/s)
+  rep 4: 64.719 ms | 66.363 GB/s (61.806 GiB/s)
+  rep 5: 65.038 ms | 66.038 GB/s (61.503 GiB/s)
+[bwprobe] mode=pages_4k threads=2 sink=0x0000000000000000
+[bwprobe] mode=pages_4k threads=4 smaps_rollup: Rss=2098744 kB AnonPages=-1 kB AnonHugePages=0 kB
+  rep 1: 42.462 ms | 101.149 GB/s (94.202 GiB/s)
+  rep 2: 40.960 ms | 104.858 GB/s (97.657 GiB/s)
+  rep 3: 39.772 ms | 107.990 GB/s (100.573 GiB/s)
+  rep 4: 38.936 ms | 110.308 GB/s (102.733 GiB/s)
+  rep 5: 39.334 ms | 109.192 GB/s (101.693 GiB/s)
+[bwprobe] mode=pages_4k threads=4 sink=0x0000000000000000
+[bwprobe] mode=pages_4k threads=8 smaps_rollup: Rss=2098780 kB AnonPages=-1 kB AnonHugePages=0 kB
+  rep 1: 41.853 ms | 102.620 GB/s (95.572 GiB/s)
+  rep 2: 46.443 ms | 92.478 GB/s (86.126 GiB/s)
+  rep 3: 34.358 ms | 125.007 GB/s (116.422 GiB/s)
+  rep 4: 32.091 ms | 133.837 GB/s (124.646 GiB/s)
+  rep 5: 33.321 ms | 128.898 GB/s (120.045 GiB/s)
+[bwprobe] mode=pages_4k threads=8 sink=0x0000000000000000
+[bwprobe] mode=pages_4k threads=16 smaps_rollup: Rss=2098840 kB AnonPages=-1 kB AnonHugePages=0 kB
+  rep 1: 41.729 ms | 102.926 GB/s (95.857 GiB/s)
+  rep 2: 37.649 ms | 114.079 GB/s (106.245 GiB/s)
+  rep 3: 39.591 ms | 108.482 GB/s (101.032 GiB/s)
+  rep 4: 34.617 ms | 124.070 GB/s (115.549 GiB/s)
+  rep 5: 36.650 ms | 117.188 GB/s (109.140 GiB/s)
+[bwprobe] mode=pages_4k threads=16 sink=0x0000000000000000
+
+--- Verbatim /home/ubuntu/g5_predecomm/bwprobe_neon.csv ---
+mode,threads,rep,bytes,elapsed_ms,gb_s,gib_s,anon_huge_kb
+thp_2m,1,1,4294967296,121.480,35.355,32.927,2097152
+thp_2m,1,2,4294967296,121.259,35.420,32.987,2097152
+thp_2m,1,3,4294967296,120.755,35.568,33.125,2097152
+thp_2m,1,4,4294967296,120.410,35.670,33.220,2097152
+thp_2m,1,5,4294967296,120.643,35.601,33.156,2097152
+thp_2m,2,1,4294967296,64.786,66.294,61.741,2097152
+thp_2m,2,2,4294967296,70.088,61.280,57.072,2097152
+thp_2m,2,3,4294967296,69.742,61.584,57.354,2097152
+thp_2m,2,4,4294967296,69.957,61.395,57.178,2097152
+thp_2m,2,5,4294967296,66.859,64.239,59.828,2097152
+thp_2m,4,1,4294967296,39.093,109.866,102.320,2097152
+thp_2m,4,2,4294967296,39.448,108.876,101.399,2097152
+thp_2m,4,3,4294967296,39.894,107.660,100.266,2097152
+thp_2m,4,4,4294967296,38.791,110.722,103.118,2097152
+thp_2m,4,5,4294967296,39.052,109.979,102.426,2097152
+thp_2m,8,1,4294967296,35.549,120.819,112.521,2097152
+thp_2m,8,2,4294967296,36.396,118.008,109.904,2097152
+thp_2m,8,3,4294967296,37.714,113.881,106.060,2097152
+thp_2m,8,4,4294967296,37.152,115.605,107.665,2097152
+thp_2m,8,5,4294967296,35.139,122.227,113.833,2097152
+thp_2m,16,1,4294967296,40.129,107.028,99.678,2097152
+thp_2m,16,2,4294967296,37.071,115.859,107.902,2097152
+thp_2m,16,3,4294967296,37.312,115.108,107.203,2097152
+thp_2m,16,4,4294967296,37.541,114.409,106.551,2097152
+thp_2m,16,5,4294967296,33.509,128.173,119.370,2097152
+pages_4k,1,1,4294967296,127.726,33.627,31.317,0
+pages_4k,1,2,4294967296,127.978,33.560,31.255,0
+pages_4k,1,3,4294967296,128.567,33.406,31.112,0
+pages_4k,1,4,4294967296,122.143,35.163,32.748,0
+pages_4k,1,5,4294967296,120.793,35.556,33.115,0
+pages_4k,2,1,4294967296,64.921,66.157,61.613,0
+pages_4k,2,2,4294967296,64.990,66.087,61.548,0
+pages_4k,2,3,4294967296,64.060,67.046,62.442,0
+pages_4k,2,4,4294967296,64.719,66.363,61.806,0
+pages_4k,2,5,4294967296,65.038,66.038,61.503,0
+pages_4k,4,1,4294967296,42.462,101.149,94.202,0
+pages_4k,4,2,4294967296,40.960,104.858,97.657,0
+pages_4k,4,3,4294967296,39.772,107.990,100.573,0
+pages_4k,4,4,4294967296,38.936,110.308,102.733,0
+pages_4k,4,5,4294967296,39.334,109.192,101.693,0
+pages_4k,8,1,4294967296,41.853,102.620,95.572,0
+pages_4k,8,2,4294967296,46.443,92.478,86.126,0
+pages_4k,8,3,4294967296,34.358,125.007,116.422,0
+pages_4k,8,4,4294967296,32.091,133.837,124.646,0
+pages_4k,8,5,4294967296,33.321,128.898,120.045,0
+pages_4k,16,1,4294967296,41.729,102.926,95.857,0
+pages_4k,16,2,4294967296,37.649,114.079,106.245,0
+pages_4k,16,3,4294967296,39.591,108.482,101.032,0
+pages_4k,16,4,4294967296,34.617,124.070,115.549,0
+pages_4k,16,5,4294967296,36.650,117.188,109.140,0
+
+--- Summary table: bwprobe_neon.csv ---
+    mode threads  med_GB/s  min_GB/s  max_GB/s  med_GiB/s   med_ms AnonHugePages_kB
+  thp_2m       1    35.568    35.355    35.670     33.125  120.755          2097152
+  thp_2m       2    61.584    61.280    66.294     57.354   69.742          2097152
+  thp_2m       4   109.866   107.660   110.722    102.320   39.093          2097152
+  thp_2m       8   118.008   113.881   122.227    109.904   36.396          2097152
+  thp_2m      16   115.108   107.028   128.173    107.203   37.312          2097152
+pages_4k       1    33.627    33.406    35.556     31.317  127.726                0
+pages_4k       2    66.157    66.038    67.046     61.613   64.921                0
+pages_4k       4   107.990   101.149   110.308    100.573   39.772                0
+pages_4k       8   125.007    92.478   133.837    116.422   34.358                0
+pages_4k      16   114.079   102.926   124.070    106.245   37.649                0
+
+=== TASK 2: Secondary Non-SVE llama-bench (f6d944f6) Build & Diagnostic ===
+--- llama.cpp git HEAD ---
+f6d944f6d5d3fd08e21414811d592a68d1f2c558
+--- Existing build-llama CMakeCache ISA flags (read-only reference) ---
+GGML_CPU_ARM_ARCH:STRING=
+GGML_CPU_KLEIDIAI:BOOL=OFF
+GGML_NATIVE:BOOL=ON
+GGML_OPENMP:BOOL=OFF
+GGML_OPENMP_FETCH:BOOL=OFF
+GGML_OPENMP_ENABLED:INTERNAL=OFF
+//Test HAVE_DOTPROD
+HAVE_DOTPROD:INTERNAL=1
+//Test HAVE_FP16_VECTOR_ARITHMETIC
+HAVE_FP16_VECTOR_ARITHMETIC:INTERNAL=1
+//Test HAVE_MATMUL_INT8
+HAVE_MATMUL_INT8:INTERNAL=1
+//Test HAVE_SME
+HAVE_SME:INTERNAL=
+//Test HAVE_SVE
+HAVE_SVE:INTERNAL=1
+
+--- Configuring /home/ubuntu/build-llama-nosve ---
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- llama.cpp version: 1.1.0-dev
+CMAKE_BUILD_TYPE=Release
+-- Found Git: /usr/bin/git (found version "2.43.0") 
+-- The ASM compiler identification is GNU
+-- Found assembler: /usr/bin/cc
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Warning: ccache not found - consider installing it for faster compilation or disable this warning with GGML_CCACHE=OFF
+-- CMAKE_SYSTEM_PROCESSOR: aarch64
+-- GGML_SYSTEM_ARCH: ARM
+-- Including CPU backend
+-- ARM detected
+-- Performing Test GGML_COMPILER_SUPPORTS_FP16_FORMAT_I3E
+-- Performing Test GGML_COMPILER_SUPPORTS_FP16_FORMAT_I3E - Failed
+-- Checking for ARM features using flags:
+--   -march=armv8.2-a+dotprod+fp16+i8mm
+-- Performing Test HAVE_DOTPROD
+-- Performing Test HAVE_DOTPROD - Success
+-- Performing Test HAVE_SVE
+-- Performing Test HAVE_SVE - Failed
+-- Performing Test HAVE_MATMUL_INT8
+-- Performing Test HAVE_MATMUL_INT8 - Success
+-- Performing Test HAVE_FMA
+-- Performing Test HAVE_FMA - Success
+-- Performing Test HAVE_FP16_VECTOR_ARITHMETIC
+-- Performing Test HAVE_FP16_VECTOR_ARITHMETIC - Success
+-- Performing Test HAVE_SME
+-- Performing Test HAVE_SME - Failed
+-- Adding CPU backend variant ggml-cpu: -march=armv8.2-a+dotprod+fp16+i8mm 
+-- ggml version: 1.1.1
+-- ggml commit:  f6d944f6d
+-- Could NOT find OpenSSL, try to set the path to OpenSSL root folder in the system variable OPENSSL_ROOT_DIR (missing: OPENSSL_CRYPTO_LIBRARY OPENSSL_INCLUDE_DIR) 
+CMake Warning at vendor/cpp-httplib/CMakeLists.txt:154 (message):
+  OpenSSL not found, HTTPS support disabled
+
+
+-- Generating embedded license file for target: llama-app
+-- Configuring done (0.7s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/ubuntu/build-llama-nosve
+
+--- CMakeCache.txt ISA / ARM / SVE entries in build-llama-nosve ---
+GGML_CPU_ARM_ARCH:STRING=armv8.2-a+dotprod+fp16+i8mm
+GGML_CPU_KLEIDIAI:BOOL=OFF
+GGML_NATIVE:BOOL=OFF
+GGML_OPENMP:BOOL=OFF
+GGML_OPENMP_FETCH:BOOL=OFF
+GGML_OPENMP_ENABLED:INTERNAL=OFF
+//Test HAVE_DOTPROD
+HAVE_DOTPROD:INTERNAL=1
+//Test HAVE_FP16_VECTOR_ARITHMETIC
+HAVE_FP16_VECTOR_ARITHMETIC:INTERNAL=1
+//Test HAVE_MATMUL_INT8
+HAVE_MATMUL_INT8:INTERNAL=1
+//Test HAVE_SME
+HAVE_SME:INTERNAL=
+//Test HAVE_SVE
+HAVE_SVE:INTERNAL=
+--- Checking ggml-cpu compile flags in build.ninja ---
+  FLAGS = -O3 -DNDEBUG -std=gnu11 -fPIC -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -march=armv8.2-a+dotprod+fp16+i8mm
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=armv8.2-a+dotprod+fp16+i8mm
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=armv8.2-a+dotprod+fp16+i8mm
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=armv8.2-a+dotprod+fp16+i8mm
+  FLAGS = -O3 -DNDEBUG -std=gnu11 -fPIC -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -march=armv8.2-a+dotprod+fp16+i8mm
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=armv8.2-a+dotprod+fp16+i8mm
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=armv8.2-a+dotprod+fp16+i8mm
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=armv8.2-a+dotprod+fp16+i8mm
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=armv8.2-a+dotprod+fp16+i8mm
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=armv8.2-a+dotprod+fp16+i8mm
+
+--- Building /home/ubuntu/build-llama-nosve/bin/llama-bench (-j16) ---
+[1/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/hbm.cpp.o
+[2/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-threading.cpp.o
+[3/150] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-dl.cpp.o
+[4/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml.cpp.o
+[5/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/traits.cpp.o
+[6/150] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-alloc.c.o
+[7/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/amx.cpp.o
+[8/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.cpp.o
+[9/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/mmq.cpp.o
+[10/150] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.c.o
+[11/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+[12/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-opt.cpp.o
+[13/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled.cpp.o
+[14/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/vec.cpp.o
+[15/150] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o
+[16/150] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/quants.c.o
+[17/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/binary-ops.cpp.o
+[18/150] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/arm/quants.c.o
+[19/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend.cpp.o
+[20/150] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml.c.o
+[21/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/unary-ops.cpp.o
+[22/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/arm/repack.cpp.o
+[23/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/llamafile/sgemm.cpp.o
+[24/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o
+[25/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/gguf.cpp.o
+[26/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o
+[27/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx.o
+[28/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o
+[29/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o
+[30/150] Building CXX object src/CMakeFiles/llama.dir/llama.cpp.o
+[31/150] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-quants.c.o
+[32/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o
+[33/150] Linking CXX shared library bin/libggml-base.so.1.1.1
+[34/150] Creating library symlink bin/libggml-base.so.1 bin/libggml-base.so
+[35/150] Building CXX object src/CMakeFiles/llama.dir/llama-cparams.cpp.o
+[36/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o
+[37/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/repack.cpp.o
+[38/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o
+[39/150] Building CXX object src/CMakeFiles/llama.dir/llama-hparams.cpp.o
+[40/150] Building CXX object src/CMakeFiles/llama.dir/llama-adapter.cpp.o
+[41/150] Building CXX object src/CMakeFiles/llama.dir/llama-io.cpp.o
+[42/150] Building CXX object src/CMakeFiles/llama.dir/llama-impl.cpp.o
+[43/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o
+[44/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o
+[45/150] Building CXX object src/CMakeFiles/llama.dir/llama-chat.cpp.o
+[46/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o
+[47/150] Building CXX object src/CMakeFiles/llama.dir/llama-batch.cpp.o
+[48/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o
+[49/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa.cpp.o
+[50/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-iswa.cpp.o
+[51/150] Building CXX object src/CMakeFiles/llama.dir/llama-arch.cpp.o
+[52/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa-iswa.cpp.o
+[53/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory.cpp.o
+[54/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-msa.cpp.o
+[55/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o
+[56/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ops.cpp.o
+[57/150] Linking CXX shared library bin/libggml-cpu.so.1.1.1
+[58/150] Creating library symlink bin/libggml-cpu.so.1 bin/libggml-cpu.so
+[59/150] Linking CXX shared library bin/libggml.so.1.1.1
+[60/150] Creating library symlink bin/libggml.so.1 bin/libggml.so
+[61/150] Building CXX object src/CMakeFiles/llama.dir/llama-mmap.cpp.o
+[62/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid.cpp.o
+[63/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-iswa.cpp.o
+[64/150] Building CXX object src/CMakeFiles/llama.dir/llama-model-saver.cpp.o
+[65/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory-recurrent.cpp.o
+[66/150] Building CXX object common/CMakeFiles/llama-common-base.dir/build-info.cpp.o
+[67/150] Linking CXX static library common/libllama-common-base.a
+[68/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-idx.cpp.o
+[69/150] Building CXX object src/CMakeFiles/llama.dir/llama-moe-cache.cpp.o
+[70/150] Building CXX object src/CMakeFiles/llama.dir/llama-graph.cpp.o
+[71/150] Building CXX object src/CMakeFiles/llama.dir/llama-context.cpp.o
+[72/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/parsers.cpp.o
+[73/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsv4.cpp.o
+[74/150] Building CXX object src/CMakeFiles/llama.dir/llama-grammar.cpp.o
+[75/150] Building CXX object src/CMakeFiles/llama.dir/llama-sampler.cpp.o
+[76/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/cohere2moe.cpp.o
+[77/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/functionary-v3-2.cpp.o
+[78/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o
+[79/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/deepseek.cpp.o
+[80/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gigachat-v3.cpp.o
+[81/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gemma4.cpp.o
+[82/150] Building CXX object src/CMakeFiles/llama.dir/llama-vocab.cpp.o
+[83/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gpt-oss.cpp.o
+[84/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/harmony-xml.cpp.o
+[85/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/inkling.cpp.o
+[86/150] Building CXX object src/CMakeFiles/llama.dir/llama-model-loader.cpp.o
+[87/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k2.cpp.o
+[88/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/k2-horizon.cpp.o
+[89/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k3.cpp.o
+[90/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ling3.cpp.o
+[91/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/lfm2.cpp.o
+[92/150] Building CXX object src/CMakeFiles/llama.dir/unicode.cpp.o
+[93/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/llm-jp-harmony.cpp.o
+[94/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minicpm5.cpp.o
+[95/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minimax-m3.cpp.o
+[96/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ministral3.cpp.o
+[97/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-glimmer.cpp.o
+[98/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/translate-gemma.cpp.o
+[99/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-spark.cpp.o
+[100/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/qwen3-coder.cpp.o
+[101/150] Building CXX object src/CMakeFiles/llama.dir/llama-quant.cpp.o
+[102/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-helpers.cpp.o
+[103/150] Building CXX object common/CMakeFiles/llama-common.dir/console.cpp.o
+[104/150] Building CXX object src/CMakeFiles/llama.dir/llama-model.cpp.o
+[105/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-generator.cpp.o
+[106/150] Building CXX object common/CMakeFiles/llama-common.dir/file-lock.cpp.o
+[107/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-tts-norm.cpp.o
+[108/150] Building CXX object common/CMakeFiles/llama-common.dir/imatrix-loader.cpp.o
+[109/150] Building CXX object common/CMakeFiles/llama-common.dir/llguidance.cpp.o
+[110/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-peg-parser.cpp.o
+[111/150] Building CXX object common/CMakeFiles/llama-common.dir/log.cpp.o
+[112/150] Building CXX object common/CMakeFiles/llama-common.dir/ngram-cache.cpp.o
+[113/150] Building CXX object common/CMakeFiles/llama-common.dir/fit.cpp.o
+[114/150] Building CXX object common/CMakeFiles/llama-common.dir/json-schema.cpp.o
+[115/150] Building CXX object common/CMakeFiles/llama-common.dir/ngram-mod.cpp.o
+[116/150] Building CXX object common/CMakeFiles/llama-common.dir/debug.cpp.o
+[117/150] Building CXX object common/CMakeFiles/llama-common.dir/ngram-map.cpp.o
+[118/150] Building CXX object common/CMakeFiles/llama-common.dir/hf-cache.cpp.o
+[119/150] Building CXX object common/CMakeFiles/llama-common.dir/subproc.cpp.o
+[120/150] Building CXX object src/CMakeFiles/llama.dir/unicode-data.cpp.o
+[121/150] Building CXX object common/CMakeFiles/llama-common.dir/unicode.cpp.o
+[122/150] Linking CXX shared library bin/libllama.so.1.1.0
+[123/150] Creating library symlink bin/libllama.so.1 bin/libllama.so
+[124/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-diff-analyzer.cpp.o
+[125/150] Building CXX object common/CMakeFiles/llama-common.dir/reasoning-budget.cpp.o
+[126/150] Building CXX object common/CMakeFiles/llama-common.dir/trie.cpp.o
+[127/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/lexer.cpp.o
+[128/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/string.cpp.o
+[129/150] Building CXX object common/CMakeFiles/llama-common.dir/common.cpp.o
+[130/150] Building CXX object tools/llama-bench/CMakeFiles/llama-bench.dir/main.cpp.o
+[131/150] Building CXX object common/CMakeFiles/llama-common.dir/sampling.cpp.o
+[132/150] Building CXX object common/CMakeFiles/llama-common.dir/chat.cpp.o
+[133/150] Building CXX object common/CMakeFiles/llama-common.dir/json.cpp.o
+[134/150] Building CXX object common/CMakeFiles/llama-common.dir/json-schema-to-grammar.cpp.o
+[135/150] Building CXX object common/CMakeFiles/llama-common.dir/download.cpp.o
+[136/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/parser.cpp.o
+[137/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/caps.cpp.o
+[138/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/runtime.cpp.o
+[139/150] Building CXX object vendor/cpp-httplib/CMakeFiles/cpp-httplib.dir/httplib.cpp.o
+[140/150] Linking CXX static library vendor/cpp-httplib/libcpp-httplib.a
+[141/150] Building CXX object common/CMakeFiles/llama-common.dir/peg-parser.cpp.o
+[142/150] Building CXX object common/CMakeFiles/llama-common.dir/preset.cpp.o
+[143/150] Building CXX object common/CMakeFiles/llama-common.dir/speculative.cpp.o
+[144/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/value.cpp.o
+[145/150] Building CXX object tools/llama-bench/CMakeFiles/llama-bench-impl.dir/llama-bench.cpp.o
+[146/150] Building CXX object common/CMakeFiles/llama-common.dir/arg.cpp.o
+[147/150] Linking CXX shared library bin/libllama-common.so.1.1.0
+[148/150] Creating library symlink bin/libllama-common.so.1 bin/libllama-common.so
+[149/150] Linking CXX shared library bin/libllama-bench-impl.so
+[150/150] Linking CXX executable bin/llama-bench
+
+--- Verifying binaries, ldd, and SVE instruction scan (build-llama vs build-llama-nosve) ---
+total 13964
+drwxrwxr-x  2 ubuntu ubuntu    4096 Dec  6 21:42 .
+drwxrwxr-x 15 ubuntu ubuntu    4096 Dec  6 21:42 ..
+lrwxrwxrwx  1 ubuntu ubuntu      17 Dec  6 21:42 libggml-base.so -> libggml-base.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      21 Dec  6 21:42 libggml-base.so.1 -> libggml-base.so.1.1.1
+-rwxrwxr-x  1 ubuntu ubuntu  880312 Dec  6 21:42 libggml-base.so.1.1.1
+lrwxrwxrwx  1 ubuntu ubuntu      16 Dec  6 21:42 libggml-cpu.so -> libggml-cpu.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      20 Dec  6 21:42 libggml-cpu.so.1 -> libggml-cpu.so.1.1.1
+-rwxrwxr-x  1 ubuntu ubuntu 1137424 Dec  6 21:42 libggml-cpu.so.1.1.1
+lrwxrwxrwx  1 ubuntu ubuntu      12 Dec  6 21:42 libggml.so -> libggml.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      16 Dec  6 21:42 libggml.so.1 -> libggml.so.1.1.1
+-rwxrwxr-x  1 ubuntu ubuntu   78392 Dec  6 21:42 libggml.so.1.1.1
+-rwxrwxr-x  1 ubuntu ubuntu  477600 Dec  6 21:42 libllama-bench-impl.so
+lrwxrwxrwx  1 ubuntu ubuntu      20 Dec  6 21:42 libllama-common.so -> libllama-common.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      24 Dec  6 21:42 libllama-common.so.1 -> libllama-common.so.1.1.0
+-rwxrwxr-x  1 ubuntu ubuntu 6147736 Dec  6 21:42 libllama-common.so.1.1.0
+lrwxrwxrwx  1 ubuntu ubuntu      13 Dec  6 21:42 libllama.so -> libllama.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      17 Dec  6 21:42 libllama.so.1 -> libllama.so.1.1.0
+-rwxrwxr-x  1 ubuntu ubuntu 5680448 Dec  6 21:42 libllama.so.1.1.0
+-rwxrwxr-x  1 ubuntu ubuntu   72456 Dec  6 21:42 llama-bench
+	linux-vdso.so.1 (0x0000f1e6e03bc000)
+	libllama-bench-impl.so => /home/ubuntu/build-llama-nosve/bin/libllama-bench-impl.so (0x0000f1e6e02d0000)
+	libstdc++.so.6 => /lib/aarch64-linux-gnu/libstdc++.so.6 (0x0000f1e6e0040000)
+	libgcc_s.so.1 => /lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000f1e6e0000000)
+	libc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x0000f1e6dfe40000)
+	/lib/ld-linux-aarch64.so.1 (0x0000f1e6e0380000)
+	libllama-common.so.1 => /home/ubuntu/build-llama-nosve/bin/libllama-common.so.1 (0x0000f1e6df960000)
+	libllama.so.1 => /home/ubuntu/build-llama-nosve/bin/libllama.so.1 (0x0000f1e6df4c0000)
+	libggml.so.1 => /home/ubuntu/build-llama-nosve/bin/libggml.so.1 (0x0000f1e6df490000)
+	libggml-base.so.1 => /home/ubuntu/build-llama-nosve/bin/libggml-base.so.1 (0x0000f1e6df3b0000)
+	libm.so.6 => /lib/aarch64-linux-gnu/libm.so.6 (0x0000f1e6df300000)
+	libggml-cpu.so.1 => /home/ubuntu/build-llama-nosve/bin/libggml-cpu.so.1 (0x0000f1e6df170000)
+72456 /home/ubuntu/build-llama-nosve/bin/llama-bench
+851f72735aa608e59b42accc2dc1736a64c3c087298970fe860bcebe552584b4  /home/ubuntu/build-llama-nosve/bin/llama-bench
+ISA_scan /home/ubuntu/build-llama/bin/libggml-cpu.so: sve_insns=12450 i8mm_insns=402 dotprod_insns=1246
+ISA_scan /home/ubuntu/build-llama/bin/llama-bench: sve_insns=0 i8mm_insns=0 dotprod_insns=0
+ISA_scan /home/ubuntu/build-llama-nosve/bin/libggml-cpu.so: sve_insns=0 i8mm_insns=284 dotprod_insns=1140
+ISA_scan /home/ubuntu/build-llama-nosve/bin/llama-bench: sve_insns=0 i8mm_insns=0 dotprod_insns=0
+
+--- llama-bench --help flash-attn check ---
+  -hf, -hfr, --hf-repo <user>/<model>[:quant]       Hugging Face model repository; quant is optional, case-insensitive
+                                                    default to Q4_K_M, or falls back to the first file in the repo if Q4_K_M doesn't exist.
+                                                    example: ggml-org/GLM-4.7-Flash-GGUF:Q4_K_M
+                                                    (default: unused)
+  -hff, --hf-file <file>                            Hugging Face model file. If specified, it will override the quant in --hf-repo
+--
+  -mg, --main-gpu <i>                               (default: 0)
+  -nkvo, --no-kv-offload <0|1>                      (default: 0)
+  -fa, --flash-attn <on|off|auto>                   (default: auto)
+  -dev, --device <dev0/dev1/...>                    (default: auto)
+  -lm, --load-mode <auto|none|mmap|mlock|mmap+mlock|dio> (default: auto)
+
+--- Running nosve tg64 (-p 0 -n 64 -ngl 0 -r 5 -t 1,2,4,8,16) ---
+[nosve tg64] t=1 ...
+  -> p="0" n="64" t="1" fa="-1" avg_ts="46.621261" stddev_ts="0.601808"
+[nosve tg64] t=2 ...
+  -> p="0" n="64" t="2" fa="-1" avg_ts="79.463506" stddev_ts="1.110444"
+[nosve tg64] t=4 ...
+  -> p="0" n="64" t="4" fa="-1" avg_ts="134.370492" stddev_ts="2.911562"
+[nosve tg64] t=8 ...
+  -> p="0" n="64" t="8" fa="-1" avg_ts="178.619714" stddev_ts="7.212579"
+[nosve tg64] t=16 ...
+  -> p="0" n="64" t="16" fa="-1" avg_ts="178.561233" stddev_ts="4.352733"
+
+--- Running nosve pp sweep (-p 16,64,128,256,329,512 -n 0 -ngl 0 -fa 0,1 -r 3 -t 1,4,16) ---
+[nosve pp_sweep] t=1 fa=0 p=16,64,128,256,329,512 ...
+  -> p="16" n="0" t="1" fa="0" avg_ts="105.209108" stddev_ts="0.524036"
+  -> p="64" n="0" t="1" fa="0" avg_ts="110.743450" stddev_ts="0.198422"
+  -> p="128" n="0" t="1" fa="0" avg_ts="113.372533" stddev_ts="0.176821"
+  -> p="256" n="0" t="1" fa="0" avg_ts="114.440326" stddev_ts="0.025538"
+  -> p="329" n="0" t="1" fa="0" avg_ts="76.931343" stddev_ts="0.056689"
+  -> p="512" n="0" t="1" fa="0" avg_ts="77.379893" stddev_ts="0.023498"
+[nosve pp_sweep] t=1 fa=1 p=16,64,128,256,329,512 ...
+  -> p="16" n="0" t="1" fa="1" avg_ts="181.581860" stddev_ts="2.344633"
+  -> p="64" n="0" t="1" fa="1" avg_ts="204.825649" stddev_ts="2.129228"
+  -> p="128" n="0" t="1" fa="1" avg_ts="203.659878" stddev_ts="0.166316"
+  -> p="256" n="0" t="1" fa="1" avg_ts="194.697642" stddev_ts="0.183745"
+  -> p="329" n="0" t="1" fa="1" avg_ts="178.151054" stddev_ts="0.132988"
+  -> p="512" n="0" t="1" fa="1" avg_ts="176.010833" stddev_ts="0.120732"
+[nosve pp_sweep] t=4 fa=0 p=16,64,128,256,329,512 ...
+  -> p="16" n="0" t="4" fa="0" avg_ts="371.437979" stddev_ts="5.571990"
+  -> p="64" n="0" t="4" fa="0" avg_ts="431.954542" stddev_ts="0.219134"
+  -> p="128" n="0" t="4" fa="0" avg_ts="447.896736" stddev_ts="0.550511"
+  -> p="256" n="0" t="4" fa="0" avg_ts="453.840050" stddev_ts="0.170452"
+  -> p="329" n="0" t="4" fa="0" avg_ts="303.816524" stddev_ts="0.100538"
+  -> p="512" n="0" t="4" fa="0" avg_ts="304.767326" stddev_ts="0.075191"
+[nosve pp_sweep] t=4 fa=1 p=16,64,128,256,329,512 ...
+  -> p="16" n="0" t="4" fa="1" avg_ts="632.290357" stddev_ts="14.784741"
+  -> p="64" n="0" t="4" fa="1" avg_ts="793.289589" stddev_ts="2.059546"
+  -> p="128" n="0" t="4" fa="1" avg_ts="804.137785" stddev_ts="1.303970"
+  -> p="256" n="0" t="4" fa="1" avg_ts="776.663427" stddev_ts="1.429842"
+  -> p="329" n="0" t="4" fa="1" avg_ts="708.631434" stddev_ts="0.865450"
+  -> p="512" n="0" t="4" fa="1" avg_ts="698.963121" stddev_ts="1.011839"
+[nosve pp_sweep] t=16 fa=0 p=16,64,128,256,329,512 ...
+  -> p="16" n="0" t="16" fa="0" avg_ts="1121.227066" stddev_ts="11.402435"
+  -> p="64" n="0" t="16" fa="0" avg_ts="1530.397719" stddev_ts="1.535745"
+  -> p="128" n="0" t="16" fa="0" avg_ts="1623.271619" stddev_ts="1.237825"
+  -> p="256" n="0" t="16" fa="0" avg_ts="1660.680060" stddev_ts="5.482298"
+  -> p="329" n="0" t="16" fa="0" avg_ts="1121.573391" stddev_ts="1.718583"
+  -> p="512" n="0" t="16" fa="0" avg_ts="1133.571453" stddev_ts="1.319149"
+[nosve pp_sweep] t=16 fa=1 p=16,64,128,256,329,512 ...
+  -> p="16" n="0" t="16" fa="1" avg_ts="1640.298024" stddev_ts="22.922767"
+  -> p="64" n="0" t="16" fa="1" avg_ts="2362.063813" stddev_ts="24.511003"
+  -> p="128" n="0" t="16" fa="1" avg_ts="2631.019562" stddev_ts="6.239019"
+  -> p="256" n="0" t="16" fa="1" avg_ts="2789.652687" stddev_ts="3.575968"
+  -> p="329" n="0" t="16" fa="1" avg_ts="2335.106573" stddev_ts="6.459142"
+  -> p="512" n="0" t="16" fa="1" avg_ts="2504.446397" stddev_ts="3.207142"
+
+--- Running nosve pp512 default -fa auto (-p 512 -n 0 -ngl 0 -r 3 -t 1,4,16) ---
+[nosve pp512_auto] -fa auto accepted.
+  -> p="512" n="0" t="1" fa="-1" avg_ts="176.185755" stddev_ts="0.070793"
+[nosve pp512_auto] t=4 (-fa auto) ...
+  -> p="512" n="0" t="4" fa="-1" avg_ts="697.533610" stddev_ts="0.717827"
+[nosve pp512_auto] t=16 (-fa auto) ...
+  -> p="512" n="0" t="16" fa="-1" avg_ts="2519.851237" stddev_ts="1.432462"
+
+--- Verbatim /home/ubuntu/g5_predecomm/llama_nosve_tg.csv ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-06T21:42:50Z","1372946441","17642846","46.621261","0.601808"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","2","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-06T21:42:57Z","805526818","11240416","79.463506","1.110444"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-06T21:43:01Z","476475396","10404144","134.370492","2.911562"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","8","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-06T21:43:04Z","358776391","14655066","178.619714","7.212579"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-06T21:43:07Z","358591665","8779821","178.561233","4.352733"
+
+--- Verbatim /home/ubuntu/g5_predecomm/llama_nosve_pp_sweep.csv ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T21:43:09Z","152080609","759597","105.209108","0.524036"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T21:43:10Z","577913517","1034391","110.743450","0.198422"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T21:43:12Z","1129023092","1761847","113.372533","0.176821"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T21:43:16Z","2236973780","503655","114.440326","0.025538"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T21:43:25Z","4276541999","3152168","76.931343","0.056689"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T21:43:43Z","6616706345","2011208","77.379893","0.023498"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T21:44:09Z","88124388","1145435","181.581860","2.344633"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T21:44:10Z","312483488","3263944","204.825649","2.129228"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T21:44:11Z","628499133","514706","203.659878","0.166316"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T21:44:14Z","1314860050","1240236","194.697642","0.183745"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T21:44:19Z","1846748114","1380069","178.151054","0.132988"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T21:44:26Z","2908912780","1995650","176.010833","0.120732"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T21:44:38Z","43082255","642329","371.437979","5.571990"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T21:44:39Z","148163764","76165","431.954542","0.219134"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T21:44:39Z","285780446","351171","447.896736","0.550511"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T21:44:40Z","564075436","211819","453.840050","0.170452"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T21:44:43Z","1082890487","361296","303.816524","0.100538"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T21:44:47Z","1679970182","416545","304.767326","0.075191"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T21:44:54Z","25314121","596055","632.290357","14.784741"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T21:44:54Z","80677079","209668","793.289589","2.059546"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T21:44:55Z","159176980","257885","804.137785","1.303970"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T21:44:55Z","329615854","607641","776.663427","1.429842"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T21:44:57Z","464275660","567114","708.631434","0.865450"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T21:44:58Z","732514635","1060252","698.963121","1.011839"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T21:45:02Z","14271065","145376","1121.227066","11.402435"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T21:45:02Z","41819222","42947","1530.397719","1.535745"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T21:45:02Z","78853131","60149","1623.271619","1.237825"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T21:45:02Z","154154835","509708","1660.680060","5.482298"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T21:45:03Z","293338374","449401","1121.573391","1.718583"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T21:45:04Z","451670215","526753","1133.571453","1.319149"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T21:45:07Z","9755603","137250","1640.298024","22.922767"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T21:45:07Z","27096906","282893","2362.063813","24.511003"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T21:45:07Z","48650524","115481","2631.019562","6.239019"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T21:45:07Z","91767796","118457","2789.652687","3.575968"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T21:45:07Z","140893646","390229","2335.106573","6.459142"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T21:45:08Z","204436621","262134","2504.446397","3.207142"
+
+--- Verbatim /home/ubuntu/g5_predecomm/llama_nosve_pp512_auto.csv ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T21:45:09Z","2906024121","1167871","176.185755","0.070793"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T21:45:21Z","734015327","755894","697.533610","0.717827"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T21:45:25Z","203186641","117280","2519.851237","1.432462"
+
+--- Side-by-side comparison: Native+SVE vs Non-SVE (tg64 & pp_sweep) ---
+[non-SVE tg64]
+  t= 1:    46.62 +/-   0.60 tok/s
+  t= 2:    79.46 +/-   1.11 tok/s
+  t= 4:   134.37 +/-   2.91 tok/s
+  t= 8:   178.62 +/-   7.21 tok/s
+  t=16:   178.56 +/-   4.35 tok/s
+
+[Prefill Sweep: Native+SVE vs Non-SVE (tok/s)]
+   p   t  fa |     SVE_ts   NoSVE_ts  NoSVE/SVE
+  16   1   0 |      79.08     105.21      1.33x
+  16   1   1 |     190.00     181.58      0.96x
+  16   4   0 |     290.71     371.44      1.28x
+  16   4   1 |     634.95     632.29      1.00x
+  16  16   0 |     916.83    1121.23      1.22x
+  16  16   1 |    1668.21    1640.30      0.98x
+  64   1   0 |      83.37     110.74      1.33x
+  64   1   1 |     128.93     204.83      1.59x
+  64   4   0 |     325.31     431.95      1.33x
+  64   4   1 |     512.75     793.29      1.55x
+  64  16   0 |    1167.36    1530.40      1.31x
+  64  16   1 |     854.65    2362.06      2.76x
+ 128   1   0 |      84.32     113.37      1.34x
+ 128   1   1 |     111.06     203.66      1.83x
+ 128   4   0 |     333.42     447.90      1.34x
+ 128   4   1 |     430.14     804.14      1.87x
+ 128  16   0 |    1232.13    1623.27      1.32x
+ 128  16   1 |    1015.85    2631.02      2.59x
+ 256   1   0 |      84.69     114.44      1.35x
+ 256   1   1 |      83.55     194.70      2.33x
+ 256   4   0 |     336.07     453.84      1.35x
+ 256   4   1 |     329.88     776.66      2.35x
+ 256  16   0 |    1254.33    1660.68      1.32x
+ 256  16   1 |    1120.71    2789.65      2.49x
+ 329   1   0 |      52.40      76.93      1.47x
+ 329   1   1 |      59.34     178.15      3.00x
+ 329   4   0 |     206.73     303.82      1.47x
+ 329   4   1 |     233.82     708.63      3.03x
+ 329  16   0 |     778.67    1121.57      1.44x
+ 329  16   1 |     640.89    2335.11      3.64x
+ 512   1   0 |      52.50      77.38      1.47x
+ 512   1   1 |      55.36     176.01      3.18x
+ 512   4   0 |     207.99     304.77      1.47x
+ 512   4   1 |     218.37     698.96      3.20x
+ 512  16   0 |     787.58    1133.57      1.44x
+ 512  16   1 |     733.30    2504.45      3.42x
+
+=== TASK 3: Retry Step #4 Remote Log Write & /tmp/bench_kernels_* Cleanup ===
+-rwxrwxr-x 1 ubuntu ubuntu 142240 Dec  6 18:51 /tmp/bench_kernels_ext
+-rw-r--r-- 1 ubuntu ubuntu  16527 Dec  6 18:51 /tmp/bench_kernels_ext.c
+-rwxrwxr-x 1 ubuntu ubuntu 141936 Dec  6 18:51 /tmp/bench_kernels_local
+[step4] Found /tmp/bench_kernels_local and /tmp/bench_kernels_ext; writing /home/ubuntu/step4_bench_kernels.txt
+[step4] Wrote /home/ubuntu/step4_bench_kernels.txt:
+10759 /home/ubuntu/step4_bench_kernels.txt
+2243de708dbe5c0c40dd3c28d7d1b4cfc46acad76301acfa7351ceae43312d3d  /home/ubuntu/step4_bench_kernels.txt
+[step4] Removing /tmp/bench_kernels_local /tmp/bench_kernels_ext /tmp/bench_kernels_ext.c
+[step4] Confirming /tmp/bench_kernels_* cleanup:
+ls: cannot access '/tmp/bench_kernels_*': No such file or directory
+Confirmed: no /tmp/bench_kernels_* files remain.
+
+=== OBJECTIVE 5 (in-tee): Clean Repo Check, Disk/RAM, & Artifact Manifests ===
+--- git -C /home/ubuntu/llm.asm_arm64 status --short ---
+CLEAN (empty)
+
+--- df -h / /mnt/huge & free -h ---
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  9.1G   19G  33% /
+tmpfs           4.0G  1.4G  2.7G  34% /mnt/huge
+               total        used        free      shared  buff/cache   available
+Mem:            30Gi       2.3Gi        20Gi       1.4Gi       9.3Gi        28Gi
+Swap:             0B          0B          0B
+
+--- stat & sha256sum: /home/ubuntu/g5_graviton5_pass2/ ---
+81 /home/ubuntu/g5_graviton5_pass2/bwprobe.csv
+4074 /home/ubuntu/g5_graviton5_pass2/fingerprint.json
+2379 /home/ubuntu/g5_graviton5_pass2/fingerprint.txt
+4118 /home/ubuntu/g5_graviton5_pass2/llama_bench.csv
+2063 /home/ubuntu/g5_graviton5_pass2/llama_pp.csv
+2055 /home/ubuntu/g5_graviton5_pass2/llama_tg.csv
+2373 /home/ubuntu/g5_graviton5_pass2/lscpu.txt
+7475 /home/ubuntu/g5_graviton5_pass2/raw_runs.csv
+2391 /home/ubuntu/g5_graviton5_pass2/report.md
+1296 /home/ubuntu/g5_graviton5_pass2/summary.csv
+777e1e6ff43c8f16c0126e5eb3646aba7e249ea9dca2bb390a3986aaf75241ec  /home/ubuntu/g5_graviton5_pass2/bwprobe.csv
+d4b7e7cd0cfe2726fde1093cb850f30614c736e0e477176b4e660806b9a84425  /home/ubuntu/g5_graviton5_pass2/fingerprint.json
+3c2ae69d184036ef2b142718934d8f1550d170e9f0870260a4338cb1420d1c5d  /home/ubuntu/g5_graviton5_pass2/fingerprint.txt
+6eeaf6308c87f55af2c90f03810194c267cb9bc4b3e50b43c76ce69ec0fa4f65  /home/ubuntu/g5_graviton5_pass2/llama_bench.csv
+74317f3a519f2cc67d6f45f2d47a8e9874d6c69a1af465d0334400233924c2d5  /home/ubuntu/g5_graviton5_pass2/llama_pp.csv
+a3eb9107d0edc5e1dd19ea74bf6aa0763f9693b28e27b0c64af17a61db10a31d  /home/ubuntu/g5_graviton5_pass2/llama_tg.csv
+baa6bcc52eda2f69fa369556543f8b514b282b66e2680d39bfd556cf1272849b  /home/ubuntu/g5_graviton5_pass2/lscpu.txt
+643da74e67c7ce6d4e4f78ada87ddef758d77cbc8abe17ae37da3af3ad1d46fe  /home/ubuntu/g5_graviton5_pass2/raw_runs.csv
+b45997edf1da23e4af79457a7a2476dc361136954eb1491b4e84dd2ff40dedfe  /home/ubuntu/g5_graviton5_pass2/report.md
+11fd5ffe7cb9e1a132a3cb7f9c099a5a9441b674e056c69a9397a84f6cb63330  /home/ubuntu/g5_graviton5_pass2/summary.csv
+
+--- stat & sha256sum: /home/ubuntu/g5_predecomm/ ---
+2581 /home/ubuntu/g5_predecomm/bwprobe_neon.csv
+4363 /home/ubuntu/g5_predecomm/llama_bench_help.txt
+604 /home/ubuntu/g5_predecomm/llama_cli_check.csv
+46879 /home/ubuntu/g5_predecomm/llama_cli_help.txt
+13278275 /home/ubuntu/g5_predecomm/llama_cli_raw.txt
+1408 /home/ubuntu/g5_predecomm/llama_nosve_pp512_auto.csv
+12078 /home/ubuntu/g5_predecomm/llama_nosve_pp_sweep.csv
+2056 /home/ubuntu/g5_predecomm/llama_nosve_tg.csv
+2058 /home/ubuntu/g5_predecomm/llama_pp329.csv
+2385 /home/ubuntu/g5_predecomm/llama_pp512_ub.csv
+14012 /home/ubuntu/g5_predecomm/llama_pp_sweep.csv
+4dd43c6f162681a380dc3c5543c2c36db2836bc9138a931dcb5415a8d50bd005  /home/ubuntu/g5_predecomm/bwprobe_neon.csv
+3b254d4c7e49e1a33be50130032284f516f22a62742d9ba9ea16e63d1bbaef9d  /home/ubuntu/g5_predecomm/llama_bench_help.txt
+20418f4711e82fd6c6886c8ff391767ba8c46d11f65de8ee9e0497df9c701c28  /home/ubuntu/g5_predecomm/llama_cli_check.csv
+b9401ff9dd0069f3bd777d0c27b7a5921a06fb06f76a9ef666dfdbd267e2ab82  /home/ubuntu/g5_predecomm/llama_cli_help.txt
+eccae2707e53640f86ee6a1b12b280178e600db54d364fe0fec452065eed3b57  /home/ubuntu/g5_predecomm/llama_cli_raw.txt
+081abb56d4056ede2db4180bc736b9bf64858444b8cdf607923045cc479d880f  /home/ubuntu/g5_predecomm/llama_nosve_pp512_auto.csv
+c6969691c53055064e26e46443f9e1ad15ed1b8c44ba1e034f6af991419e3ddc  /home/ubuntu/g5_predecomm/llama_nosve_pp_sweep.csv
+f48a97d6ed54dfa46f59d68b4faad0ea1033c130fbf86d4f508321f2efbaa3cf  /home/ubuntu/g5_predecomm/llama_nosve_tg.csv
+1b0d48b323e422d52f7bf0e2bd0156ec322ab66b1534dd1ee416ac18fb0f7137  /home/ubuntu/g5_predecomm/llama_pp329.csv
+216feca55a292b8881351a79c619e996f967af19864a6e33868d3d1dad11e1ed  /home/ubuntu/g5_predecomm/llama_pp512_ub.csv
+d78479b294e9d4f7e050d7ba91f8483d76ea16c7aec193ba1752384d63d93841  /home/ubuntu/g5_predecomm/llama_pp_sweep.csv
+
+--- stat & sha256sum: logs, build-llama-nosve, step4 ---
+53599 /home/ubuntu/predecomm_pass2.log
+71034e1b78228633acedced1c11641fd86df15b24e8290d6f9ca9560af006b52  /home/ubuntu/predecomm_pass2.log
+72456 /home/ubuntu/build-llama-nosve/bin/llama-bench
+851f72735aa608e59b42accc2dc1736a64c3c087298970fe860bcebe552584b4  /home/ubuntu/build-llama-nosve/bin/llama-bench
+10759 /home/ubuntu/step4_bench_kernels.txt
+2243de708dbe5c0c40dd3c28d7d1b4cfc46acad76301acfa7351ceae43312d3d  /home/ubuntu/step4_bench_kernels.txt
+
+--- Pass 1 untouched verification: /home/ubuntu/g5_graviton5/{summary.csv,report.md,raw_runs.csv} ---
+1295 /home/ubuntu/g5_graviton5/summary.csv
+2391 /home/ubuntu/g5_graviton5/report.md
+7477 /home/ubuntu/g5_graviton5/raw_runs.csv
+5a31e6adb4e6dcbc8b6110b0e770e3b9821e7aff2317f888177dee9e400ec00c  /home/ubuntu/g5_graviton5/summary.csv
+0e2be8c41fda4398f2f7be28b6deb1c8ed59a4f5357d2b69b1b65e2e38b33004  /home/ubuntu/g5_graviton5/report.md
+64d00ef8f550342d84234e740dc534c3eba886504fbc14e8d198633504158b2b  /home/ubuntu/g5_graviton5/raw_runs.csv
+
+================================================================================
+PRE-DECOMM RUN B MAIN END: 2026-12-06T21:45:26Z
+================================================================================

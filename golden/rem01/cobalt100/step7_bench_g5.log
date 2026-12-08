@@ -1,0 +1,200 @@
+=== Step 7 Start (UTC): 2026-12-08T17:51:29Z ===
+=== Pre-flight checks ===
+--- uptime & loadavg ---
+ 17:51:29 up  1:09,  2 users,  load average: 0.13, 0.71, 0.74
+0.13 0.71 0.74 1/266 14581
+--- df -h / /mnt/huge ---
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  9.1G   19G  33% /
+tmpfs           4.0G  1.4G  2.7G  34% /mnt/huge
+--- free -h ---
+               total        used        free      shared  buff/cache   available
+Mem:            62Gi       2.5Gi        52Gi       1.4Gi       9.5Gi        60Gi
+Swap:             0B          0B          0B
+--- /proc/meminfo BEFORE ---
+MemTotal:       65694136 kB
+MemFree:        55184792 kB
+MemAvailable:   63060480 kB
+Shmem:           1419308 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+--- binaries & models ---
+-rwxrwxr-x 1 azuser azuser  71K Dec  8 17:40 /home/azuser/build-llama/bin/llama-bench
+-rw-r--r-- 1 root   root   614M Dec  8 17:46 /mnt/huge/qwen3-0.6b-q8_0.asmbin
+-rw-r--r-- 1 root   root   768M Dec  8 17:46 /mnt/huge/qwen3-0.6b-q8_0.gguf
+--- git state (pre) ---
+e254bc4c96b3439f1af5c98e581ddc38bd338dc2
+-rwxrwxr-x 1 azuser azuser 30K Dec  8 17:07 /home/azuser/llm.asm_arm64/aarch64/build-prof/asm-llm-prof
+ShmemHugePages_kB=1415168
+
+=== Running Paired Gate-5 Benchmark (bench_g5_gate.sh) ===
+=== [1/5] Capturing platform & CPU family fingerprint ===
+  -> Detected family: azure-cobalt100
+  -> Saved: /home/azuser/g5_cobalt100/fingerprint.txt, /home/azuser/g5_cobalt100/fingerprint.json, /home/azuser/g5_cobalt100/lscpu.txt
+=== [2/5] Building default & THP=1 asm-llm binaries ===
+mkdir -p aarch64/build-thp
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/sys_linux.o aarch64/sys_linux.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/strutil.o aarch64/strutil.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/tokenizer.o aarch64/tokenizer.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/pretok.o aarch64/pretok.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/math.o aarch64/math.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/matmul.o aarch64/matmul.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/matmul_i8mm.o aarch64/matmul_i8mm.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/threads.o aarch64/threads.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/tp_hal_linux.o aarch64/tp_hal_linux.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/transformer.o aarch64/transformer.s
+aarch64-linux-gnu-as -I aarch64 --defsym THP=1 -o aarch64/build-thp/main.o aarch64/main.s
+aarch64-linux-gnu-ld -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code -o aarch64/build-thp/asm-llm aarch64/build-thp/sys_linux.o aarch64/build-thp/strutil.o aarch64/build-thp/tokenizer.o aarch64/build-thp/pretok.o aarch64/build-thp/math.o aarch64/build-thp/matmul.o aarch64/build-thp/matmul_i8mm.o aarch64/build-thp/threads.o aarch64/build-thp/tp_hal_linux.o aarch64/build-thp/transformer.o aarch64/build-thp/main.o
+=== [3/5] Running asm-llm variants (FAMILY='azure-cobalt100', THREADS='1 2 4 8 16', N_TOK=64, EFF_PROMPT=512, REPS=7) ===
+  -> threads=1: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=2: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=4: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=8: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=16: exact, --fast, --fast --no-i8mm, THP=1 --fast
+=== [4/5] Running llama-bench (threads=1,2,4,8,16, p=512, n=64, reps=7) ===
+=== [5/5] Aggregating CSV & Markdown report ===
+
+--- Summary CSV ---
+family,variant,threads,prefill_med_tok_s,decode_med_tok_s,decode_bw_floor_pct,det_ok
+azure-cobalt100,exact,1,18.53,14.71,42.1%,1
+azure-cobalt100,exact,2,37.14,28.94,6.9%,1
+azure-cobalt100,exact,4,71.28,55.33,13.1%,1
+azure-cobalt100,exact,8,129.36,101.71,24.1%,1
+azure-cobalt100,exact,16,213.84,172.21,40.8%,1
+azure-cobalt100,fast,1,92.69,30.70,87.8%,1
+azure-cobalt100,fast,2,160.39,55.87,13.2%,1
+azure-cobalt100,fast,4,278.94,100.66,23.8%,1
+azure-cobalt100,fast,8,448.45,170.84,40.5%,1
+azure-cobalt100,fast,16,610.85,247.92,58.7%,1
+azure-cobalt100,fast_no_i8mm,1,68.83,30.14,86.2%,1
+azure-cobalt100,fast_no_i8mm,2,123.70,55.50,13.1%,1
+azure-cobalt100,fast_no_i8mm,4,223.18,100.13,23.7%,1
+azure-cobalt100,fast_no_i8mm,8,373.38,168.17,39.8%,1
+azure-cobalt100,fast_no_i8mm,16,555.94,250.50,59.3%,1
+azure-cobalt100,thp_fast,1,89.47,30.09,86.0%,1
+azure-cobalt100,thp_fast,2,159.04,56.39,13.4%,1
+azure-cobalt100,thp_fast,4,281.28,103.16,24.4%,1
+azure-cobalt100,thp_fast,8,456.11,174.45,41.3%,1
+azure-cobalt100,thp_fast,16,643.70,265.55,62.9%,1
+azure-cobalt100,llama_bench,1,42.00,29.15,83.3%,NA
+azure-cobalt100,llama_bench,2,84.00,52.88,12.5%,NA
+azure-cobalt100,llama_bench,4,167.55,92.27,21.8%,NA
+azure-cobalt100,llama_bench,8,289.15,147.48,34.9%,NA
+azure-cobalt100,llama_bench,16,565.38,215.96,51.1%,NA
+
+# Gate-5 Benchmark Report — `azure-cobalt100`
+
+## Platform Fingerprint
+| Field | Value |
+|---|---|
+| **Family / Cloud** | `azure-cobalt100` (`azure`) |
+| **Timestamp (UTC)** | `2026-12-08T17:51:34Z` |
+| **OS / Kernel** | Ubuntu 24.04.5 LTS — `Linux llmrem 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64` |
+| **Page Size / THP** | `4096 B` / `always [madvise] never` |
+| **CPU / MIDR** | `Neoverse-N2` (`0x00000000410fd490`, `nproc=16`, `aff=16`) |
+| **Caches** | L1d `None`, L2 `None` (sysfs `1024K`), L3 `None` |
+| **HWCAP / ISA** | `0xeeffffff` / `0x73f7` (`dotprod=True`, `lse=True`, **`i8mm=True`**, `sve2=True`) |
+| **NUMA / Cgroup** | nodes=`0` (count=`1`, auto-interleave=`False`) / cgroup `v2` (`cpu.max=None`) |
+| **BW Probe (2 GB)** | status=`ok`, medians(GB/s)=`{'1': 22.16, '16': 267.52}`, est_weights=`0.633496 GB` |
+| **Repo / Binaries** | `e254bc4` (dirty=`False`), `asm-llm=29120 B`, `thp=29232 B` |
+| **Model (.asmbin)** | `v2` `fp16` (`dim=1024`, `layers=28`, `sha256=14dc92c18dfd4182…`) |
+| **Model Mount** | `/mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always` |
+| **llama-bench** | `f6d944f6d` |
+
+## Decode Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama | fast %BW |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 14.71 | 30.70 | 30.14 | 30.09 | 1.02x | 29.15 | 1.05x | 87.8% |
+| 2 | 28.94 | 55.87 | 55.50 | 56.39 | 1.01x | 52.88 | 1.06x | 13.2% |
+| 4 | 55.33 | 100.66 | 100.13 | 103.16 | 1.01x | 92.27 | 1.09x | 23.8% |
+| 8 | 101.71 | 170.84 | 168.17 | 174.45 | 1.02x | 147.48 | 1.16x | 40.5% |
+| 16 | 172.21 | 247.92 | 250.50 | 265.55 | 0.99x | 215.96 | 1.15x | 58.7% |
+
+## Prefill Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 18.53 | 92.69 | 68.83 | 89.47 | 1.35x | 42.00 | 2.21x |
+| 2 | 37.14 | 160.39 | 123.70 | 159.04 | 1.30x | 84.00 | 1.91x |
+| 4 | 71.28 | 278.94 | 223.18 | 281.28 | 1.25x | 167.55 | 1.66x |
+| 8 | 129.36 | 448.45 | 373.38 | 456.11 | 1.20x | 289.15 | 1.55x |
+| 16 | 213.84 | 610.85 | 555.94 | 643.70 | 1.10x | 565.38 | 1.08x |
+
+## Determinism & Parity Guard
+- PASS: fast == fast_no_i8mm == thp_fast identical across all reps/threads (sha=f3f8c124e17e)
+
+Outputs saved to /home/azuser/g5_cobalt100/:
+  - fingerprint.txt  (human-readable platform/family capture)
+  - fingerprint.json (machine-readable metadata for cross-family diffs)
+  - lscpu.txt        (raw lscpu dump)
+  - bwprobe.csv      (2 GiB sequential read bandwidth probe)
+  - raw_runs.csv     (per-rep prefill/decode tok/s + GEN_TOKENS sha256)
+  - summary.csv      (median tok/s tagged with family=azure-cobalt100)
+  - report.md        (combined Markdown report)
+bench_g5_gate_rc=0 wall_sec=1184.158
+
+=== /proc/meminfo AFTER bench_g5_gate.sh ===
+MemTotal:       65694136 kB
+MemFree:        55161420 kB
+MemAvailable:   63073740 kB
+Shmem:           1419320 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+--- uptime & loadavg after Gate-5 ---
+ 18:11:13 up  1:29,  2 users,  load average: 4.88, 4.43, 2.91
+4.88 4.43 2.91 1/268 19923
+
+=== Running 8x asm-llm-prof Phase Profiles ===
+  -> prof mode=exact t=1 flags=''
+[asm-llm] prefill: 31 tok in 1575.25 ms (19.68 tok/s)
+[asm-llm] decode : 64 tok in 4344.95 ms (14.50 tok/s, threads=1)
+  -> prof mode=exact t=4 flags=''
+[asm-llm] prefill: 31 tok in 425.36 ms (72.88 tok/s)
+[asm-llm] decode : 64 tok in 1142.92 ms (55.12 tok/s, threads=4)
+  -> prof mode=exact t=16 flags=''
+[asm-llm] prefill: 31 tok in 140.19 ms (221.13 tok/s)
+[asm-llm] decode : 64 tok in 355.89 ms (177.02 tok/s, threads=16)
+  -> prof mode=fast t=1 flags='--fast'
+[asm-llm] prefill: 31 tok in 268.39 ms (115.50 tok/s)
+[asm-llm] decode : 64 tok in 2039.93 ms (30.88 tok/s, threads=1)
+  -> prof mode=fast t=4 flags='--fast'
+[asm-llm] prefill: 31 tok in 92.22 ms (336.15 tok/s)
+[asm-llm] decode : 64 tok in 602.10 ms (104.63 tok/s, threads=4)
+  -> prof mode=fast t=16 flags='--fast'
+[asm-llm] prefill: 31 tok in 45.28 ms (684.56 tok/s)
+[asm-llm] decode : 64 tok in 235.39 ms (267.64 tok/s, threads=16)
+  -> prof mode=fast_no_i8mm t=4 flags='--fast --no-i8mm'
+[asm-llm] prefill: 31 tok in 122.31 ms (253.45 tok/s)
+[asm-llm] decode : 64 tok in 605.14 ms (104.11 tok/s, threads=4)
+  -> prof mode=fast_no_i8mm t=16 flags='--fast --no-i8mm'
+[asm-llm] prefill: 31 tok in 52.72 ms (588.07 tok/s)
+[asm-llm] decode : 64 tok in 247.44 ms (254.60 tok/s, threads=16)
+
+=== /proc/meminfo AFTER asm-llm-prof ===
+MemTotal:       65694136 kB
+MemFree:        53946136 kB
+MemAvailable:   61858532 kB
+Shmem:           1419320 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+=== Step 7 Log End (UTC): 2026-12-08T18:11:27Z ===

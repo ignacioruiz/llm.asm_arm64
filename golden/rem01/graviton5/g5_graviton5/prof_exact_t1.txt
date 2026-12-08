@@ -1,0 +1,74 @@
+=== COMMAND: /home/ubuntu/llm.asm_arm64/aarch64/build-prof/asm-llm-prof -m /mnt/huge/qwen3-0.6b-q8_0.asmbin -p "<W1_PROMPT>" -n 64 -t 1 --print-tokens  ===
+=== STDERR (timings + phase CSV) ===
+PROMPT_TOKENS:151644,872,198,7985,264,11682,3019,553,3019,11116,369,27815,20282,67,1384,16002,11,2670,4734,21595,323,84798,151645,198,151644,77091,198,151667,271,151668,271
+GEN_TOKENS:8420,748,264,3070,67,10111,3019,14319,29208,11116,369,27815,20282,67,1384,16002,97219,2670,3070,46385,21595,323,84798,334,13,1096,11116,5711,3070,16,15,15,70,315,19828,97219,3070,16,15,15,70,315,3015,97219,3070,16,15,15,70,315,13163,97219,3070,16,15,15,70,315,40480,97219,323,3070,16,15
+[asm-llm] prefill: 31 tok in 679.91 ms (45.59 tok/s)
+[asm-llm] decode : 64 tok in 1878.96 ms (33.53 tok/s, threads=1)
+# ctx,phase,ns,calls,ns_per_call
+prefill,embed,98415,32,3075
+prefill,rope_cs,15633,31,504
+prefill,in_norm,144228,868,166
+prefill,qkv,173838247,868,200274
+prefill,qk_norm,614668,868,708
+prefill,rope,269300,868,310
+prefill,kv_copy,3270511,868,3767
+prefill,attention,9995153,868,11515
+prefill,o_proj,89033912,868,102573
+prefill,post_norm,256284,868,295
+prefill,gate_up,257201443,868,296315
+prefill,silu,4338491,868,4998
+prefill,down_proj,132845958,868,153048
+prefill,final_norm,161,1,161
+prefill,lm_head,8033294,1,8033294
+prefill,sample,214,1,214
+decode,embed,325865,63,5172
+decode,rope_cs,35169,63,558
+decode,in_norm,308813,1764,175
+decode,qkv,355221649,1764,201372
+decode,qk_norm,1273215,1764,721
+decode,rope,563931,1764,319
+decode,kv_copy,6279218,1764,3559
+decode,attention,64856454,1764,36766
+decode,o_proj,181526343,1764,102906
+decode,post_norm,565186,1764,320
+decode,gate_up,526087849,1764,298235
+decode,silu,8839099,1764,5010
+decode,down_proj,271259703,1764,153775
+decode,final_norm,9286,63,147
+decode,lm_head,457369447,63,7259832
+decode,sample,4496177,65,69171
+
+=== STDOUT (generated text + folded flamegraph) ===
+Here’s a **detailed step-by-step recipe for baking sourdough bread**, including **exact measurements and timings**. This recipe uses **100g of flour**, **100g of water**, **100g of sugar**, **100g of yeast**, and **10
+prefill;transformer_forward;embed 98415
+prefill;transformer_forward;rope_cs 15633
+prefill;transformer_forward;in_norm 144228
+prefill;transformer_forward;qkv 173838247
+prefill;transformer_forward;qk_norm 614668
+prefill;transformer_forward;rope 269300
+prefill;transformer_forward;kv_copy 3270511
+prefill;transformer_forward;attention 9995153
+prefill;transformer_forward;o_proj 89033912
+prefill;transformer_forward;post_norm 256284
+prefill;transformer_forward;gate_up 257201443
+prefill;transformer_forward;silu 4338491
+prefill;transformer_forward;down_proj 132845958
+prefill;transformer_forward;final_norm 161
+prefill;transformer_forward;lm_head 8033294
+prefill;transformer_forward;sample 214
+decode;transformer_forward;embed 325865
+decode;transformer_forward;rope_cs 35169
+decode;transformer_forward;in_norm 308813
+decode;transformer_forward;qkv 355221649
+decode;transformer_forward;qk_norm 1273215
+decode;transformer_forward;rope 563931
+decode;transformer_forward;kv_copy 6279218
+decode;transformer_forward;attention 64856454
+decode;transformer_forward;o_proj 181526343
+decode;transformer_forward;post_norm 565186
+decode;transformer_forward;gate_up 526087849
+decode;transformer_forward;silu 8839099
+decode;transformer_forward;down_proj 271259703
+decode;transformer_forward;final_norm 9286
+decode;transformer_forward;lm_head 457369447
+decode;transformer_forward;sample 4496177

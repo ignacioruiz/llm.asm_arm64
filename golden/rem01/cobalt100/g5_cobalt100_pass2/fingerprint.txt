@@ -1,0 +1,37 @@
+=== llm.asm_arm64 Platform Fingerprint (azure-cobalt100) ===
+Timestamp (UTC) : 2026-12-08T18:15:43Z
+Family ID       : azure-cobalt100 (cloud=azure)
+Hostname        : llmrem
+OS              : Ubuntu 24.04.5 LTS (noble)
+Kernel          : Linux llmrem 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64
+Page Size       : 4096 B
+CPU Model       : Neoverse-N2 (nproc=16, affinity=16, threads/core=1)
+MIDR_EL1        : 0x00000000410fd490 (imp=0x41 part=0xd49 r0p0 guess=Neoverse-N2)
+Caches          : L1d=None | L2=None (per-core sysfs=1024K) | L3=None (sysfs=131072K)
+HWCAP / HWCAP2  : 0xeeffffff / 0x73f7
+ISA Active      : dotprod=True lse=True i8mm=True bf16=True sve=True sve2=True
+CPUFreq         : gov=None cur=None kHz max=None kHz
+DMI             : vendor=Microsoft Corporation product=Virtual Machine board=Virtual Machine
+Cgroup          : mode=v2 v2_cpu_max=None v1_quota=None/None
+NUMA            : online=0 (nodes=1, auto_MPOL_INTERLEAVE=False)
+Memory          : total=65694136 kB avail=61720804 kB hugepagesize=2048 kB
+THP             : enabled=always [madvise] never | defrag=always defer defer+madvise [madvise] never | shmem=always within_size advise [never] deny force
+BW Probe (2 GB) : status=ok medians_GB_s={'1': 22.38, '16': 220.9} est_weight_GB=0.633496
+Repo Commit     : e254bc4c96b3439f1af5c98e581ddc38bd338dc2 (dirty=False)
+Toolchain (as)  : GNU assembler (GNU Binutils for Ubuntu) 2.42
+Toolchain (gcc) : gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Toolchain(clang): Ubuntu clang version 18.1.3 (1ubuntu1)
+Model (.asmbin) : /mnt/huge/qwen3-0.6b-q8_0.asmbin (643469504 B, sha256=14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796)
+  mount         : /mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always
+  header        : {'version': 2, 'dim': 1024, 'hidden_dim': 3072, 'n_layers': 28, 'n_heads': 16, 'n_kv_heads': 8, 'head_dim': 128, 'vocab_size': 151936, 'max_seq_len': 4096, 'flags': '0x7', 'scale_dtype': 'fp16'}
+Model (.gguf)   : /mnt/huge/qwen3-0.6b-q8_0.gguf (804753344 B, sha256=275a08044e591050642c97c46d817f50f75fd345044fa4da1c851ada8ec20ae2)
+  mount         : /mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always
+
+--- numactl --hardware ---
+available: 1 nodes (0)
+node 0 cpus: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+node 0 size: 64154 MB
+node 0 free: 52547 MB
+node distances:
+node   0 
+  0:  10

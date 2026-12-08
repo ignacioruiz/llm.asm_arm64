@@ -1,0 +1,568 @@
+bash aarch64/tests/run_all_tests.sh
+=== [1/9] Clean default build (llm, testmath, test1a, prof) ===
+make[1]: Entering directory '/home/ubuntu/llm.asm_arm64'
+rm -rf aarch64/build aarch64/build-prof
+make[1]: Leaving directory '/home/ubuntu/llm.asm_arm64'
+make[1]: Entering directory '/home/ubuntu/llm.asm_arm64'
+mkdir -p aarch64/build
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/sys_linux.o aarch64/sys_linux.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/strutil.o aarch64/strutil.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/tokenizer.o aarch64/tokenizer.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/pretok.o aarch64/pretok.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/math.o aarch64/math.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/matmul.o aarch64/matmul.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/matmul_i8mm.o aarch64/matmul_i8mm.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/threads.o aarch64/threads.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/tp_hal_linux.o aarch64/tp_hal_linux.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/transformer.o aarch64/transformer.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/main.o aarch64/main.s
+aarch64-linux-gnu-ld -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code -o aarch64/build/asm-llm aarch64/build/sys_linux.o aarch64/build/strutil.o aarch64/build/tokenizer.o aarch64/build/pretok.o aarch64/build/math.o aarch64/build/matmul.o aarch64/build/matmul_i8mm.o aarch64/build/threads.o aarch64/build/tp_hal_linux.o aarch64/build/transformer.o aarch64/build/main.o
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/test_math.o aarch64/test_math.s
+aarch64-linux-gnu-ld -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code -o aarch64/build/test_math aarch64/build/math.o aarch64/build/test_math.o aarch64/build/sys_linux.o aarch64/build/strutil.o aarch64/build/matmul.o aarch64/build/matmul_i8mm.o
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/test_stage1a.o aarch64/test_stage1a.s
+aarch64-linux-gnu-ld -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code -o aarch64/build/test_stage1a aarch64/build/sys_linux.o aarch64/build/strutil.o aarch64/build/tokenizer.o aarch64/build/pretok.o aarch64/build/test_stage1a.o
+mkdir -p aarch64/build-prof
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/sys_linux.o aarch64/sys_linux.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/strutil.o aarch64/strutil.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/tokenizer.o aarch64/tokenizer.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/pretok.o aarch64/pretok.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/math.o aarch64/math.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/matmul.o aarch64/matmul.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/matmul_i8mm.o aarch64/matmul_i8mm.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/threads.o aarch64/threads.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/tp_hal_linux.o aarch64/tp_hal_linux.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/transformer.o aarch64/transformer.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/main.o aarch64/main.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build-prof/prof.o aarch64/prof.s
+aarch64-linux-gnu-ld -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code -o aarch64/build-prof/asm-llm-prof aarch64/build-prof/sys_linux.o aarch64/build-prof/strutil.o aarch64/build-prof/tokenizer.o aarch64/build-prof/pretok.o aarch64/build-prof/math.o aarch64/build-prof/matmul.o aarch64/build-prof/matmul_i8mm.o aarch64/build-prof/threads.o aarch64/build-prof/tp_hal_linux.o aarch64/build-prof/transformer.o aarch64/build-prof/main.o aarch64/build-prof/prof.o
+make[1]: Leaving directory '/home/ubuntu/llm.asm_arm64'
+=== [2/9] Stage 1c/1d math kernel gate ===
+=== AArch64 NEON math kernel gate (Stage 1c/1d) ===
+fast_expf4        max_rel_err = 1.394e-07  (target < 1e-6)
+fast_sincosf sin max_abs_err = 2.940e-08  (target < 1e-6)
+fast_sincosf cos max_abs_err = 2.928e-08  (target < 1e-6)
+init_rope_freqs  max_abs_err = 4.366e-14  (target < 1e-12)
+rmsnorm          max_abs_err = 2.056e-07  (target < 1e-6)
+silu_mul         max_rel_err = 6.774e-08  (target < 1e-6)
+matmul_q8_0 v1 (SDOT) max_abs_err = 0.000e+00  (target < 1e-5, vs FP32 ref=8.268e-02)
+matmul_q8_0 v2 (SDOT) max_abs_err = 0.000e+00  (target < 1e-5)
+matmul_f32   v1        max_abs_err = 9.537e-07  (target < 1e-5)
+matmul_f32   v2        max_abs_err = 1.192e-06  (target < 1e-5)
+softmax n=13     max_abs_err = 1.490e-08  sum=0.9999999  (target < 1e-6, sum 1.0)
+softmax n=4      max_abs_err = 2.328e-10  sum=1.0000000  (target < 1e-6, sum 1.0)
+softmax n=1      max_abs_err = 0.000e+00  sum=1.0000000  (target < 1e-6, sum 1.0)
+ALL STAGE 1C/1D GATES PASSED
+=== [3/9] Generate synthetic v2 .asmbin ===
+Generated /tmp/test_all_synth.asmbin (variant=v2, force_eos=False, size=19,570,368 B)
+=== [4/9] AAPCS64 ABI contract suite (native + qemu-aarch64 -cpu max --require-i8mm) ===
+aarch64/tests/test_contract_a64.c: In function ‘main’:
+aarch64/tests/test_contract_a64.c:305:19: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  305 |             (void)write(ipipe[1], line, strlen(line));
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[PASS] str_len                             
+[PASS] str_eq                              
+[PASS] parse_u64                           
+[PASS] parse_f32                           
+[PASS] write_cstr                          
+[PASS] write_u64                           
+[PASS] write_f64_2dp                       
+[PASS] sys_openat_wr                       
+[PASS] sys_write_all                       
+[PASS] sys_close                           
+[PASS] sys_openat_ro                       
+[PASS] sys_fstat                           
+[PASS] sys_mmap_file                       
+[PASS] sys_munmap (file)                   
+[PASS] sys_mmap_anon                       
+[PASS] sys_munmap (anon)                   
+[PASS] sys_clock_ns                        
+[PASS] sys_usable_cpus                     
+[PASS] sys_parse_nodelist                  
+[PASS] sys_numa_interleave                 
+[PASS] sys_numa_default                    
+[PASS] read_stdin_line                     
+[PASS] fast_expf4                          
+[PASS] fast_expf_scalar                    
+[PASS] fast_sincos_f64                     
+[PASS] fast_sincosf                        
+[PASS] log_f64                             
+[PASS] exp_f64                             
+[PASS] init_rope_freqs                     
+[PASS] compute_rope_cs                     
+[PASS] rope_apply                          
+[PASS] rmsnorm                             
+[PASS] softmax                             
+[PASS] silu_mul                            
+[PASS] vec_add                             
+[PASS] argmax_f32 (scalar n=3)             
+[PASS] argmax_f32 (vec+tail n=19)          
+[PASS] sample_top_p (topp=0.95)            
+[PASS] sample_top_p (topp=1.0)             
+[PASS] matmul_set_fp16(0)                  
+[PASS] matmul_set_fast(0)                  
+[PASS] quantize_x_q8_0                     
+[PASS] dequant_row_q8_0 (v1)               
+[PASS] matmul_q8_0_range (exact, v1)       
+[PASS] matmul_q8_0_range (fast, v1)        
+[PASS] matmul_q8_0_range_fast (v1)         
+[PASS] matmul_f32_range (v1)               
+[PASS] matmul_set_fp16(1)                  
+[PASS] dequant_row_q8_0 (v2)               
+[PASS] matmul_q8_0_range (fast, v2)        
+[PASS] matmul_q8_0_range_fast (v2)         
+[PASS] matmul_q8_0_range (exact, v2)       
+[PASS] matmul_f32_range (v2)               
+[PASS] dot_f32                             
+[PASS] saxpy_f32                           
+[PASS] matmul_set_i8mm(0)                  
+[PASS] matmul_get_i8mm                     
+[PASS] repack_q8_0_to_q8il (v1, M=5)       
+[PASS] repack_q8_0_to_q8il (v2, M=5)       
+[PASS] quantize_x_q8b (B=3)                
+[PASS] quantize_x_q8b (B=4)                
+[PASS] matmul_q8il_dotprod (v1, partial)   
+[PASS] matmul_q8b_dotprod (v1, B=3)        
+[PASS] matmul_q8il_i8mm (v1, partial)      
+[PASS] matmul_q8b_i8mm (v1, B=3)           
+[PASS] matmul_q8il_dotprod (v2, M=5)       
+[PASS] matmul_q8b_dotprod (v2, B=4)        
+[PASS] matmul_q8il_range (dotprod)         
+[PASS] matmul_q8b_range (dotprod)          
+[PASS] matmul_set_i8mm(1)                  
+[PASS] matmul_q8il_i8mm (v2, M=5)          
+[PASS] matmul_q8b_i8mm (v2, B=4)           
+[PASS] matmul_q8il_range (i8mm)            
+[PASS] matmul_q8b_range (i8mm)             
+[PASS] tp_hal_wake                         
+[PASS] tp_hal_sleep (EAGAIN)               
+[PASS] tp_hal_join (ctid==0)               
+[PASS] tp_hal_usable_cpus                  
+[PASS] prof_init                           
+[PASS] prof_setctx                         
+[PASS] prof_lap                            
+[PASS] prof_dump                           
+[PASS] tp_init(1)                          
+[PASS] model_init (nonexistent)            
+[PASS] model_init (valid)                  
+[PASS] pretok_next (ASCII/contr)           
+[PASS] pretok_next (UTF-8/invalid)         
+[PASS] tok_encode_bpe                      
+[PASS] tok_build_chat_prompt (chat)        
+[PASS] tok_build_chat_prompt (raw)         
+[PASS] tok_write_stdout                    
+[PASS] transformer_forward                 
+[PASS] gqa_attn_range                      
+[PASS] tp_matmul_q8_0 (1T)                 
+[PASS] tp_matmul_q8il (1T)                 
+[PASS] tp_matmul_q8b (1T, B=4)             
+[PASS] tp_gqa_attn (1T)                    
+[PASS] transformer_prefill (exact, 1T)     
+[PASS] model_prepare_fast (init)           
+[PASS] model_prepare_fast (idempotent)     
+[PASS] transformer_prefill (fast, 1T)      
+[PASS] transformer_forward (fast q8il)     
+[PASS] tp_init(2)                          
+[PASS] tp_matmul_q8_0 (2T)                 
+[PASS] tp_matmul_q8il (2T)                 
+[PASS] tp_matmul_q8b (2T, B=3)             
+[PASS] tp_gqa_attn (2T)                    
+[PASS] transformer_prefill (fast, 2T)      
+[PASS] tp_shutdown                         
+[PASS] model_free                          
+
+=== ABI Contract Summary: 110 PASS, 0 FAIL ===
+[PASS] str_len                             
+[PASS] str_eq                              
+[PASS] parse_u64                           
+[PASS] parse_f32                           
+[PASS] write_cstr                          
+[PASS] write_u64                           
+[PASS] write_f64_2dp                       
+[PASS] sys_openat_wr                       
+[PASS] sys_write_all                       
+[PASS] sys_close                           
+[PASS] sys_openat_ro                       
+[PASS] sys_fstat                           
+[PASS] sys_mmap_file                       
+[PASS] sys_munmap (file)                   
+[PASS] sys_mmap_anon                       
+[PASS] sys_munmap (anon)                   
+[PASS] sys_clock_ns                        
+[PASS] sys_usable_cpus                     
+[PASS] sys_parse_nodelist                  
+[PASS] sys_numa_interleave                 
+[PASS] sys_numa_default                    
+[PASS] read_stdin_line                     
+[PASS] fast_expf4                          
+[PASS] fast_expf_scalar                    
+[PASS] fast_sincos_f64                     
+[PASS] fast_sincosf                        
+[PASS] log_f64                             
+[PASS] exp_f64                             
+[PASS] init_rope_freqs                     
+[PASS] compute_rope_cs                     
+[PASS] rope_apply                          
+[PASS] rmsnorm                             
+[PASS] softmax                             
+[PASS] silu_mul                            
+[PASS] vec_add                             
+[PASS] argmax_f32 (scalar n=3)             
+[PASS] argmax_f32 (vec+tail n=19)          
+[PASS] sample_top_p (topp=0.95)            
+[PASS] sample_top_p (topp=1.0)             
+[PASS] matmul_set_fp16(0)                  
+[PASS] matmul_set_fast(0)                  
+[PASS] quantize_x_q8_0                     
+[PASS] dequant_row_q8_0 (v1)               
+[PASS] matmul_q8_0_range (exact, v1)       
+[PASS] matmul_q8_0_range (fast, v1)        
+[PASS] matmul_q8_0_range_fast (v1)         
+[PASS] matmul_f32_range (v1)               
+[PASS] matmul_set_fp16(1)                  
+[PASS] dequant_row_q8_0 (v2)               
+[PASS] matmul_q8_0_range (fast, v2)        
+[PASS] matmul_q8_0_range_fast (v2)         
+[PASS] matmul_q8_0_range (exact, v2)       
+[PASS] matmul_f32_range (v2)               
+[PASS] dot_f32                             
+[PASS] saxpy_f32                           
+[PASS] matmul_set_i8mm(0)                  
+[PASS] matmul_get_i8mm                     
+[PASS] repack_q8_0_to_q8il (v1, M=5)       
+[PASS] repack_q8_0_to_q8il (v2, M=5)       
+[PASS] quantize_x_q8b (B=3)                
+[PASS] quantize_x_q8b (B=4)                
+[PASS] matmul_q8il_dotprod (v1, partial)   
+[PASS] matmul_q8b_dotprod (v1, B=3)        
+[PASS] matmul_q8il_i8mm (v1, partial)      
+[PASS] matmul_q8b_i8mm (v1, B=3)           
+[PASS] matmul_q8il_dotprod (v2, M=5)       
+[PASS] matmul_q8b_dotprod (v2, B=4)        
+[PASS] matmul_q8il_range (dotprod)         
+[PASS] matmul_q8b_range (dotprod)          
+[PASS] matmul_set_i8mm(1)                  
+[PASS] matmul_q8il_i8mm (v2, M=5)          
+[PASS] matmul_q8b_i8mm (v2, B=4)           
+[PASS] matmul_q8il_range (i8mm)            
+[PASS] matmul_q8b_range (i8mm)             
+[PASS] tp_hal_wake                         
+[PASS] tp_hal_sleep (EAGAIN)               
+[PASS] tp_hal_join (ctid==0)               
+[PASS] tp_hal_usable_cpus                  
+[PASS] prof_init                           
+[PASS] prof_setctx                         
+[PASS] prof_lap                            
+[PASS] prof_dump                           
+[PASS] tp_init(1)                          
+[PASS] model_init (nonexistent)            
+[PASS] model_init (valid)                  
+[PASS] pretok_next (ASCII/contr)           
+[PASS] pretok_next (UTF-8/invalid)         
+[PASS] tok_encode_bpe                      
+[PASS] tok_build_chat_prompt (chat)        
+[PASS] tok_build_chat_prompt (raw)         
+[PASS] tok_write_stdout                    
+[PASS] transformer_forward                 
+[PASS] gqa_attn_range                      
+[PASS] tp_matmul_q8_0 (1T)                 
+[PASS] tp_matmul_q8il (1T)                 
+[PASS] tp_matmul_q8b (1T, B=4)             
+[PASS] tp_gqa_attn (1T)                    
+[PASS] transformer_prefill (exact, 1T)     
+[PASS] model_prepare_fast (init)           
+[PASS] model_prepare_fast (idempotent)     
+[PASS] transformer_prefill (fast, 1T)      
+[PASS] transformer_forward (fast q8il)     
+[PASS] tp_init(2)                          
+[PASS] tp_matmul_q8_0 (2T)                 
+[PASS] tp_matmul_q8il (2T)                 
+[PASS] tp_matmul_q8b (2T, B=3)             
+[PASS] tp_gqa_attn (2T)                    
+[PASS] transformer_prefill (fast, 2T)      
+[PASS] tp_shutdown                         
+[PASS] model_free                          
+
+=== ABI Contract Summary: 110 PASS, 0 FAIL ===
+=== [5/9] Phase 1 kernel & e2e regression suites ===
+aarch64/tests/test_kernels_p1.c: In function ‘test_threadpool_bug14’:
+aarch64/tests/test_kernels_p1.c:549:19: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  549 |             (void)write(rpipe[1], &res, sizeof(res));
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+aarch64/tests/test_kernels_p1.c: In function ‘test_edge_bug16’:
+aarch64/tests/test_kernels_p1.c:685:19: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  685 |             (void)write(ip[1], "ABCDEFGH\n", 9);
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+=== Phase 1 Kernel & Edge-Case Regression Suite ===
+[PASS] BUG-05/06 matmul exact v1 K=32               matches C ref
+[PASS] BUG-05/06 matmul exact v1 K=64               matches C ref
+[PASS] BUG-05/06 matmul exact v1 K=96               matches C ref
+[PASS] BUG-05/06 matmul exact v1 K=128              matches C ref
+[PASS] BUG-05/06 matmul exact v2 K=32               matches C ref
+[PASS] BUG-05/06 matmul exact v2 K=64               matches C ref
+[PASS] BUG-05/06 matmul exact v2 K=96               matches C ref
+[PASS] BUG-05/06 matmul exact v2 K=128              matches C ref
+[PASS] BUG-05/06 matmul fast  v1 K=32               matches C ref
+[PASS] BUG-05/06 matmul fast  v1 K=64               matches C ref
+[PASS] BUG-05/06 matmul fast  v1 K=96               matches C ref
+[PASS] BUG-05/06 matmul fast  v1 K=128              matches C ref
+[PASS] BUG-05/06 matmul fast  v2 K=32               matches C ref
+[PASS] BUG-05/06 matmul fast  v2 K=64               matches C ref
+[PASS] BUG-05/06 matmul fast  v2 K=96               matches C ref
+[PASS] BUG-05/06 matmul fast  v2 K=128              matches C ref
+[PASS] BUG-07 write_f64_2dp(0.0)                    got="0.00" expect="0.00"
+[PASS] BUG-07 write_f64_2dp(0.05)                   got="0.05" expect="0.05"
+[PASS] BUG-07 write_f64_2dp(1.23)                   got="1.23" expect="1.23"
+[PASS] BUG-07 write_f64_2dp(123.45)                 got="123.45" expect="123.45"
+[PASS] BUG-07 write_f64_2dp(-5.0)                   got="0.00" expect="0.00"
+[PASS] BUG-07 write_f64_2dp(NAN)                    got="0.00" expect="0.00"
+[PASS] BUG-07 write_f64_2dp(+INF)                   got="0.00" expect="0.00"
+[PASS] BUG-07 write_f64_2dp(-INF)                   got="0.00" expect="0.00"
+[PASS] BUG-07 write_f64_2dp(1e30)                   got="0.00" expect="0.00"
+[PASS] BUG-09 argmax_f32 scalar tail NaN (n=3)      got=1 expect=1
+[PASS] BUG-09 argmax_f32 vec+tail NaN (n=6)         got=1 expect=1
+[PASS] BUG-09 argmax_f32 vector NaN (n=8)           got=1 expect=1
+[PASS] BUG-09 quantize_x_q8_0 NaN block             q8_xq_zero=1 unsigned_fcmp_branches=0 (none)
+[PASS] BUG-09 sample_top_p normal (topp=0.95)       got=2 expect=2
+[PASS] BUG-09 sample_top_p NaN + ordered branches   nan_full_cdf_idx=3 (expect=3) bad_br=0 (none)
+[PASS] BUG-10 model_init preserves caller x19 fd    fd=3 ret=-1 fcntl=0 fstat=0 errno=0
+  [tp_init(4)] returned 4
+[PASS] BUG-14 tp_init(4) returns 4                  ret==4
+  [tp_init(1000)] returned 64
+[PASS] BUG-14 tp_init(1000) clamps & returns 64     ret==64
+[PASS] BUG-14 5x tp_init/matmul/shutdown no leak    anon_c1=233472 anon_c5=233472 delta=+0 B math_bad=0
+[PASS] BUG-15 prof_dump CSV 5-col commas (no ':')   row="prefill,embed,92582,1,92582" commas=4 has_colon=0
+[PASS] BUG-15 prof_dump 64-bit tick*1e9 overflow    freq=1000000000 ticks=25000000000 got_ns=25000000000 expect_ns=25000000000
+[PASS] BUG-16 read_stdin_line(buf, 0)               safe return, 0 bytes written
+  [tok_build_chat_prompt(max=8)] ret=-1 canaries_smashed=0
+[PASS] BUG-16 tok_build_chat_prompt(max_toks=8)     safe return, no buffer overflow
+
+=== Kernel P1 Summary: 39 PASS, 0 FAIL ===
+[PASS] BUG-03 forward parity (v2 FP16)              max_abs=1.90735e-06 cos=1.0000000 top1=134798/134798 ptoks=True
+[PASS] BUG-03 forward parity (v1 FP32)              max_abs=1.90735e-06 cos=1.0000000 top1=134798/134798 ptoks=True
+[PASS] BUG-03 forward parity (v1+FP16 flag)         max_abs=1.90735e-06 cos=1.0000000 top1=134798/134798 ptoks=True
+[PASS] BUG-04 --chat multi-turn (max_tok-stop)      g1=[110897, 8819] g2=[124047, 90734] ref_g2=[124047, 90734] max_abs=0 cos=1.0000000 stop_ok=True
+[PASS] BUG-04 --chat multi-turn (EOS-stop)          g1=[65] g2=[65] ref_g2=[65] max_abs=0 cos=1.0000000 stop_ok=True
+[PASS] BUG-02 strace -c -f futex count (-t 4 -n 8)  futex_calls=2 (threshold<=50, rc=0)
+[PASS] BUG-11 qemu-aarch64 -t 2 clone() succeeds    rc=0 gens_match=True clone="4225 clone(CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_CHILD_CLEARTID,child_stack=0x0000400001c25ff0,parent_tidptr=0x0000000000000000,tls=0x0000000000000000,child_tidptr=0x000000000043de00) = 4227"
+[PASS] BUG-16 missing model human-readable error    rc=2 stderr='error: failed to load .asmbin model: cannot open/stat file'
+[PASS] BUG-16 bad header human-readable error       rc=2 stderr='error: failed to load .asmbin model: invalid or corrupted header'
+
+=== E2E P1 Summary: 9 PASS, 0 FAIL ===
+=== [6/9] Phase 2 kernel (-ffp-contract=off) & QA gate ===
+=== Phase 2 Kernel, Pre-Tokenizer & Bit-Exactness Suite ===
+[PASS] pretok: contractions (case-insensitive)        exact pieces match
+[PASS] pretok: digits + letters + punct+CRLF          exact pieces match
+[PASS] pretok: ws lookahead, nl, trailing ws          exact pieces match
+[PASS] pretok: tab vs space before punct/letter       exact pieces match
+[PASS] pretok: multibyte UTF-8 (Latin/Cyr/CJK/Emoji)  exact pieces match
+[PASS] pretok: malformed/truncated UTF-8 safe         pieces=4 ends=[1,12,13,15]
+[PASS] tok_encode_bpe: no cross-boundary merge        n=2 toks=[97,49] (expect ['a','1'], NOT 302)
+[PASS] tok_encode_bpe: dynamic CLZ shift (mask=1023)  n=2 toks=[300,304] (expect [300,304])
+[PASS] tok_encode_bpe: -1 unmapped byte compaction    s1: n=1 tok0=300; s2: n=0
+[PASS] tok: explicit TOK_TOO_LONG (-1) boundaries     ovf=-1 huge=-1 chat12=-1 chat13=13 canaries=1
+[PASS] tok_build_chat_prompt: reads g_ctx special IDs all 12 template slots match g_ctx
+[PASS] matmul_q8_0 exact w=-128 vpsignb (v1, K=32)    got=[-640.0,-640.0,635.0,-635.0] expect=[-640,-640,635,-635]
+[PASS] matmul_q8_0 dense w=-128 0-ULP (v1, K=96)      row0 got=0xc2a74184 ref=0xc2a74184
+[PASS] matmul_q8_0 exact w=-128 vpsignb (v2, K=32)    got=[-640.0,-640.0,635.0,-635.0] expect=[-640,-640,635,-635]
+[PASS] matmul_q8_0 dense w=-128 0-ULP (v2, K=96)      row0 got=0xc2a72159 ref=0xc2a72159
+[PASS] fast_expf4: vmaxps/vminps NaN/bounds 0-ULP     got=[0x3f800000,0x00000000,0x7f3504a3,0x00000000]
+[PASS] fast_expf4: single-rounding Horner 0-ULP sweep mismatches=0/100 (exact fma Horner)
+[PASS] dot_f32: 8x4=32-lane AVX2 tree 0-ULP           got=0x445f4218 (893.032715) ref=0x445f4218 (893.032715)
+[PASS] rmsnorm: 8x4=32-lane AVX2 tree 0-ULP           mismatches=0/128
+[PASS] matmul_f32_range: 8x4=32-lane AVX2 tree 0-ULP  row0 got=0xc609836e ref=0xc609836e; row1 got=0xc587179a ref=0xc587179a
+
+=== Phase 2 Kernels Summary: 20 PASS, 0 FAIL ===
+[PASS] fuzz: truncated 0B                               rc=2 (exp=2) err='error: failed to load .asmbin model: cannot open/stat file'
+[PASS] fuzz: truncated 64B                              rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: truncated 127B                             rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: HDR_FILE_SIZE > file_size                  rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: HDR_FILE_SIZE < 128                        rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: bad magic                                  rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: bad version=0                              rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: bad version=3                              rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: dim=0                                      rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: hidden_dim=0                               rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: n_layers=0                                 rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: n_heads=0                                  rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: n_kv_heads=0                               rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: head_dim=0                                 rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: vocab_size=0                               rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: max_seq_len=0                              rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: dim=48 (not %32)                           rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: hidden_dim=48 (not %32)                    rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: head_dim=16 (not %32)                      rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: n_heads=5 % n_kv_heads=2 != 0              rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: n_heads=2 < n_kv_heads=4                   rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: n_layers=256 (> MAX_LAYERS=255)            rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: dim=16416 (> Q8_MAX_K=16384)               rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: hidden_dim=16416 (> Q8_MAX_K=16384)        rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: q_dim=513*32=16416 (> Q8_MAX_K)            rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: ht_mask=0                                  rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: ht_mask=524286 (not pow2-1)                rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: ht_mask=0x01FFFFFF (> 16M-1)               rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: off_tokenizer overflow                     rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: off_embed overflow                         rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: off_layers overflow                        rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: off_final_norm overflow                    rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: TOKH_OFF_B2T overflow                      rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: TOKH_OFF_OFFSETS overflow                  rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: TOKH_OFF_HT overflow                       rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: layer_stride < computed_layer_bytes        rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: non-monotonic tok_offs                     rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: tok_offs[vocab] > tok_bytes_avail          rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: b2t[0] == vocab_size (OOB)                 rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: POSITIVE b2t[0x80] == -1 unmapped          rc=0 (exp=0) err='[asm-llm] prefill: 13 tok in 0.82 ms (15918.95 tok/s) | [asm-llm] decode : 1 tok in 0.00 m'
+[PASS] fuzz: full merge HT (0 empty slots)              rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: HT key_lo >= vocab_size                    rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: HT key_hi >= vocab_size                    rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] fuzz: HT merged_id >= vocab_size                 rc=2 (exp=2) err='error: failed to load .asmbin model: invalid or corrupted header'
+[PASS] HWCAP gate: qemu -cpu cortex-a53 exits 4         rc=4 stderr='error: CPU lacks required ARMv8.2-A features (asimddp/atomics)'
+[PASS] HWCAP gate: qemu -cpu max passes (exit 0)        rc=0
+[PASS] CLI TOK_TOO_LONG: >8192-tok prompt exits 3       rc=3 stderr='error: prompt too long for token buffer'
+[PASS] test_stage1a smoke test (with pretok.o)          rc=0
+[PASS] hygiene: 0 .float/.double literals               clean
+[PASS] hygiene: 0 +fp16 in .arch directives             clean
+[PASS] hygiene: .note.GNU-stack in all 12 .s files      12/12 present
+[PASS] hygiene: .type/.size on every global fn          all present
+[PASS] dual-assembler: GNU as (12/12 .s)                12/12 clean
+[PASS] dual-assembler: clang (12/12 .s)                 12/12 clean
+[PASS] seam: 0 svc outside sys_linux & tp_hal_linux     clean
+[PASS] ABI: 0 x18/w18 insns in all 12 prod .o           clean
+[PASS] ELF: GNU_STACK=RW, no .dynsym, stripped          rw_stack=True rwe=False dynsym=False symtab=False
+
+=== Phase 2 E2E/Fuzz/Hygiene Summary: 57 PASS, 0 FAIL ===
+=== [7/9] Phase 3 thread pool stress & QA gate ===
+[PASS] sys_parse_nodelist edge cases                    24/24 cases exact, ABI clean
+[PASS] sys_usable_cpus / tp_hal / sys_numa_interleave   sys=16 hal=16 numa_rc=0 clob=0x0
+[PASS] 10x tp_init(8)->tp_matmul_q8_0->tp_shutdown      10 cycles x 8 M-sizes: mismatch=0 guard=0 init_err=0 vma=0/17->0/17 clob=0x0
+[PASS] tp_init clamp/re-init/64T stress & 0 VMA leaks   r0=1 r4=4 r8=8 r64=64 exact=1/1 vma=0/17->0/17 clob=0x0
+
+=== Phase 3 Stress Summary: 4 PASS, 0 FAIL ===
+[PASS] default threads.o opcodes (LSE/isb/dmb/0 yield)    ldaddal=3 casal=1 swpal=1 ldaxr=0 stlxr=0 yield=0 isb=2 dmb_ish=6 svc=0 x18=0
+[PASS] seam: 0 sys_* undefined symbols in threads.o       sys_refs=[] undef_count=14
+[PASS] threads.o 128B .bss cache-line separation          sec_align=128 distinct_lines=7/7 missing=[] misaligned=[]
+[PASS] tp_hal_linux.o private hot-path + shared join      sleep_priv=True wake_priv=True join_shared=True join_ldar=True
+[PASS] dual-assembler: GNU as (default/PORTABLE/SPIN2)    clean
+[PASS] dual-assembler: clang (default/PORTABLE/SPIN2)     clean
+[PASS] A64_PORTABLE=1 threads.o (GAS) LL/SC opcodes       lse=0 ldaxr=5 stlxr=5 yield=0 isb=2 svc=0
+[PASS] A64_PORTABLE=1 threads.o (clang) LL/SC opcodes     lse=0 ldaxr=5 stlxr=5 yield=0 isb=2 svc=0
+[PASS] ELF hardening: GNU_STACK=RW, no .dynsym/symtab     rw=True rwe=False dynsym=False symtab=False
+[PASS] build SPIN_LIMIT=2 LSE variant                     ok
+[PASS] build A64_PORTABLE=1 SPIN_LIMIT=2 variant          ok
+[PASS] build A64_PORTABLE=1 variant                       ok
+[PASS] 1-thread baselines (exact & --fast)                exact_toks=[17412, 133929, 75360, 12771] fast_toks=[17412, 133929, 75360, 12771] logits_bytes=606800
+[PASS] default LSE exact: byte-exact -t [1, 2, 4, 8, 16, 33] all 6 thread counts byte-identical
+[PASS] default LSE --fast: byte-exact -t [1, 2, 4, 8, 16, 33] all 6 thread counts byte-identical
+[PASS] default LSE strace -c -f low futex (-t 4 -n 8)     futex_calls=2 (threshold<=50, rc=0)
+[PASS] SPIN_LIMIT=2 LSE: 3x[1, 2, 4, 8, 16, 33] 0 deadlocks & exact 18/18 byte-identical
+[PASS] SPIN_LIMIT=2 LSE exercises Dekker futex paths      futex_calls=1039 (rc=0)
+[PASS] PORTABLE+SPIN_LIMIT=2: 3x[1, 2, 4, 8, 16, 33] 0 deadlocks 18/18 byte-identical
+[PASS] qemu-aarch64 default LSE -t 2 & -t 4 byte-exact    t=2 & t=4 byte-identical to native -t 1
+[PASS] qemu-aarch64 A64_PORTABLE=1 -t 2 & -t 4 byte-exact t=2 & t=4 byte-identical to native -t 1
+[PASS] auto-threads default (no -t) == 16                 got threads=16 expected=16 (rc=0)
+[PASS] taskset -c 0,1 (no -t) -> threads=2                got threads=2 (rc=0)
+[PASS] taskset -c 0,1 -t 4 overrides -> threads=4         got threads=4 (rc=0)
+[PASS] taskset -c 0 (no -t) -> threads=1                  got threads=1 (rc=0)
+[PASS] NUMA strace -t 4 (probes before model_init)        node_line=2 model_line=3 (probe_before_model=True)
+[PASS] NUMA strace -t 3 (probes before model_init)        node_line=2 model_line=3 (probe_before_model=True)
+[PASS] NUMA strace -t 2 (skips node/online)               node_line=None model_line=2 (skipped=True)
+[PASS] NUMA strace -t 1 (skips node/online)               node_line=None model_line=2 (skipped=True)
+
+=== Phase 3 QA Gate Summary: 29 PASS, 0 FAIL ===
+=== [8/9] Phase 4 kernel (native + qemu i8mm) & QA gate ===
+=== Phase 4 Kernel Suite (HWCAP2_I8MM=1) ===
+[PASS] repack_q8_0_to_q8il PROT_NONE guard-page OOB       28 guard-page configs + M=0 byte-exact, 0 OOB, ABI clean
+[PASS] quantize_x_q8b NaN/zero/layout parity              B=0..4 (incl. NaN/+-0/subnorm) bit-exact vs quantize_x_q8_0
+[PASS] 4-way 0-ULP q8il/q8b dotprod==i8mm==C_A5           1856 configs (4-way: dp+i8mm decode+batch), 0-ULP bit-exact, guards & ABI clean
+[PASS] tp_matmul_q8il & tp_matmul_q8b (4T) 0-ULP parity   4T M={0..131} B={0,1,3,4} i8mm=1 0-ULP exact, ABI clean
+[PASS] model_prepare_fast/model_free idempotence & 0 leaks 3 cycles init/prepare(x2)/free(x2): vma 22->22 bad=0 clob=0x0
+
+=== Phase 4 Kernels Summary: 5 PASS, 0 FAIL ===
+=== Phase 4 Kernel Suite (HWCAP2_I8MM=1) ===
+[PASS] repack_q8_0_to_q8il PROT_NONE guard-page OOB       28 guard-page configs + M=0 byte-exact, 0 OOB, ABI clean
+[PASS] quantize_x_q8b NaN/zero/layout parity              B=0..4 (incl. NaN/+-0/subnorm) bit-exact vs quantize_x_q8_0
+[PASS] 4-way 0-ULP q8il/q8b dotprod==i8mm==C_A5           1856 configs (4-way: dp+i8mm decode+batch), 0-ULP bit-exact, guards & ABI clean
+[PASS] tp_matmul_q8il & tp_matmul_q8b (4T) 0-ULP parity   4T M={0..131} B={0,1,3,4} i8mm=1 0-ULP exact, ABI clean
+[PASS] model_prepare_fast/model_free idempotence & 0 leaks 3 cycles init/prepare(x2)/free(x2): vma 23->23 bad=0 clob=0x0
+
+=== Phase 4 Kernels Summary: 5 PASS, 0 FAIL ===
+[PASS] dual-assembler: GNU as (12/12 prod .s)                 12/12 clean
+[PASS] dual-assembler: clang (12/12 prod .s incl. +i8mm)      12/12 clean
+[PASS] isolation: smmla ONLY in matmul_i8mm.o (0 in 11)       matmul_i8mm.o=48 others=[]
+[PASS] ABI: 0 v8-v15/d8-d15 in matmul.o & matmul_i8mm.o       clean (0 hits)
+[PASS] seam: 0 svc outside sys_linux.o & tp_hal_linux.o       clean
+[PASS] ABI: 0 x18/w18 across all 12 prod .o files             clean
+[PASS] seam: 0 sys_* in threads.o nm -u                       sys_refs=[]
+[PASS] HWCAP gate: qemu -cpu cortex-a53 exits 4               rc=4 stderr='error: CPU lacks required ARMv8.2-A features (asimddp/atomics)'
+[PASS] ELF hardening: GNU_STACK=RW, no .dynsym/symtab         rw=True rwe=False dynsym=False symtab=False
+[PASS] build SPIN_LIMIT=2 variant                             ok
+[PASS] build THP=1 variant                                    ok
+[PASS] v1 FP32: --fast vs exact parity (len=1,2,4,5,9)        worst_max_abs=1.907e-06 min_cos=1.00000000 top1=5/5
+[PASS] v1 FP32: native --fast MT+SPIN2 0-ULP (t=1,2,4,8)      all prompt lengths & thread counts 0-ULP identical
+[PASS] v1 FP32: qemu -cpu max i8mm==--no-i8mm==native 0-ULP   all lengths & t=1,2,4 0-ULP byte-identical
+[PASS] v2 FP16: --fast vs exact parity (len=1,2,4,5,9)        worst_max_abs=1.907e-06 min_cos=1.00000000 top1=5/5
+[PASS] v2 FP16: native --fast MT+SPIN2 0-ULP (t=1,2,4,8)      all prompt lengths & thread counts 0-ULP identical
+[PASS] v2 FP16: qemu -cpu max i8mm==--no-i8mm==native 0-ULP   all lengths & t=1,2,4 0-ULP byte-identical
+[PASS] --chat --fast (native dotprod, max_tok-stop)           g1=[80444, 67593] g2=[130308, 107866] ref_g2=[130308, 107866] bytes_eq=True stop_ok=True
+[PASS] --chat --fast (native dotprod, EOS-stop)               g1=[65] g2=[65] ref_g2=[65] bytes_eq=True stop_ok=True
+[PASS] --chat --fast (qemu -cpu max i8mm, max_tok-stop)       g1=[80444, 67593] g2=[130308, 107866] ref_g2=[130308, 107866] bytes_eq=True stop_ok=True
+[PASS] --chat --fast (qemu -cpu max i8mm, EOS-stop)           g1=[65] g2=[65] ref_g2=[65] bytes_eq=True stop_ok=True
+[PASS] THP=1 --fast 0-ULP parity & MADV_HUGEPAGE              rc=0 bytes_eq=True madvise_hugepage_calls=4
+[PASS] asm-llm-prof --fast 5-col CSV prefill+decode           rc=0 prefill=16 decode=16 miss_pre=[] miss_dec=[] bad_rows=0
+
+=== Phase 4 QA Gate Summary: 23 PASS, 0 FAIL ===
+=== [9/9] Final clean default rebuild & temp cleanup ===
+make[1]: Entering directory '/home/ubuntu/llm.asm_arm64'
+rm -rf aarch64/build aarch64/build-prof
+make[1]: Leaving directory '/home/ubuntu/llm.asm_arm64'
+make[1]: Entering directory '/home/ubuntu/llm.asm_arm64'
+mkdir -p aarch64/build
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/sys_linux.o aarch64/sys_linux.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/strutil.o aarch64/strutil.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/tokenizer.o aarch64/tokenizer.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/pretok.o aarch64/pretok.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/math.o aarch64/math.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/matmul.o aarch64/matmul.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/matmul_i8mm.o aarch64/matmul_i8mm.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/threads.o aarch64/threads.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/tp_hal_linux.o aarch64/tp_hal_linux.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/transformer.o aarch64/transformer.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/main.o aarch64/main.s
+aarch64-linux-gnu-ld -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code -o aarch64/build/asm-llm aarch64/build/sys_linux.o aarch64/build/strutil.o aarch64/build/tokenizer.o aarch64/build/pretok.o aarch64/build/math.o aarch64/build/matmul.o aarch64/build/matmul_i8mm.o aarch64/build/threads.o aarch64/build/tp_hal_linux.o aarch64/build/transformer.o aarch64/build/main.o
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/test_math.o aarch64/test_math.s
+aarch64-linux-gnu-ld -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code -o aarch64/build/test_math aarch64/build/math.o aarch64/build/test_math.o aarch64/build/sys_linux.o aarch64/build/strutil.o aarch64/build/matmul.o aarch64/build/matmul_i8mm.o
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build/test_stage1a.o aarch64/test_stage1a.s
+aarch64-linux-gnu-ld -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code -o aarch64/build/test_stage1a aarch64/build/sys_linux.o aarch64/build/strutil.o aarch64/build/tokenizer.o aarch64/build/pretok.o aarch64/build/test_stage1a.o
+mkdir -p aarch64/build-prof
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/sys_linux.o aarch64/sys_linux.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/strutil.o aarch64/strutil.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/tokenizer.o aarch64/tokenizer.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/pretok.o aarch64/pretok.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/math.o aarch64/math.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/matmul.o aarch64/matmul.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/matmul_i8mm.o aarch64/matmul_i8mm.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/threads.o aarch64/threads.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/tp_hal_linux.o aarch64/tp_hal_linux.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/transformer.o aarch64/transformer.s
+aarch64-linux-gnu-as -I aarch64  --defsym PROF_ENABLED=1 -o aarch64/build-prof/main.o aarch64/main.s
+aarch64-linux-gnu-as -I aarch64  -o aarch64/build-prof/prof.o aarch64/prof.s
+aarch64-linux-gnu-ld -static --build-id=none --gc-sections -s -z noexecstack -z noseparate-code -o aarch64/build-prof/asm-llm-prof aarch64/build-prof/sys_linux.o aarch64/build-prof/strutil.o aarch64/build-prof/tokenizer.o aarch64/build-prof/pretok.o aarch64/build-prof/math.o aarch64/build-prof/matmul.o aarch64/build-prof/matmul_i8mm.o aarch64/build-prof/threads.o aarch64/build-prof/tp_hal_linux.o aarch64/build-prof/transformer.o aarch64/build-prof/main.o aarch64/build-prof/prof.o
+make[1]: Leaving directory '/home/ubuntu/llm.asm_arm64'
+
+================================================================
+  llm.asm_arm64 test-all SUMMARY (ALL GATES PASSED)
+================================================================
+  [PASS] 1/9 Clean default build (llm, testmath, test1a, prof)
+  [PASS] 2/9 Stage 1c/1d math gate (test_math_a64.py)
+  [PASS] 3/9 Synthetic v2 .asmbin generation
+  [PASS] 4/9 AAPCS64 ABI contract suite (native + qemu i8mm)
+  [PASS] 5/9 Phase 1 kernel & e2e suites
+  [PASS] 6/9 Phase 2 kernel (-ffp-contract=off) & QA gate
+  [PASS] 7/9 Phase 3 thread pool stress & QA gate
+  [PASS] 8/9 Phase 4 kernel (native + qemu i8mm) & QA gate
+  [PASS] 9/9 Final clean rebuild & temp cleanup
+================================================================
+
+real	0m7.593s
+user	0m7.455s
+sys	0m1.770s

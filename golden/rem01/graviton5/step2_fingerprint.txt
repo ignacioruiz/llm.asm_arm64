@@ -1,0 +1,198 @@
+=== GIT VERIFICATION ===
+pwd: /home/ubuntu/llm.asm_arm64
+git rev-parse HEAD: 9b0a4e0a8dcb0f3a201076235ba5cf59e3b6210b
+git status --short:
+ls aarch64/build*:
+ls: cannot access 'aarch64/build*': No such file or directory
+
+=== DF -H ===
+Filesystem       Size  Used Avail Use% Mounted on
+/dev/root         29G  3.4G   25G  13% /
+tmpfs             16G     0   16G   0% /dev/shm
+tmpfs            6.2G  1.2M  6.2G   1% /run
+tmpfs            5.0M     0  5.0M   0% /run/lock
+efivarfs         128K  3.1K  125K   3% /sys/firmware/efi/efivars
+/dev/nvme0n1p16  891M   95M  734M  12% /boot
+/dev/nvme0n1p15   98M  6.4M   92M   7% /boot/efi
+tmpfs            3.1G   12K  3.1G   1% /run/user/1000
+
+=== LSBLK ===
+NAME         MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+loop0          7:0    0 24.3M  1 loop /snap/amazon-ssm-agent/13348
+loop1          7:1    0 69.1M  1 loop /snap/core22/3178
+loop2          7:2    0 27.9M  1 loop /snap/snapd/28331
+nvme0n1      259:0    0   30G  0 disk 
+├─nvme0n1p1  259:1    0   29G  0 part /
+├─nvme0n1p15 259:2    0   99M  0 part /boot/efi
+└─nvme0n1p16 259:3    0  923M  0 part /boot
+
+=== FREE -H ===
+               total        used        free      shared  buff/cache   available
+Mem:            30Gi       721Mi        28Gi       1.1Mi       2.0Gi        30Gi
+Swap:             0B          0B          0B
+
+=== /etc/os-release ===
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+
+=== UNAME -A ===
+Linux ip-172-31-5-16 7.0.0-1021-aws #22~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 14:44:05 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+
+=== PAGESIZE ===
+4096
+
+=== LSCPU ===
+Architecture:                            aarch64
+CPU op-mode(s):                          64-bit
+Byte Order:                              Little Endian
+CPU(s):                                  16
+On-line CPU(s) list:                     0-15
+Vendor ID:                               ARM
+Model name:                              Neoverse-V3
+Model:                                   1
+Thread(s) per core:                      1
+Core(s) per socket:                      16
+Socket(s):                               1
+Stepping:                                r0p1
+BogoMIPS:                                2000.00
+Flags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 flagm2 frint svei8mm svebf16 i8mm bf16 dgh rng bti ecv afp wfxt
+L1d cache:                               1 MiB (16 instances)
+L1i cache:                               1 MiB (16 instances)
+L2 cache:                                32 MiB (16 instances)
+L3 cache:                                48 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-15
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; CSV2, BHB
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+
+=== NUMACTL --HARDWARE ===
+available: 1 nodes (0)
+node 0 cpus: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+node 0 size: 31451 MB
+node 0 free: 29039 MB
+node distances:
+node   0 
+  0:  10 
+
+=== TRANSPARENT HUGEPAGE ===
+enabled: always [madvise] never
+defrag: always defer defer+madvise [madvise] never
+shmem_enabled: always within_size advise [never] deny force
+
+=== NODE ONLINE ===
+0
+
+=== MIDR_EL1 ===
+0x00000000410fd841
+
+=== /proc/cpuinfo (first CPU block) ===
+processor	: 0
+BogoMIPS	: 2000.00
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 flagm2 frint svei8mm svebf16 i8mm bf16 dgh rng bti ecv afp wfxt
+CPU implementer	: 0x41
+CPU architecture: 8
+CPU variant	: 0x0
+CPU part	: 0xd84
+CPU revision	: 1
+
+=== AT_HWCAP & AT_HWCAP2 ===
+AT_HWCAP  (16): 0x00000000eff3ffff (4025745407)
+AT_HWCAP2 (26): 0x00000000801bf3bf (2149315519)
+hwcap.h path: /usr/include/aarch64-linux-gnu/asm/hwcap.h
+  atomics  (HWCAP_ATOMICS=1<<8=0x100): True
+  asimddp  (HWCAP_ASIMDDP=1<<20=0x100000): True
+  sve      (HWCAP_SVE=1<<22=0x400000): True
+  sve2     (HWCAP2_SVE2=1<<1=0x2): True
+  i8mm     (HWCAP2_I8MM=1<<13=0x2000): True
+  bf16     (HWCAP2_BF16=1<<14=0x4000): True
+
+=== DMI FIELDS ===
+sys_vendor: Amazon EC2
+product_name: c9g.4xlarge
+product_version: 
+board_vendor: Amazon EC2
+board_name: 
+chassis_vendor: Amazon EC2
+
+=== CPUFREQ ===
+/sys/devices/system/cpu/cpu0/cpufreq not present
+total 0
+drwxr-xr-x  2 root root 0 Dec  6 18:45 .
+drwxr-xr-x 24 root root 0 Dec  6 18:45 ..
+
+=== CGROUP MODE & CPU.MAX ===
+cgroup2fs
+cgroup mounts: cgroup2 on /sys/fs/cgroup type cgroup2 (rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot)
+/sys/fs/cgroup/cpu.max: cat: /sys/fs/cgroup/cpu.max: No such file or directory
+/proc/self/cgroup: 0::/user.slice/user-1000.slice/session-12.scope
+/sys/fs/cgroup/user.slice/user-1000.slice/session-12.scope/cpu.max: max 100000
+
+=== TOOL VERSIONS ===
+--- aarch64-linux-gnu-as ---
+path: /usr/bin/aarch64-linux-gnu-as
+GNU assembler (GNU Binutils for Ubuntu) 2.42
+Copyright (C) 2024 Free Software Foundation, Inc.
+This program is free software; you may redistribute it under the terms of
+--- aarch64-linux-gnu-ld ---
+path: /usr/bin/aarch64-linux-gnu-ld
+GNU ld (GNU Binutils for Ubuntu) 2.42
+Copyright (C) 2024 Free Software Foundation, Inc.
+This program is free software; you may redistribute it under the terms of
+--- clang ---
+path: /usr/bin/clang
+Ubuntu clang version 18.1.3 (1ubuntu1)
+Target: aarch64-unknown-linux-gnu
+Thread model: posix
+--- gcc ---
+path: /usr/bin/gcc
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Copyright (C) 2023 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+--- cmake ---
+path: /usr/bin/cmake
+cmake version 3.28.3
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+--- ninja ---
+path: /usr/bin/ninja
+1.11.1
+--- python3 ---
+path: /usr/bin/python3
+Python 3.12.3
+--- strace ---
+path: /usr/bin/strace
+strace -- version 6.8
+Copyright (c) 1991-2024 The strace developers <https://strace.io>.
+This is free software; see the source for copying conditions.  There is NO
+--- qemu-aarch64 ---
+path: /usr/bin/qemu-aarch64
+qemu-aarch64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)
+Copyright (c) 2003-2023 Fabrice Bellard and the QEMU Project developers

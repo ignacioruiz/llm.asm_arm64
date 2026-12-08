@@ -1,0 +1,405 @@
+=== TIMESTAMP ===
+2026-12-08T17:07:15Z
+
+=== UNAME ===
+Linux llmrem 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+
+=== /etc/os-release ===
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+
+=== DMI (/sys/class/dmi/id/*) ===
+bios_date: 04/22/2026
+
+bios_release: 4.1
+
+bios_vendor: Microsoft Corporation
+
+bios_version: Hyper-V UEFI Release v4.1
+
+board_asset_tag: None
+
+board_name: Virtual Machine
+
+board_serial: <unreadable-by-user>
+board_vendor: Microsoft Corporation
+
+board_version: Hyper-V UEFI Release v4.1
+
+chassis_asset_tag: 7783-7084-3265-9085-8269-3286-77
+
+chassis_serial: <unreadable-by-user>
+chassis_type: 3
+
+chassis_vendor: Microsoft Corporation
+
+chassis_version: Hyper-V UEFI Release v4.1
+
+modalias: dmi:bvnMicrosoftCorporation:bvrHyper-VUEFIReleasev4.1:bd04/22/2026:br4.1:svnMicrosoftCorporation:pnVirtualMachine:pvrHyper-VUEFIReleasev4.1:rvnMicrosoftCorporation:rnVirtualMachine:rvrHyper-VUEFIReleasev4.1:cvnMicrosoftCorporation:ct3:cvrHyper-VUEFIReleasev4.1:skuNone:pfaVirtualMachine:
+
+product_family: Virtual Machine
+
+product_name: Virtual Machine
+
+product_serial: <unreadable-by-user>
+product_sku: None
+
+product_uuid: ae421b1c-0714-4a60-bd8a-50c5284e7c6b
+
+product_version: Hyper-V UEFI Release v4.1
+
+sys_vendor: Microsoft Corporation
+
+uevent: MODALIAS=dmi:bvnMicrosoftCorporation:bvrHyper-VUEFIReleasev4.1:bd04/22/2026:br4.1:svnMicrosoftCorporation:pnVirtualMachine:pvrHyper-VUEFIReleasev4.1:rvnMicrosoftCorporation:rnVirtualMachine:rvrHyper-VUEFIReleasev4.1:cvnMicrosoftCorporation:ct3:cvrHyper-VUEFIReleasev4.1:skuNone:pfaVirtualMachine:
+
+
+=== VIRTUALIZATION / HYPER-V / AZURE MARKERS ===
+systemd-detect-virt: microsoft
+sys_bus_vmbus: present
+00000001-7870-47b5-b203-907d12ca697e
+1eccfd72-4b41-45ef-b73a-4a6e44c12924
+242ff919-07db-4180-9c2e-b86cb68c8c55
+2dd1ce17-079e-403c-b352-a1921ee207ee
+5620e0c7-8062-4dce-aeb7-520c7ef76171
+58f75a6d-d949-4320-99e1-a2a2576d581c
+b6650ff7-33bc-4840-8048-e0676786f393
+d34b2567-b9b6-42b9-8778-0a4ec0b955bf
+f8615163-0000-1000-2000-7c1e527c5914
+f8b3781a-1e82-4818-a1c3-63d806ec15bb
+f8b3781b-1e82-4818-a1c3-63d806ec15bb
+fd149e91-82e0-4a7d-afa6-2a4166cbd7c0
+[    0.000000] Linux version 7.0.0-1020-azure (buildd@bos03-arm64-004) (aarch64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 (Ubuntu 7.0.0-1020.21~24.04.2-azure 7.0.14)
+[    0.000000] efi: ACPI 2.0=0x3f95a018 SMBIOS=0x3f880000 SMBIOS 3.0=0x3f860000 TPMFinalLog=0x3e0a0000 MEMATTR=0x3e838698 MOKvar=0x3f840000 TPMEventLog=0x3dee7018 RNG=0x3f93af98 MEMRESERVE=0x3df1b798 
+[    0.000000] ACPI: Early table checksum verification disabled
+[    0.000000] ACPI: RSDP 0x000000003F95A018 000024 (v02 VRTUAL)
+[    0.000000] ACPI: XSDT 0x000000003F95AF18 00007C (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.000000] ACPI: FACP 0x000000003F95AC18 000114 (v06 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.000000] ACPI: DSDT 0x000000003F93B018 01E046 (v02 MSFTVM DSDT01   00000001 INTL 20230628)
+[    0.000000] ACPI: DBG2 0x000000003F95AB18 000072 (v00 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.000000] ACPI: GTDT 0x000000003F95AD98 000060 (v02 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.000000] ACPI: OEM0 0x000000003F95A098 000064 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.000000] ACPI: SPCR 0x000000003F95AA98 000050 (v02 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.000000] ACPI: APIC 0x000000003F95A198 00054E (v05 HVLITE HVLITETB 00000000 MSHV 00000000)
+[    0.000000] ACPI: SRAT 0x000000003F95A818 0001C8 (v03 HVLITE HVLITETB 00000000 MSHV 00000000)
+[    0.000000] ACPI: PPTT 0x000000003F93A018 0006DC (v01 VRTUAL MICROSFT 00000000 MSFT 00000000)
+[    0.000000] ACPI: TPM2 0x000000003F95AE98 000034 (v03 VRTUAL VTPM     00000001 MSFT 00000001)
+[    0.000000] ACPI: TPM2 0x000000003F93AE98 000034 (v03 VRTUAL VTPM     00000001 MSFT 00000001)
+[    0.000000] ACPI: BGRT 0x000000003F93AF18 000038 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.000000] ACPI: SPCR: console: pl011,mmio32,0xeffec000,115200
+[    0.000000] ACPI: SRAT: Node 0 PXM 0 [mem 0x00000000-0x3fffffff]
+[    0.000000] ACPI: SRAT: Node 0 PXM 0 [mem 0x100000000-0xfbfffffff]
+[    0.000000] ACPI: SRAT: Node 0 PXM 0 [mem 0x1000000000-0x10ffffffff]
+[    0.000000] psci: probing for conduit method from ACPI.
+[    0.000000] psci: PSCIv1.3 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+[    0.000000] psci: SMC Calling Convention v1.4
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x0 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x1 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x2 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x3 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x4 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x5 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x6 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x7 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x8 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0x9 -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0xa -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0xb -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0xc -> Node 0
+[    0.000000] ACPI: NUMA: SRAT: PXM 0 -> MPIDR 0xd -> Node 0
+
+=== LSCPU ===
+Architecture:                            aarch64
+CPU op-mode(s):                          32-bit, 64-bit
+Byte Order:                              Little Endian
+CPU(s):                                  16
+On-line CPU(s) list:                     0-15
+Vendor ID:                               ARM
+Model name:                              Neoverse-N2
+Model:                                   0
+Thread(s) per core:                      1
+Core(s) per socket:                      16
+Socket(s):                               1
+Stepping:                                r0p0
+BogoMIPS:                                2000.00
+Flags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16
+L1d cache:                               1 MiB (16 instances)
+L1i cache:                               1 MiB (16 instances)
+L2 cache:                                16 MiB (16 instances)
+L3 cache:                                128 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-15
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; CSV2, BHB
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+
+=== /proc/cpuinfo (first 25 lines) ===
+processor	: 0
+BogoMIPS	: 2000.00
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16
+CPU implementer	: 0x41
+CPU architecture: 8
+CPU variant	: 0x0
+CPU part	: 0xd49
+CPU revision	: 0
+
+processor	: 1
+BogoMIPS	: 2000.00
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16
+CPU implementer	: 0x41
+CPU architecture: 8
+CPU variant	: 0x0
+CPU part	: 0xd49
+CPU revision	: 0
+
+processor	: 2
+BogoMIPS	: 2000.00
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16
+CPU implementer	: 0x41
+CPU architecture: 8
+CPU variant	: 0x0
+CPU part	: 0xd49
+
+=== MIDR_EL1 & REVIDR_EL1 ===
+midr_el1: 0x00000000410fd490
+revidr_el1: 0x0000000000000000
+
+=== getauxval(AT_HWCAP) & AT_HWCAP2 via Python ctypes ===
+AT_HWCAP  (16) = 0x00000000eeffffff (4009754623)
+AT_HWCAP2 (26) = 0x00000000000073f7 (29687)
+HWCAP  decoded: HWCAP_FP(bit0) HWCAP_ASIMD(bit1) HWCAP_EVTSTRM(bit2) HWCAP_AES(bit3) HWCAP_PMULL(bit4) HWCAP_SHA1(bit5) HWCAP_SHA2(bit6) HWCAP_CRC32(bit7) HWCAP_ATOMICS(bit8) HWCAP_FPHP(bit9) HWCAP_ASIMDHP(bit10) HWCAP_CPUID(bit11) HWCAP_ASIMDRDM(bit12) HWCAP_JSCVT(bit13) HWCAP_FCMA(bit14) HWCAP_LRCPC(bit15) HWCAP_DCPOP(bit16) HWCAP_SHA3(bit17) HWCAP_SM3(bit18) HWCAP_SM4(bit19) HWCAP_ASIMDDP(bit20) HWCAP_SHA512(bit21) HWCAP_SVE(bit22) HWCAP_ASIMDFHM(bit23) HWCAP_USCAT(bit25) HWCAP_ILRCPC(bit26) HWCAP_FLAGM(bit27) HWCAP_SB(bit29) HWCAP_PACA(bit30) HWCAP_PACG(bit31)
+HWCAP2 decoded: HWCAP2_DCPODP(bit0) HWCAP2_SVE2(bit1) HWCAP2_SVEAES(bit2) HWCAP2_SVEBITPERM(bit4) HWCAP2_SVESHA3(bit5) HWCAP2_SVESM4(bit6) HWCAP2_FLAGM2(bit7) HWCAP2_FRINT(bit8) HWCAP2_SVEI8MM(bit9) HWCAP2_SVEBF16(bit12) HWCAP2_I8MM(bit13) HWCAP2_BF16(bit14)
+HWCAP_ASIMDDP (bit 20) = 1
+HWCAP2_I8MM   (bit 13) = 1
+
+=== THP SYSFS (/sys/kernel/mm/transparent_hugepage/*) ===
+/sys/kernel/mm/transparent_hugepage/defrag: always defer defer+madvise [madvise] never 
+/sys/kernel/mm/transparent_hugepage/enabled: always [madvise] never 
+/sys/kernel/mm/transparent_hugepage/hpage_pmd_size: 2097152 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/enabled: always inherit madvise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/shmem_enabled: always inherit within_size advise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/anon_fault_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/anon_fault_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/anon_fault_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/nr_anon: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/nr_anon_partially_mapped: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/shmem_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/shmem_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/shmem_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/split: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/split_deferred: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/split_failed: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/swpin: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/swpin_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/swpin_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/swpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/swpout_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-1024kB/stats/zswpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/enabled: always inherit madvise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/shmem_enabled: always inherit within_size advise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/anon_fault_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/anon_fault_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/anon_fault_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/nr_anon: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/nr_anon_partially_mapped: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/shmem_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/shmem_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/shmem_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/split: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/split_deferred: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/split_failed: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/swpin: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/swpin_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/swpin_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/swpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/swpout_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-128kB/stats/zswpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/enabled: always inherit madvise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/shmem_enabled: always inherit within_size advise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/anon_fault_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/anon_fault_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/anon_fault_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/nr_anon: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/nr_anon_partially_mapped: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/shmem_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/shmem_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/shmem_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/split: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/split_deferred: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/split_failed: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/swpin: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/swpin_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/swpin_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/swpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/swpout_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-16kB/stats/zswpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/enabled: always [inherit] madvise never 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/shmem_enabled: always [inherit] within_size advise never 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/anon_fault_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/anon_fault_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/anon_fault_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/nr_anon: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/nr_anon_partially_mapped: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/shmem_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/shmem_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/shmem_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/split: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/split_deferred: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/split_failed: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/swpin: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/swpin_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/swpin_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/swpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/swpout_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-2048kB/stats/zswpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/enabled: always inherit madvise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/shmem_enabled: always inherit within_size advise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/anon_fault_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/anon_fault_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/anon_fault_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/nr_anon: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/nr_anon_partially_mapped: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/shmem_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/shmem_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/shmem_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/split: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/split_deferred: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/split_failed: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/swpin: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/swpin_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/swpin_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/swpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/swpout_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-256kB/stats/zswpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/enabled: always inherit madvise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/shmem_enabled: always inherit within_size advise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/anon_fault_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/anon_fault_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/anon_fault_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/nr_anon: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/nr_anon_partially_mapped: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/shmem_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/shmem_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/shmem_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/split: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/split_deferred: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/split_failed: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/swpin: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/swpin_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/swpin_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/swpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/swpout_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-32kB/stats/zswpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/enabled: always inherit madvise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/shmem_enabled: always inherit within_size advise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/anon_fault_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/anon_fault_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/anon_fault_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/nr_anon: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/nr_anon_partially_mapped: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/shmem_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/shmem_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/shmem_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/split: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/split_deferred: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/split_failed: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/swpin: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/swpin_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/swpin_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/swpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/swpout_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-512kB/stats/zswpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/enabled: always inherit madvise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/shmem_enabled: always inherit within_size advise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/anon_fault_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/anon_fault_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/anon_fault_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/nr_anon: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/nr_anon_partially_mapped: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/shmem_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/shmem_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/shmem_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/split: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/split_deferred: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/split_failed: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/swpin: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/swpin_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/swpin_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/swpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/swpout_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/zswpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/shmem_enabled: always inherit within_size advise [never] 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/shmem_alloc: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/shmem_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/shmem_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/split: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/split_failed: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/swpin: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/swpin_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/swpin_fallback_charge: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/swpout: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/swpout_fallback: 0 
+/sys/kernel/mm/transparent_hugepage/hugepages-8kB/stats/zswpout: 0 
+/sys/kernel/mm/transparent_hugepage/khugepaged/alloc_sleep_millisecs: 60000 
+/sys/kernel/mm/transparent_hugepage/khugepaged/defrag: 1 
+/sys/kernel/mm/transparent_hugepage/khugepaged/full_scans: 0 
+/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none: 511 
+/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_shared: 256 
+/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_swap: 64 
+/sys/kernel/mm/transparent_hugepage/khugepaged/pages_collapsed: 0 
+/sys/kernel/mm/transparent_hugepage/khugepaged/pages_to_scan: 4096 
+/sys/kernel/mm/transparent_hugepage/khugepaged/scan_sleep_millisecs: 10000 
+/sys/kernel/mm/transparent_hugepage/shmem_enabled: always within_size advise [never] deny force 
+/sys/kernel/mm/transparent_hugepage/shrink_underused: 1 
+/sys/kernel/mm/transparent_hugepage/use_zero_page: 1 
+
+=== NUMA ===
+/sys/devices/system/node/online: 0
+available: 1 nodes (0)
+node 0 cpus: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+node 0 size: 64154 MB
+node 0 free: 61233 MB
+node distances:
+node   0 
+  0:  10 
+
+=== CGROUP v2 ===
+/sys/fs/cgroup/cpu.max: <unavailable>
+/proc/self/cgroup: 0::/user.slice/user-1000.slice/session-9.scope
+
+=== MEMORY & DISK & PAGESIZE ===
+getconf PAGESIZE: 4096
+               total        used        free      shared  buff/cache   available
+Mem:            62Gi       1.3Gi        59Gi       4.1Mi       2.1Gi        61Gi
+Swap:             0B          0B          0B
+
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  3.3G   25G  12% /

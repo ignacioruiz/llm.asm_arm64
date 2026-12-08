@@ -1,0 +1,725 @@
+================================================================
+Cobalt 100 Stage 6 Start: 2026-12-08T18:49:48Z
+Host: llmrem | Kernel: 7.0.0-1020-azure
+================================================================
+--- System THP & Directories (read-only) ---
+THP enabled: always [madvise] never
+THP defrag:  always defer defer+madvise [madvise] never
+/home/azuser/g5_cobalt100_pass2:
+total 60
+drwxrwxr-x  2 azuser azuser 4096 Dec  8 18:35 .
+drwxr-x--- 12 azuser azuser 4096 Dec  8 18:49 ..
+-rw-rw-r--  1 azuser azuser   83 Dec  8 18:15 bwprobe.csv
+-rw-rw-r--  1 azuser azuser 4171 Dec  8 18:35 fingerprint.json
+-rw-rw-r--  1 azuser azuser 2398 Dec  8 18:15 fingerprint.txt
+-rw-rw-r--  1 azuser azuser 4112 Dec  8 18:35 llama_bench.csv
+-rw-rw-r--  1 azuser azuser 2059 Dec  8 18:34 llama_pp.csv
+-rw-rw-r--  1 azuser azuser 2053 Dec  8 18:35 llama_tg.csv
+-rw-rw-r--  1 azuser azuser 2359 Dec  8 18:15 lscpu.txt
+-rw-rw-r--  1 azuser azuser 7716 Dec  8 18:31 raw_runs.csv
+-rw-rw-r--  1 azuser azuser 2378 Dec  8 18:35 report.md
+-rw-rw-r--  1 azuser azuser 1325 Dec  8 18:35 summary.csv
+
+/home/azuser/g5_predecomm:
+total 36
+drwxrwxr-x  2 azuser azuser  4096 Dec  8 18:43 .
+drwxr-x--- 12 azuser azuser  4096 Dec  8 18:49 ..
+-rw-rw-r--  1 azuser azuser   607 Dec  8 18:36 llama_cli_check.csv
+-rw-rw-r--  1 azuser azuser  2058 Dec  8 18:38 llama_pp329.csv
+-rw-rw-r--  1 azuser azuser  2384 Dec  8 18:44 llama_pp512_ub.csv
+-rw-rw-r--  1 azuser azuser 13996 Dec  8 18:43 llama_pp_sweep.csv
+
+/mnt/huge:
+total 1415172
+drwxrwxrwt 2 root root        80 Dec  8 17:46 .
+drwxr-xr-x 3 root root      4096 Dec  8 17:46 ..
+-rw-r--r-- 1 root root 643469504 Dec  8 17:46 qwen3-0.6b-q8_0.asmbin
+-rw-r--r-- 1 root root 804753344 Dec  8 17:46 qwen3-0.6b-q8_0.gguf
+llama.cpp HEAD: f6d944f6d5d3fd08e21414811d592a68d1f2c558
+llama.cpp short: f6d944f6d
+
+================================================================
+TASK 1: 2 GiB NEON ldp q DRAM Bandwidth Probe
+================================================================
+--- /proc/self/smaps_rollup (thp_2m) ---
+ab83f2f90000-fffff724a000 ---p 00000000 00:00 0                          [rollup]
+Rss:             2098432 kB
+Pss:             2097280 kB
+Pss_Dirty:       2097244 kB
+Pss_Anon:        2097236 kB
+Pss_File:             44 kB
+Pss_Shmem:             0 kB
+Shared_Clean:       1188 kB
+Shared_Dirty:          0 kB
+Private_Clean:         0 kB
+Private_Dirty:   2097244 kB
+Referenced:      2098356 kB
+Anonymous:       2097236 kB
+KSM:                   0 kB
+LazyFree:              0 kB
+AnonHugePages:   2097152 kB
+ShmemPmdMapped:        0 kB
+FilePmdMapped:         0 kB
+Shared_Hugetlb:        0 kB
+Private_Hugetlb:       0 kB
+Swap:                  0 kB
+SwapPss:               0 kB
+Locked:                0 kB
+--- /proc/self/smaps_rollup (pages_4k) ---
+ab83f2f90000-fffff724a000 ---p 00000000 00:00 0                          [rollup]
+Rss:             2098732 kB
+Pss:             2097332 kB
+Pss_Dirty:       2097288 kB
+Pss_Anon:        2097280 kB
+Pss_File:             52 kB
+Pss_Shmem:             0 kB
+Shared_Clean:       1444 kB
+Shared_Dirty:          0 kB
+Private_Clean:         0 kB
+Private_Dirty:   2097288 kB
+Referenced:      2098600 kB
+Anonymous:       2097280 kB
+KSM:                   0 kB
+LazyFree:              0 kB
+AnonHugePages:         0 kB
+ShmemPmdMapped:        0 kB
+FilePmdMapped:         0 kB
+Shared_Hugetlb:        0 kB
+Private_Hugetlb:       0 kB
+Swap:                  0 kB
+SwapPss:               0 kB
+Locked:                0 kB
+[bwprobe] thp_2m t=1 rep=1 elapsed_ms=200.816 gb_s=21.388 gib_s=19.919 anon_huge_kb=2097152
+[bwprobe] thp_2m t=1 rep=2 elapsed_ms=217.355 gb_s=19.760 gib_s=18.403 anon_huge_kb=2097152
+[bwprobe] thp_2m t=1 rep=3 elapsed_ms=281.708 gb_s=15.246 gib_s=14.199 anon_huge_kb=2097152
+[bwprobe] thp_2m t=1 rep=4 elapsed_ms=201.595 gb_s=21.305 gib_s=19.842 anon_huge_kb=2097152
+[bwprobe] thp_2m t=1 rep=5 elapsed_ms=200.935 gb_s=21.375 gib_s=19.907 anon_huge_kb=2097152
+[bwprobe] thp_2m t=2 rep=1 elapsed_ms=103.648 gb_s=41.438 gib_s=38.592 anon_huge_kb=2097152
+[bwprobe] thp_2m t=2 rep=2 elapsed_ms=104.242 gb_s=41.202 gib_s=38.372 anon_huge_kb=2097152
+[bwprobe] thp_2m t=2 rep=3 elapsed_ms=103.629 gb_s=41.446 gib_s=38.599 anon_huge_kb=2097152
+[bwprobe] thp_2m t=2 rep=4 elapsed_ms=103.036 gb_s=41.684 gib_s=38.821 anon_huge_kb=2097152
+[bwprobe] thp_2m t=2 rep=5 elapsed_ms=102.619 gb_s=41.854 gib_s=38.979 anon_huge_kb=2097152
+[bwprobe] thp_2m t=4 rep=1 elapsed_ms=54.391 gb_s=78.964 gib_s=73.541 anon_huge_kb=2097152
+[bwprobe] thp_2m t=4 rep=2 elapsed_ms=54.389 gb_s=78.967 gib_s=73.544 anon_huge_kb=2097152
+[bwprobe] thp_2m t=4 rep=3 elapsed_ms=54.307 gb_s=79.087 gib_s=73.655 anon_huge_kb=2097152
+[bwprobe] thp_2m t=4 rep=4 elapsed_ms=54.201 gb_s=79.242 gib_s=73.800 anon_huge_kb=2097152
+[bwprobe] thp_2m t=4 rep=5 elapsed_ms=54.280 gb_s=79.127 gib_s=73.692 anon_huge_kb=2097152
+[bwprobe] thp_2m t=8 rep=1 elapsed_ms=27.985 gb_s=153.473 gib_s=142.933 anon_huge_kb=2097152
+[bwprobe] thp_2m t=8 rep=2 elapsed_ms=27.966 gb_s=153.576 gib_s=143.029 anon_huge_kb=2097152
+[bwprobe] thp_2m t=8 rep=3 elapsed_ms=27.706 gb_s=155.018 gib_s=144.372 anon_huge_kb=2097152
+[bwprobe] thp_2m t=8 rep=4 elapsed_ms=27.882 gb_s=154.039 gib_s=143.460 anon_huge_kb=2097152
+[bwprobe] thp_2m t=8 rep=5 elapsed_ms=27.792 gb_s=154.537 gib_s=143.924 anon_huge_kb=2097152
+[bwprobe] thp_2m t=16 rep=1 elapsed_ms=15.051 gb_s=285.361 gib_s=265.763 anon_huge_kb=2097152
+[bwprobe] thp_2m t=16 rep=2 elapsed_ms=15.260 gb_s=281.450 gib_s=262.121 anon_huge_kb=2097152
+[bwprobe] thp_2m t=16 rep=3 elapsed_ms=15.651 gb_s=274.413 gib_s=255.567 anon_huge_kb=2097152
+[bwprobe] thp_2m t=16 rep=4 elapsed_ms=15.169 gb_s=283.139 gib_s=263.694 anon_huge_kb=2097152
+[bwprobe] thp_2m t=16 rep=5 elapsed_ms=15.117 gb_s=284.110 gib_s=264.598 anon_huge_kb=2097152
+[bwprobe] pages_4k t=1 rep=1 elapsed_ms=203.083 gb_s=21.149 gib_s=19.696 anon_huge_kb=0
+[bwprobe] pages_4k t=1 rep=2 elapsed_ms=201.912 gb_s=21.272 gib_s=19.811 anon_huge_kb=0
+[bwprobe] pages_4k t=1 rep=3 elapsed_ms=201.928 gb_s=21.270 gib_s=19.809 anon_huge_kb=0
+[bwprobe] pages_4k t=1 rep=4 elapsed_ms=202.356 gb_s=21.225 gib_s=19.767 anon_huge_kb=0
+[bwprobe] pages_4k t=1 rep=5 elapsed_ms=203.024 gb_s=21.155 gib_s=19.702 anon_huge_kb=0
+[bwprobe] pages_4k t=2 rep=1 elapsed_ms=103.320 gb_s=41.569 gib_s=38.715 anon_huge_kb=0
+[bwprobe] pages_4k t=2 rep=2 elapsed_ms=103.820 gb_s=41.369 gib_s=38.528 anon_huge_kb=0
+[bwprobe] pages_4k t=2 rep=3 elapsed_ms=105.271 gb_s=40.799 gib_s=37.997 anon_huge_kb=0
+[bwprobe] pages_4k t=2 rep=4 elapsed_ms=104.374 gb_s=41.150 gib_s=38.324 anon_huge_kb=0
+[bwprobe] pages_4k t=2 rep=5 elapsed_ms=102.887 gb_s=41.744 gib_s=38.877 anon_huge_kb=0
+[bwprobe] pages_4k t=4 rep=1 elapsed_ms=54.263 gb_s=79.151 gib_s=73.715 anon_huge_kb=0
+[bwprobe] pages_4k t=4 rep=2 elapsed_ms=54.019 gb_s=79.508 gib_s=74.048 anon_huge_kb=0
+[bwprobe] pages_4k t=4 rep=3 elapsed_ms=54.617 gb_s=78.638 gib_s=73.237 anon_huge_kb=0
+[bwprobe] pages_4k t=4 rep=4 elapsed_ms=54.797 gb_s=78.380 gib_s=72.997 anon_huge_kb=0
+[bwprobe] pages_4k t=4 rep=5 elapsed_ms=54.830 gb_s=78.333 gib_s=72.953 anon_huge_kb=0
+[bwprobe] pages_4k t=8 rep=1 elapsed_ms=28.351 gb_s=151.495 gib_s=141.090 anon_huge_kb=0
+[bwprobe] pages_4k t=8 rep=2 elapsed_ms=28.238 gb_s=152.100 gib_s=141.654 anon_huge_kb=0
+[bwprobe] pages_4k t=8 rep=3 elapsed_ms=28.008 gb_s=153.349 gib_s=142.818 anon_huge_kb=0
+[bwprobe] pages_4k t=8 rep=4 elapsed_ms=27.937 gb_s=153.740 gib_s=143.181 anon_huge_kb=0
+[bwprobe] pages_4k t=8 rep=5 elapsed_ms=27.902 gb_s=153.933 gib_s=143.361 anon_huge_kb=0
+[bwprobe] pages_4k t=16 rep=1 elapsed_ms=15.277 gb_s=281.131 gib_s=261.824 anon_huge_kb=0
+[bwprobe] pages_4k t=16 rep=2 elapsed_ms=22.742 gb_s=188.854 gib_s=175.884 anon_huge_kb=0
+[bwprobe] pages_4k t=16 rep=3 elapsed_ms=22.063 gb_s=194.665 gib_s=181.296 anon_huge_kb=0
+[bwprobe] pages_4k t=16 rep=4 elapsed_ms=14.954 gb_s=287.209 gib_s=267.484 anon_huge_kb=0
+[bwprobe] pages_4k t=16 rep=5 elapsed_ms=15.134 gb_s=283.795 gib_s=264.304 anon_huge_kb=0
+
+--- /home/azuser/g5_predecomm/bwprobe_neon.csv ---
+mode,threads,rep,bytes,elapsed_ms,gb_s,gib_s,anon_huge_kb
+thp_2m,1,1,4294967296,200.816,21.388,19.919,2097152
+thp_2m,1,2,4294967296,217.355,19.760,18.403,2097152
+thp_2m,1,3,4294967296,281.708,15.246,14.199,2097152
+thp_2m,1,4,4294967296,201.595,21.305,19.842,2097152
+thp_2m,1,5,4294967296,200.935,21.375,19.907,2097152
+thp_2m,2,1,4294967296,103.648,41.438,38.592,2097152
+thp_2m,2,2,4294967296,104.242,41.202,38.372,2097152
+thp_2m,2,3,4294967296,103.629,41.446,38.599,2097152
+thp_2m,2,4,4294967296,103.036,41.684,38.821,2097152
+thp_2m,2,5,4294967296,102.619,41.854,38.979,2097152
+thp_2m,4,1,4294967296,54.391,78.964,73.541,2097152
+thp_2m,4,2,4294967296,54.389,78.967,73.544,2097152
+thp_2m,4,3,4294967296,54.307,79.087,73.655,2097152
+thp_2m,4,4,4294967296,54.201,79.242,73.800,2097152
+thp_2m,4,5,4294967296,54.280,79.127,73.692,2097152
+thp_2m,8,1,4294967296,27.985,153.473,142.933,2097152
+thp_2m,8,2,4294967296,27.966,153.576,143.029,2097152
+thp_2m,8,3,4294967296,27.706,155.018,144.372,2097152
+thp_2m,8,4,4294967296,27.882,154.039,143.460,2097152
+thp_2m,8,5,4294967296,27.792,154.537,143.924,2097152
+thp_2m,16,1,4294967296,15.051,285.361,265.763,2097152
+thp_2m,16,2,4294967296,15.260,281.450,262.121,2097152
+thp_2m,16,3,4294967296,15.651,274.413,255.567,2097152
+thp_2m,16,4,4294967296,15.169,283.139,263.694,2097152
+thp_2m,16,5,4294967296,15.117,284.110,264.598,2097152
+pages_4k,1,1,4294967296,203.083,21.149,19.696,0
+pages_4k,1,2,4294967296,201.912,21.272,19.811,0
+pages_4k,1,3,4294967296,201.928,21.270,19.809,0
+pages_4k,1,4,4294967296,202.356,21.225,19.767,0
+pages_4k,1,5,4294967296,203.024,21.155,19.702,0
+pages_4k,2,1,4294967296,103.320,41.569,38.715,0
+pages_4k,2,2,4294967296,103.820,41.369,38.528,0
+pages_4k,2,3,4294967296,105.271,40.799,37.997,0
+pages_4k,2,4,4294967296,104.374,41.150,38.324,0
+pages_4k,2,5,4294967296,102.887,41.744,38.877,0
+pages_4k,4,1,4294967296,54.263,79.151,73.715,0
+pages_4k,4,2,4294967296,54.019,79.508,74.048,0
+pages_4k,4,3,4294967296,54.617,78.638,73.237,0
+pages_4k,4,4,4294967296,54.797,78.380,72.997,0
+pages_4k,4,5,4294967296,54.830,78.333,72.953,0
+pages_4k,8,1,4294967296,28.351,151.495,141.090,0
+pages_4k,8,2,4294967296,28.238,152.100,141.654,0
+pages_4k,8,3,4294967296,28.008,153.349,142.818,0
+pages_4k,8,4,4294967296,27.937,153.740,143.181,0
+pages_4k,8,5,4294967296,27.902,153.933,143.361,0
+pages_4k,16,1,4294967296,15.277,281.131,261.824,0
+pages_4k,16,2,4294967296,22.742,188.854,175.884,0
+pages_4k,16,3,4294967296,22.063,194.665,181.296,0
+pages_4k,16,4,4294967296,14.954,287.209,267.484,0
+pages_4k,16,5,4294967296,15.134,283.795,264.304,0
+
+================================================================
+TASK 2: Secondary Non-SVE llama-bench (f6d944f6) Build & Runs
+================================================================
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- llama.cpp version: 1.1.0-dev
+CMAKE_BUILD_TYPE=Release
+-- Found Git: /usr/bin/git (found version "2.43.0") 
+-- The ASM compiler identification is GNU
+-- Found assembler: /usr/bin/cc
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Warning: ccache not found - consider installing it for faster compilation or disable this warning with GGML_CCACHE=OFF
+-- CMAKE_SYSTEM_PROCESSOR: aarch64
+-- GGML_SYSTEM_ARCH: ARM
+-- Including CPU backend
+-- ARM detected
+-- Performing Test GGML_COMPILER_SUPPORTS_FP16_FORMAT_I3E
+-- Performing Test GGML_COMPILER_SUPPORTS_FP16_FORMAT_I3E - Failed
+-- Checking for ARM features using flags:
+--   -march=armv8.2-a+dotprod+fp16+i8mm
+-- Performing Test HAVE_DOTPROD
+-- Performing Test HAVE_DOTPROD - Success
+-- Performing Test HAVE_SVE
+-- Performing Test HAVE_SVE - Failed
+-- Performing Test HAVE_MATMUL_INT8
+-- Performing Test HAVE_MATMUL_INT8 - Success
+-- Performing Test HAVE_FMA
+-- Performing Test HAVE_FMA - Success
+-- Performing Test HAVE_FP16_VECTOR_ARITHMETIC
+-- Performing Test HAVE_FP16_VECTOR_ARITHMETIC - Success
+-- Performing Test HAVE_SME
+-- Performing Test HAVE_SME - Failed
+-- Adding CPU backend variant ggml-cpu: -march=armv8.2-a+dotprod+fp16+i8mm 
+-- ggml version: 1.1.1
+-- ggml commit:  f6d944f6d
+-- Could NOT find OpenSSL, try to set the path to OpenSSL root folder in the system variable OPENSSL_ROOT_DIR (missing: OPENSSL_CRYPTO_LIBRARY OPENSSL_INCLUDE_DIR) 
+CMake Warning at vendor/cpp-httplib/CMakeLists.txt:154 (message):
+  OpenSSL not found, HTTPS support disabled
+
+
+-- Generating embedded license file for target: llama-app
+-- Configuring done (0.9s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/azuser/build-llama-nosve
+[1/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/hbm.cpp.o
+[2/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-threading.cpp.o
+[3/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml.cpp.o
+[4/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/traits.cpp.o
+[5/150] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-alloc.c.o
+[6/150] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-dl.cpp.o
+[7/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/amx.cpp.o
+[8/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.cpp.o
+[9/150] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.c.o
+[10/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/mmq.cpp.o
+[11/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+[12/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled.cpp.o
+[13/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-opt.cpp.o
+[14/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/vec.cpp.o
+[15/150] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/quants.c.o
+[16/150] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o
+[17/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/binary-ops.cpp.o
+[18/150] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/arm/quants.c.o
+[19/150] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml.c.o
+[20/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend.cpp.o
+[21/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/unary-ops.cpp.o
+[22/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/arm/repack.cpp.o
+[23/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/llamafile/sgemm.cpp.o
+[24/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/gguf.cpp.o
+[25/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o
+[26/150] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o
+[27/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o
+[28/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx.o
+[29/150] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-quants.c.o
+[30/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o
+[31/150] Linking CXX shared library bin/libggml-base.so.1.1.1
+[32/150] Creating library symlink bin/libggml-base.so.1 bin/libggml-base.so
+[33/150] Building CXX object src/CMakeFiles/llama.dir/llama.cpp.o
+[34/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o
+[35/150] Building CXX object src/CMakeFiles/llama.dir/llama-cparams.cpp.o
+[36/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o
+[37/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/repack.cpp.o
+[38/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o
+[39/150] Building CXX object src/CMakeFiles/llama.dir/llama-hparams.cpp.o
+[40/150] Building CXX object src/CMakeFiles/llama.dir/llama-io.cpp.o
+[41/150] Building CXX object src/CMakeFiles/llama.dir/llama-adapter.cpp.o
+[42/150] Building CXX object src/CMakeFiles/llama.dir/llama-impl.cpp.o
+[43/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o
+[44/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o
+[45/150] Building CXX object src/CMakeFiles/llama.dir/llama-chat.cpp.o
+[46/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o
+[47/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa.cpp.o
+[48/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-iswa.cpp.o
+[49/150] Building CXX object src/CMakeFiles/llama.dir/llama-batch.cpp.o
+[50/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o
+[51/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa-iswa.cpp.o
+[52/150] Building CXX object src/CMakeFiles/llama.dir/llama-arch.cpp.o
+[53/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory.cpp.o
+[54/150] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ops.cpp.o
+[55/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-msa.cpp.o
+[56/150] Linking CXX shared library bin/libggml-cpu.so.1.1.1
+[57/150] Creating library symlink bin/libggml-cpu.so.1 bin/libggml-cpu.so
+[58/150] Linking CXX shared library bin/libggml.so.1.1.1
+[59/150] Creating library symlink bin/libggml.so.1 bin/libggml.so
+[60/150] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o
+[61/150] Building CXX object src/CMakeFiles/llama.dir/llama-mmap.cpp.o
+[62/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid.cpp.o
+[63/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-iswa.cpp.o
+[64/150] Building CXX object src/CMakeFiles/llama.dir/llama-model-saver.cpp.o
+[65/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory-recurrent.cpp.o
+[66/150] Building CXX object common/CMakeFiles/llama-common-base.dir/build-info.cpp.o
+[67/150] Linking CXX static library common/libllama-common-base.a
+[68/150] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-idx.cpp.o
+[69/150] Building CXX object src/CMakeFiles/llama.dir/llama-moe-cache.cpp.o
+[70/150] Building CXX object src/CMakeFiles/llama.dir/llama-graph.cpp.o
+[71/150] Building CXX object src/CMakeFiles/llama.dir/llama-context.cpp.o
+[72/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsv4.cpp.o
+[73/150] Building CXX object src/CMakeFiles/llama.dir/llama-grammar.cpp.o
+[74/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/parsers.cpp.o
+[75/150] Building CXX object src/CMakeFiles/llama.dir/llama-sampler.cpp.o
+[76/150] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o
+[77/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/cohere2moe.cpp.o
+[78/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/functionary-v3-2.cpp.o
+[79/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/deepseek.cpp.o
+[80/150] Building CXX object src/CMakeFiles/llama.dir/llama-vocab.cpp.o
+[81/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gigachat-v3.cpp.o
+[82/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gemma4.cpp.o
+[83/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gpt-oss.cpp.o
+[84/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/harmony-xml.cpp.o
+[85/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/inkling.cpp.o
+[86/150] Building CXX object src/CMakeFiles/llama.dir/llama-model-loader.cpp.o
+[87/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/k2-horizon.cpp.o
+[88/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k2.cpp.o
+[89/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k3.cpp.o
+[90/150] Building CXX object src/CMakeFiles/llama.dir/unicode.cpp.o
+[91/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/lfm2.cpp.o
+[92/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ling3.cpp.o
+[93/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/llm-jp-harmony.cpp.o
+[94/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minicpm5.cpp.o
+[95/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minimax-m3.cpp.o
+[96/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ministral3.cpp.o
+[97/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-glimmer.cpp.o
+[98/150] Building CXX object src/CMakeFiles/llama.dir/llama-quant.cpp.o
+[99/150] Building CXX object src/CMakeFiles/llama.dir/llama-model.cpp.o
+[100/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-spark.cpp.o
+[101/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/translate-gemma.cpp.o
+[102/150] Building CXX object common/CMakeFiles/llama-common.dir/parsers/qwen3-coder.cpp.o
+[103/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-helpers.cpp.o
+[104/150] Building CXX object common/CMakeFiles/llama-common.dir/file-lock.cpp.o
+[105/150] Building CXX object common/CMakeFiles/llama-common.dir/console.cpp.o
+[106/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-generator.cpp.o
+[107/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-tts-norm.cpp.o
+[108/150] Building CXX object common/CMakeFiles/llama-common.dir/imatrix-loader.cpp.o
+[109/150] Building CXX object common/CMakeFiles/llama-common.dir/llguidance.cpp.o
+[110/150] Building CXX object src/CMakeFiles/llama.dir/unicode-data.cpp.o
+[111/150] Building CXX object common/CMakeFiles/llama-common.dir/fit.cpp.o
+[112/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-peg-parser.cpp.o
+[113/150] Linking CXX shared library bin/libllama.so.1.1.0
+[114/150] Creating library symlink bin/libllama.so.1 bin/libllama.so
+[115/150] Building CXX object common/CMakeFiles/llama-common.dir/log.cpp.o
+[116/150] Building CXX object common/CMakeFiles/llama-common.dir/ngram-mod.cpp.o
+[117/150] Building CXX object common/CMakeFiles/llama-common.dir/debug.cpp.o
+[118/150] Building CXX object common/CMakeFiles/llama-common.dir/json-schema.cpp.o
+[119/150] Building CXX object common/CMakeFiles/llama-common.dir/ngram-cache.cpp.o
+[120/150] Building CXX object common/CMakeFiles/llama-common.dir/hf-cache.cpp.o
+[121/150] Building CXX object common/CMakeFiles/llama-common.dir/ngram-map.cpp.o
+[122/150] Building CXX object common/CMakeFiles/llama-common.dir/subproc.cpp.o
+[123/150] Building CXX object common/CMakeFiles/llama-common.dir/unicode.cpp.o
+[124/150] Building CXX object common/CMakeFiles/llama-common.dir/chat-diff-analyzer.cpp.o
+[125/150] Building CXX object common/CMakeFiles/llama-common.dir/reasoning-budget.cpp.o
+[126/150] Building CXX object common/CMakeFiles/llama-common.dir/trie.cpp.o
+[127/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/lexer.cpp.o
+[128/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/string.cpp.o
+[129/150] Building CXX object common/CMakeFiles/llama-common.dir/common.cpp.o
+[130/150] Building CXX object tools/llama-bench/CMakeFiles/llama-bench.dir/main.cpp.o
+[131/150] Building CXX object common/CMakeFiles/llama-common.dir/sampling.cpp.o
+[132/150] Building CXX object common/CMakeFiles/llama-common.dir/chat.cpp.o
+[133/150] Building CXX object common/CMakeFiles/llama-common.dir/download.cpp.o
+[134/150] Building CXX object common/CMakeFiles/llama-common.dir/json-schema-to-grammar.cpp.o
+[135/150] Building CXX object common/CMakeFiles/llama-common.dir/json.cpp.o
+[136/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/parser.cpp.o
+[137/150] Building CXX object vendor/cpp-httplib/CMakeFiles/cpp-httplib.dir/httplib.cpp.o
+[138/150] Linking CXX static library vendor/cpp-httplib/libcpp-httplib.a
+[139/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/caps.cpp.o
+[140/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/runtime.cpp.o
+[141/150] Building CXX object common/CMakeFiles/llama-common.dir/preset.cpp.o
+[142/150] Building CXX object common/CMakeFiles/llama-common.dir/peg-parser.cpp.o
+[143/150] Building CXX object common/CMakeFiles/llama-common.dir/speculative.cpp.o
+[144/150] Building CXX object common/CMakeFiles/llama-common.dir/jinja/value.cpp.o
+[145/150] Building CXX object tools/llama-bench/CMakeFiles/llama-bench-impl.dir/llama-bench.cpp.o
+[146/150] Building CXX object common/CMakeFiles/llama-common.dir/arg.cpp.o
+[147/150] Linking CXX shared library bin/libllama-common.so.1.1.0
+[148/150] Creating library symlink bin/libllama-common.so.1 bin/libllama-common.so
+[149/150] Linking CXX shared library bin/libllama-bench-impl.so
+[150/150] Linking CXX executable bin/llama-bench
+
+--- Verify SVE Instruction Count via objdump -d ---
+/home/azuser/build-llama-nosve/bin/libggml-cpu.so: total_insns=184635, sve_insns=0
+/home/azuser/build-llama/bin/libggml-cpu.so: total_insns=193043, sve_insns=15593
+  sample SVE insns:
+    addvl	x5, x0, #1
+    whilelo	p0.h, xzr, x2
+    cnth	x4
+    ptrue	p1.b
+    punpklo	p3.h, p0.b
+    punpkhi	p2.h, p0.b
+    ld1w	{z0.s}, p3/z, [x0, x3, lsl #2]
+    ld1w	{z1.s}, p2/z, [x5, x3, lsl #2]
+    fcvt	z0.h, p1/m, z0.s
+    fcvt	z1.h, p1/m, z1.s
+
+--- Check llama-bench --help flash-attn option ---
+  --numa <distribute|isolate|numactl>         numa mode (default: disabled)
+  -r, --repetitions <n>                       number of times to repeat each test (default: 5)
+  --prio <-1|0|1|2|3>                         process/thread priority (default: 0)
+  --delay <0...N> (seconds)                   delay between each test (default: 0)
+  -o, --output <csv|json|jsonl|md|sql>        output format printed to stdout (default: md)
+  -oe, --output-err <csv|json|jsonl|md|sql>   output format printed to stderr (default: none)
+  -fitt, --fit-target <MiB>                   fit model to device memory with this margin per device in MiB (default: off)
+  -fitc, --fit-ctx <n>                        minimum ctx size for --fit-target (default: 0)
+  -m, --model <filename>                            (default: models/7B/ggml-model-q4_0.gguf)
+  -hf, -hfr, --hf-repo <user>/<model>[:quant]       Hugging Face model repository; quant is optional, case-insensitive
+                                                    default to Q4_K_M, or falls back to the first file in the repo if Q4_K_M doesn't exist.
+                                                    example: ggml-org/GLM-4.7-Flash-GGUF:Q4_K_M
+                                                    (default: unused)
+  -hff, --hf-file <file>                            Hugging Face model file. If specified, it will override the quant in --hf-repo
+                                                    (default: unused)
+  -hft, --hf-token <token>                          Hugging Face access token
+                                                    (default: value from HF_TOKEN environment variable)
+                                                    (default: disabled)
+  -p, --n-prompt <n>                                (default: 512)
+  -n, --n-gen <n>                                   (default: 128)
+  -pg <pp,tg>                                       (default: )
+  -d, --n-depth <n>                                 (default: 0)
+  -b, --batch-size <n>                              (default: 2048)
+  -ub, --ubatch-size <n>                            (default: 512)
+  -ctk, --cache-type-k <t>                          (default: f16)
+  -ctv, --cache-type-v <t>                          (default: f16)
+  -t, --threads <n>                                 (default: 16)
+  -C, --cpu-mask <hex,hex>                          (default: 0x0)
+  --cpu-strict <0|1>                                (default: 0)
+  --poll <0...100>                                  (default: 50)
+  -ngl, --n-gpu-layers <n>                          (default: -1)
+  -ncmoe, --n-cpu-moe <n>                           (default: 0)
+  -sm, --split-mode <none|layer|row|tensor>         (default: layer)
+  -mg, --main-gpu <i>                               (default: 0)
+  -nkvo, --no-kv-offload <0|1>                      (default: 0)
+  -fa, --flash-attn <on|off|auto>                   (default: auto)
+  -dev, --device <dev0/dev1/...>                    (default: auto)
+  -lm, --load-mode <auto|none|mmap|mlock|mmap+mlock|dio> (default: auto)
+  -lzm, --lazy-mode <on|auto|off>                   (default: auto)
+  -embd, --embeddings <0|1>                         (default: 0)
+  -ts, --tensor-split <ts0/ts1/..>                  (default: 0)
+                                                    (default: disabled)
+  -nopo, --no-op-offload <0|1>                      (default: 0)
+  --no-host <0|1>                                   (default: 0)
+  --repack <0|1>                                    (default: 1)
+Using FA_AUTO_ARG='-fa auto'
+
+--- Run 2a: llama_nosve_tg.csv (-p 0 -n 64 -ngl 0 -t 1,2,4,8,16 -r 5 -o csv) ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-08T18:50:34Z","2188720802","5593044","29.240977","0.074746"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","2","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-08T18:50:45Z","1207782864","2115770","52.989787","0.092826"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-08T18:50:51Z","698927236","1597419","91.569285","0.209079"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","8","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-08T18:50:54Z","440236988","1823606","145.378234","0.600315"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","0","64","0","2026-12-08T18:50:56Z","302016057","2833404","211.924116","1.979146"
+
+--- Run 2b: llama_nosve_pp_sweep.csv (-p 16,64,128,256,329,512 -n 0 -ngl 0 -t 1,4,16 -fa 0,1 -r 3 -o csv) ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:50:59Z","251641840","114613","63.582440","0.028393"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:51:00Z","925316569","231734","69.165521","0.017174"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:51:03Z","1817639511","395262","70.421007","0.015135"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:51:11Z","3605110299","200508","71.010310","0.003950"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:51:25Z","6852386923","2356185","48.012471","0.016508"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:51:52Z","10598151184","13212860","48.310363","0.060260"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:52:35Z","65533442","145669","244.150958","0.542389"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:52:35Z","235793057","175761","271.424545","0.200713"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:52:36Z","458301149","290762","279.292413","0.176195"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:52:38Z","907978329","213949","281.945065","0.065111"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:52:42Z","1721590098","684543","191.102420","0.075863"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:52:48Z","2677258917","6338735","191.241089","0.452176"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:52:59Z","19343509","32243","827.152343","1.364771"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:52:59Z","63076549","47383","1014.640513","0.740178"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:53:00Z","125087117","812877","1023.315671","6.657413"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:53:00Z","240008769","64083","1066.627737","0.267671"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:53:01Z","446314214","1970972","737.158386","3.246977"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:53:03Z","691272981","6109610","740.700925","6.515256"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:53:06Z","141585730","169664","113.005845","0.134839"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:53:06Z","507507518","757500","126.106693","0.187939"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:53:08Z","1052413976","65023288","121.924745","7.273675"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:53:13Z","2113931683","788602","121.101370","0.045100"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:53:21Z","2976131534","903575","110.546196","0.033561"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:53:33Z","4693213651","551236","109.093692","0.012714"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:53:52Z","36928633","128009","433.271581","1.497489"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:53:52Z","128755443","345036","497.068733","1.328590"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:53:52Z","257520150","319597","497.048990","0.615101"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:53:53Z","534285850","269155","479.144344","0.241354"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:53:56Z","756002901","6804316","435.206896","3.896769"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:53:59Z","1185365864","319945","431.934173","0.115235"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:54:03Z","11748315","60192","1361.921012","6.949581"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:54:03Z","41047856","29320","1559.156225","1.087219"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:54:04Z","75746069","152490","1689.861194","3.392164"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:54:04Z","144148639","195305","1775.946796","2.407914"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:54:05Z","218417981","114593","1506.286513","0.783897"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:54:05Z","324270838","6409747","1579.333794","30.865842"
+
+--- Run 2c: llama_nosve_pp512_auto.csv (-p 512 -n 0 -ngl 0 -t 1,4,16 -fa auto -r 3 -o csv) ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:54:07Z","4689644327","1211581","109.176728","0.028203"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:54:26Z","1180291399","263831","433.791196","0.096955"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:54:31Z","319996952","83292","1600.015312","0.416470"
+
+================================================================
+READ-ONLY EXISTING ARTIFACT INSPECTION & QUANTITATIVE SUMMARIES
+================================================================
+--- EXISTING FILE: /home/azuser/g5_cobalt100_pass2/summary.csv ---
+family,variant,threads,prefill_med_tok_s,decode_med_tok_s,decode_bw_floor_pct,det_ok
+azure-cobalt100,exact,1,18.60,14.76,41.8%,1
+azure-cobalt100,exact,2,36.96,28.97,8.3%,1
+azure-cobalt100,exact,4,70.94,55.20,15.8%,1
+azure-cobalt100,exact,8,128.89,100.78,28.9%,1
+azure-cobalt100,exact,16,216.64,174.03,49.9%,1
+azure-cobalt100,fast,1,93.82,30.67,86.8%,1
+azure-cobalt100,fast,2,159.86,55.87,16.0%,1
+azure-cobalt100,fast,4,283.57,101.41,29.1%,1
+azure-cobalt100,fast,8,442.28,169.46,48.6%,1
+azure-cobalt100,fast,16,620.03,253.65,72.7%,1
+azure-cobalt100,fast_no_i8mm,1,68.26,30.20,85.5%,1
+azure-cobalt100,fast_no_i8mm,2,123.59,55.47,15.9%,1
+azure-cobalt100,fast_no_i8mm,4,222.90,100.17,28.7%,1
+azure-cobalt100,fast_no_i8mm,8,373.61,166.34,47.7%,1
+azure-cobalt100,fast_no_i8mm,16,555.30,251.31,72.1%,1
+azure-cobalt100,thp_fast,1,88.99,29.89,84.6%,1
+azure-cobalt100,thp_fast,2,159.04,56.29,16.1%,1
+azure-cobalt100,thp_fast,4,282.53,102.78,29.5%,1
+azure-cobalt100,thp_fast,8,458.27,175.49,50.3%,1
+azure-cobalt100,thp_fast,16,651.69,270.27,77.5%,1
+azure-cobalt100,llama_bench,1,41.97,29.25,82.8%,NA
+azure-cobalt100,llama_bench,2,83.79,53.39,15.3%,NA
+azure-cobalt100,llama_bench,4,167.38,92.47,26.5%,NA
+azure-cobalt100,llama_bench,8,289.12,150.83,43.3%,NA
+azure-cobalt100,llama_bench,16,565.01,219.55,63.0%,NA
+--- EXISTING FILE: /home/azuser/g5_cobalt100_pass2/report.md ---
+# Gate-5 Benchmark Report — `azure-cobalt100`
+
+## Platform Fingerprint
+| Field | Value |
+|---|---|
+| **Family / Cloud** | `azure-cobalt100` (`azure`) |
+| **Timestamp (UTC)** | `2026-12-08T18:15:43Z` |
+| **OS / Kernel** | Ubuntu 24.04.5 LTS — `Linux llmrem 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64` |
+| **Page Size / THP** | `4096 B` / `always [madvise] never` |
+| **CPU / MIDR** | `Neoverse-N2` (`0x00000000410fd490`, `nproc=16`, `aff=16`) |
+| **Caches** | L1d `None`, L2 `None` (sysfs `1024K`), L3 `None` |
+| **HWCAP / ISA** | `0xeeffffff` / `0x73f7` (`dotprod=True`, `lse=True`, **`i8mm=True`**, `sve2=True`) |
+| **NUMA / Cgroup** | nodes=`0` (count=`1`, auto-interleave=`False`) / cgroup `v2` (`cpu.max=None`) |
+| **BW Probe (2 GB)** | status=`ok`, medians(GB/s)=`{'1': 22.38, '16': 220.9}`, est_weights=`0.633496 GB` |
+| **Repo / Binaries** | `e254bc4` (dirty=`False`), `asm-llm=29120 B`, `thp=29232 B` |
+| **Model (.asmbin)** | `v2` `fp16` (`dim=1024`, `layers=28`, `sha256=14dc92c18dfd4182…`) |
+| **Model Mount** | `/mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always` |
+| **llama-bench** | `f6d944f6d` |
+
+## Decode Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama | fast %BW |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 14.76 | 30.67 | 30.20 | 29.89 | 1.02x | 29.25 | 1.05x | 86.8% |
+| 2 | 28.97 | 55.87 | 55.47 | 56.29 | 1.01x | 53.39 | 1.05x | 16.0% |
+| 4 | 55.20 | 101.41 | 100.17 | 102.78 | 1.01x | 92.47 | 1.10x | 29.1% |
+| 8 | 100.78 | 169.46 | 166.34 | 175.49 | 1.02x | 150.83 | 1.12x | 48.6% |
+| 16 | 174.03 | 253.65 | 251.31 | 270.27 | 1.01x | 219.55 | 1.16x | 72.7% |
+
+## Prefill Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 18.60 | 93.82 | 68.26 | 88.99 | 1.37x | 41.97 | 2.24x |
+| 2 | 36.96 | 159.86 | 123.59 | 159.04 | 1.29x | 83.79 | 1.91x |
+| 4 | 70.94 | 283.57 | 222.90 | 282.53 | 1.27x | 167.38 | 1.69x |
+| 8 | 128.89 | 442.28 | 373.61 | 458.27 | 1.18x | 289.12 | 1.53x |
+| 16 | 216.64 | 620.03 | 555.30 | 651.69 | 1.12x | 565.01 | 1.10x |
+
+## Determinism & Parity Guard
+- PASS: fast == fast_no_i8mm == thp_fast identical across all reps/threads (sha=f3f8c124e17e)
+--- EXISTING FILE: /home/azuser/g5_predecomm/llama_pp_sweep.csv ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:38:11Z","282981933","406230","56.540790","0.081155"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:38:12Z","539421701","469437","59.322819","0.051556"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:38:14Z","1052078871","684951","60.831958","0.039547"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:38:19Z","2072409058","231376","61.763869","0.006761"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:38:27Z","4111573419","1496860","62.263274","0.022627"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:38:43Z","8246255438","2660122","39.896899","0.012860"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:39:16Z","12804950185","14223415","39.984570","0.044385"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:40:08Z","74483464","102011","214.813046","0.293059"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:40:08Z","138985666","108028","230.239663","0.178949"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:40:08Z","268439934","23482","238.414603","0.020855"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:40:10Z","523213267","496351","244.642261","0.232023"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:40:12Z","1038651906","338412","246.473353","0.080311"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:40:16Z","2089360679","576270","157.464443","0.043300"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:40:24Z","3252344007","1826389","157.424955","0.088398"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:40:37Z","21598229","42170","740.803292","1.427355"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:40:37Z","38396842","87069","833.404711","1.887525"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:40:38Z","71033680","150553","900.983726","1.902020"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:40:38Z","137119320","69456","933.493704","0.472914"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:40:38Z","269337254","152642","950.481417","0.538554"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:40:39Z","532288972","339017","618.085488","0.393612"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:40:42Z","827270141","3954994","618.912440","2.951125"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:40:45Z","144754999","298343","110.531900","0.227658"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:40:46Z","274579338","415262","116.542085","0.176072"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:40:47Z","720607040","247430","88.814016","0.030138"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:40:50Z","1650859643","2245424","77.535457","0.105360"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:40:56Z","4211585096","3692272","60.784746","0.053257"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:41:13Z","7361098910","13399443","44.694512","0.081289"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:41:43Z","12183585500","7455025","42.023764","0.025702"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:42:31Z","37855292","52579","422.662717","0.587236"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:42:31Z","69753742","206541","458.759430","1.359549"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:42:32Z","181494239","43859","352.628284","0.081106"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:42:32Z","413419036","401727","309.613416","0.299951"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:42:34Z","1054545752","321811","242.758567","0.074080"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:42:38Z","1844358190","750838","178.381856","0.072603"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:42:46Z","3055498810","1899233","167.566791","0.104123"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:42:58Z","12134324","57267","1318.592984","6.187964"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:42:58Z","20543983","16425","1557.634276","1.197495"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:42:58Z","93208303","161034","686.635473","1.185114"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:42:59Z","167165830","318712","765.708573","1.457225"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:42:59Z","303151000","2884115","844.514652","8.042003"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:43:00Z","659393765","90010","498.943153","0.068108"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:03Z","904709803","247091","565.927355","0.154548"
+--- EXISTING FILE: /home/azuser/g5_predecomm/llama_pp329.csv ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:36:42Z","7376004856","6507572","44.604120","0.039300"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","2","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:37:26Z","3694948148","586358","89.040493","0.014056"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:37:48Z","1851460471","1928634","177.697710","0.184815"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","8","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:38:00Z","1135115859","1389170","289.838602","0.354136"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:38:06Z","661220924","142052","497.564430","0.106007"
+--- EXISTING FILE: /home/azuser/g5_predecomm/llama_pp512_ub.csv ---
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","16","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:07Z","2349686493","1992144","217.901514","0.184599"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","32","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:17Z","2305212948","5491555","222.106133","0.528370"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","64","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:26Z","3097835950","3572759","165.276813","0.190491"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","128","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:39Z","3068904621","1307817","166.834791","0.071028"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","256","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:51Z","3055066649","300683","167.590453","0.016213"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:44:03Z","3053128872","1163596","167.696835","0.063903"
+=== 1. bwprobe_neon.csv Summary ===
+mode         T  n   gb_s_med   gb_s_min   gb_s_max  gib_s_med  gib_s_min  gib_s_max  anon_huge_kb
+thp_2m       1  5     21.305     15.246     21.388     19.842     14.199     19.919       2097152
+thp_2m       2  5     41.446     41.202     41.854     38.599     38.372     38.979       2097152
+thp_2m       4  5     79.087     78.964     79.242     73.655     73.541     73.800       2097152
+thp_2m       8  5    154.039    153.473    155.018    143.460    142.933    144.372       2097152
+thp_2m      16  5    283.139    274.413    285.361    263.694    255.567    265.763       2097152
+pages_4k     1  5     21.225     21.149     21.272     19.767     19.696     19.811             0
+pages_4k     2  5     41.369     40.799     41.744     38.528     37.997     38.877             0
+pages_4k     4  5     78.638     78.333     79.508     73.237     72.953     74.048             0
+pages_4k     8  5    153.349    151.495    153.933    142.818    141.090    143.361             0
+pages_4k    16  5    281.131    188.854    287.209    261.824    175.884    267.484             0
+
+=== 2. Non-SVE llama-bench Parsed Tables ===
+tg64 (NoSVE):
+  t=1 p=0 n=64 fa=-1 avg_ts=29.240977 stddev_ts=0.074746
+  t=2 p=0 n=64 fa=-1 avg_ts=52.989787 stddev_ts=0.092826
+  t=4 p=0 n=64 fa=-1 avg_ts=91.569285 stddev_ts=0.209079
+  t=8 p=0 n=64 fa=-1 avg_ts=145.378234 stddev_ts=0.600315
+  t=16 p=0 n=64 fa=-1 avg_ts=211.924116 stddev_ts=1.979146
+pp512_auto (NoSVE):
+  t=1 p=512 n=0 fa=-1 avg_ts=109.176728 stddev_ts=0.028203
+  t=4 p=512 n=0 fa=-1 avg_ts=433.791196 stddev_ts=0.096955
+  t=16 p=512 n=0 fa=-1 avg_ts=1600.015312 stddev_ts=0.416470
+
+=== 3. Full pp_sweep Comparison: NoSVE vs SVE ===
+   p   T   fa     SVE_ts   SVE_sd   NoSVE_ts NoSVE_sd  NoSVE/SVE
+  16   1    0      56.54     0.08      63.58     0.03     1.125x
+  64   1    0      60.83     0.04      69.17     0.02     1.137x
+ 128   1    0      61.76     0.01      70.42     0.02     1.140x
+ 256   1    0      62.26     0.02      71.01     0.00     1.140x
+ 329   1    0      39.90     0.01      48.01     0.02     1.203x
+ 512   1    0      39.98     0.04      48.31     0.06     1.208x
+  16   4    0     214.81     0.29     244.15     0.54     1.137x
+  64   4    0     238.41     0.02     271.42     0.20     1.138x
+ 128   4    0     244.64     0.23     279.29     0.18     1.142x
+ 256   4    0     246.47     0.08     281.95     0.07     1.144x
+ 329   4    0     157.46     0.04     191.10     0.08     1.214x
+ 512   4    0     157.42     0.09     191.24     0.45     1.215x
+  16  16    0     740.80     1.43     827.15     1.36     1.117x
+  64  16    0     900.98     1.90    1014.64     0.74     1.126x
+ 128  16    0     933.49     0.47    1023.32     6.66     1.096x
+ 256  16    0     950.48     0.54    1066.63     0.27     1.122x
+ 329  16    0     618.09     0.39     737.16     3.25     1.193x
+ 512  16    0     618.91     2.95     740.70     6.52     1.197x
+  16   1    1     110.53     0.23     113.01     0.13     1.022x
+  64   1    1      88.81     0.03     126.11     0.19     1.420x
+ 128   1    1      77.54     0.11     121.92     7.27     1.573x
+ 256   1    1      60.78     0.05     121.10     0.05     1.992x
+ 329   1    1      44.69     0.08     110.55     0.03     2.473x
+ 512   1    1      42.02     0.03     109.09     0.01     2.596x
+  16   4    1     422.66     0.59     433.27     1.50     1.025x
+  64   4    1     352.63     0.08     497.07     1.33     1.410x
+ 128   4    1     309.61     0.30     497.05     0.62     1.605x
+ 256   4    1     242.76     0.07     479.14     0.24     1.974x
+ 329   4    1     178.38     0.07     435.21     3.90     2.440x
+ 512   4    1     167.57     0.10     431.93     0.12     2.578x
+  16  16    1    1318.59     6.19    1361.92     6.95     1.033x
+  64  16    1     686.64     1.19    1559.16     1.09     2.271x
+ 128  16    1     765.71     1.46    1689.86     3.39     2.207x
+ 256  16    1     844.51     8.04    1775.95     2.41     2.103x
+ 329  16    1     498.94     0.07    1506.29     0.78     3.019x
+ 512  16    1     565.93     0.15    1579.33    30.87     2.791x
+
+=== 4. Pass 2 SVE Files Discovery (read-only) ===
+  /home/azuser/g5_cobalt100_pass2/bwprobe.csv (83 B)
+  /home/azuser/g5_cobalt100_pass2/fingerprint.json (4171 B)
+  /home/azuser/g5_cobalt100_pass2/fingerprint.txt (2398 B)
+  /home/azuser/g5_cobalt100_pass2/llama_bench.csv (4112 B)
+  /home/azuser/g5_cobalt100_pass2/llama_pp.csv (2059 B)
+  /home/azuser/g5_cobalt100_pass2/llama_tg.csv (2053 B)
+  /home/azuser/g5_cobalt100_pass2/lscpu.txt (2359 B)
+  /home/azuser/g5_cobalt100_pass2/raw_runs.csv (7716 B)
+  /home/azuser/g5_cobalt100_pass2/report.md (2378 B)
+  /home/azuser/g5_cobalt100_pass2/summary.csv (1325 B)
+================================================================
+Cobalt 100 Stage 6 Pre-Tee End: 2026-12-08T18:54:32Z
+================================================================

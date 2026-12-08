@@ -1,0 +1,99 @@
+# Step #4 Verbatim Kernel Micro-Benchmark Output — AWS Graviton5 c9g.4xlarge (Neoverse-V3)
+# Preserved from subagent e439d8a8-227f-405e-993c-01b7f1e28601 (2026-12-06T18:53:54Z)
+# Host: Linux ip-172-31-5-16 7.0.0-1021-aws #22~24.04.1-Ubuntu SMP PREEMPT Wed Dec 2 14:44:05 UTC 2026 aarch64
+# Git HEAD: 9b0a4e0a8dcb0f3a201076235ba5cf59e3b6210b
+# Compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+# Caches: L1d 1 MiB (16x), L1i 1 MiB (16x), L2 32 MiB (16x, 2 MiB/core), L3 48 MiB (1x)
+# Note: Final remote write to /home/ubuntu/step4_bench_kernels.txt & /tmp cleanup timed out waiting 60s for user permission approval.
+
+Compile Part A (exit 0, 0 warnings, real 0m0.088s):
+gcc -O2 -Wall -Wextra -o /tmp/bench_kernels_local aarch64/tests/bench_kernels_local.c aarch64/build/sys_linux.o aarch64/build/strutil.o aarch64/build/pretok.o aarch64/build/tokenizer.o aarch64/build/math.o aarch64/build/matmul.o aarch64/build/matmul_i8mm.o aarch64/build/threads.o aarch64/build/tp_hal_linux.o aarch64/build/transformer.o -lm
+
+Compile Part B (exit 0, 0 warnings, real 0m0.122s):
+gcc -O2 -Wall -Wextra -o /tmp/bench_kernels_ext /tmp/bench_kernels_ext.c aarch64/build/sys_linux.o aarch64/build/strutil.o aarch64/build/pretok.o aarch64/build/tokenizer.o aarch64/build/math.o aarch64/build/matmul.o aarch64/build/matmul_i8mm.o aarch64/build/threads.o aarch64/build/tp_hal_linux.o aarch64/build/transformer.o -lm
+
+--- PART A: /tmp/bench_kernels_local (exit 0, real 0m0.187s) ---
+=== Local ARM64 Kernel Benchmark (Qwen3-0.6B Shapes, v2 FP16 scales) ===
+HWCAP2_I8MM=1  active_i8mm=1  effective BW = weight_bytes / per_tok_time
+Shapes: QKV(3072x1024, 3.34 MB), GATE+UP(6144x1024, 6.68 MB), DOWN(1024x3072, 3.34 MB)
+
+| Shape   |  t |  q8_0(us) | BW(GB/s) |  q8il(us) | BW(GB/s) |  il/q8_0 | q8b_B4(us) |  1tok(us) | BW(GB/s) | b/il(1t) |
+|---------|----|-----------|----------|-----------|----------|----------|------------|-----------|----------|----------|
+| QKV     |  1 |     149.3 |    22.39 |      60.0 |    55.72 |    2.49x |      104.2 |      26.0 |   128.35 |    2.30x |
+| QKV     |  2 |      73.7 |    45.34 |      29.2 |   114.54 |    2.53x |       54.5 |      13.6 |   245.21 |    2.14x |
+| QKV     |  4 |      38.2 |    87.48 |      16.6 |   201.34 |    2.30x |       28.2 |       7.1 |   473.69 |    2.35x |
+| QKV     |  6 |      26.3 |   126.93 |      12.2 |   274.41 |    2.16x |       19.6 |       4.9 |   682.13 |    2.49x |
+| GATE+UP |  1 |     289.8 |    23.06 |     123.9 |    53.95 |    2.34x |      210.9 |      52.7 |   126.81 |    2.35x |
+| GATE+UP |  2 |     149.5 |    44.71 |      60.7 |   110.18 |    2.46x |      104.5 |      26.1 |   255.78 |    2.32x |
+| GATE+UP |  4 |      77.0 |    86.78 |      39.4 |   169.46 |    1.95x |       55.0 |      13.7 |   486.24 |    2.87x |
+| GATE+UP |  6 |      51.4 |   130.16 |      31.2 |   214.07 |    1.64x |       37.8 |       9.4 |   707.47 |    3.30x |
+| DOWN    |  1 |     145.9 |    22.91 |      61.2 |    54.57 |    2.38x |      105.7 |      26.4 |   126.46 |    2.32x |
+| DOWN    |  2 |      74.2 |    45.06 |      29.9 |   111.72 |    2.48x |       57.1 |      14.3 |   234.14 |    2.10x |
+| DOWN    |  4 |      38.6 |    86.51 |      17.8 |   188.23 |    2.18x |       31.5 |       7.9 |   423.86 |    2.25x |
+| DOWN    |  6 |      27.2 |   122.81 |      12.9 |   259.79 |    2.12x |       23.4 |       5.9 |   570.64 |    2.20x |
+
+--- PART B.1: /tmp/bench_kernels_ext --i8mm=0 (exit 0, real 0m0.217s) ---
+=== Extended ARM64 Kernel Benchmark [mode=sdot (i8mm=0)] (Qwen3-0.6B Shapes, v2 FP16 scales) ===
+HWCAP2_I8MM=1  requested_i8mm=0  active_i8mm=0 (sdot (i8mm=0))  effective BW = weight_bytes / per_tok_time
+Shapes: QKV(3072x1024, 3.34 MB = 3.19 MiB), GATE+UP(6144x1024, 6.68 MB = 6.38 MiB), DOWN(1024x3072, 3.34 MB = 3.19 MiB)
+Graviton5 cache ref: 2 MiB/core L2 (32 MiB total L2), 48 MiB shared L3
+
+| Shape   |  t |  q8_0(us) | BW(GB/s) |  q8il(us) | BW(GB/s) |  il/q8_0 | q8b_B4(us) |  1tok(us) | BW(GB/s) | b/il(1t) |
+|---------|----|-----------|----------|-----------|----------|----------|------------|-----------|----------|----------|
+| QKV     |  1 |     148.5 |    22.50 |      60.0 |    55.72 |    2.48x |      145.7 |      36.4 |    91.76 |    1.65x |
+| QKV     |  2 |      74.7 |    44.74 |      31.4 |   106.45 |    2.38x |       76.9 |      19.2 |   173.85 |    1.63x |
+| QKV     |  4 |      38.0 |    87.89 |      16.3 |   205.30 |    2.34x |       40.0 |      10.0 |   334.51 |    1.63x |
+| QKV     |  8 |      20.4 |   163.54 |      11.0 |   302.85 |    1.85x |       21.7 |       5.4 |   614.85 |    2.03x |
+| QKV     | 16 |      12.1 |   277.11 |       8.1 |   412.81 |    1.49x |       13.3 |       3.3 |  1004.46 |    2.43x |
+| GATE+UP |  1 |     292.3 |    22.87 |     121.8 |    54.90 |    2.40x |      293.4 |      73.4 |    91.13 |    1.66x |
+| GATE+UP |  2 |     151.8 |    44.04 |      80.2 |    83.40 |    1.89x |      147.9 |      37.0 |   180.85 |    2.17x |
+| GATE+UP |  4 |      77.0 |    86.77 |      41.5 |   161.07 |    1.86x |       76.2 |      19.1 |   350.86 |    2.18x |
+| GATE+UP |  8 |      39.6 |   168.75 |      26.2 |   254.90 |    1.51x |       39.4 |       9.9 |   678.23 |    2.66x |
+| GATE+UP | 16 |      22.6 |   295.28 |      18.5 |   360.80 |    1.22x |       23.7 |       5.9 |  1128.49 |    3.13x |
+| DOWN    |  1 |     146.8 |    22.77 |      59.9 |    55.77 |    2.45x |      149.5 |      37.4 |    89.41 |    1.60x |
+| DOWN    |  2 |      75.2 |    44.47 |      34.1 |    98.05 |    2.20x |       79.7 |      19.9 |   167.66 |    1.71x |
+| DOWN    |  4 |      38.4 |    87.10 |      17.6 |   190.32 |    2.19x |       42.9 |      10.7 |   311.90 |    1.64x |
+| DOWN    |  8 |      21.0 |   159.45 |      11.1 |   301.10 |    1.89x |       24.6 |       6.2 |   542.45 |    1.80x |
+| DOWN    | 16 |      12.5 |   266.43 |       8.6 |   388.54 |    1.46x |       15.9 |       4.0 |   840.06 |    2.16x |
+
+--- PART B.2: /tmp/bench_kernels_ext --i8mm=1 (exit 0, real 0m0.193s) ---
+=== Extended ARM64 Kernel Benchmark [mode=smmla (i8mm=1)] (Qwen3-0.6B Shapes, v2 FP16 scales) ===
+HWCAP2_I8MM=1  requested_i8mm=1  active_i8mm=1 (smmla (i8mm=1))  effective BW = weight_bytes / per_tok_time
+Shapes: QKV(3072x1024, 3.34 MB = 3.19 MiB), GATE+UP(6144x1024, 6.68 MB = 6.38 MiB), DOWN(1024x3072, 3.34 MB = 3.19 MiB)
+Graviton5 cache ref: 2 MiB/core L2 (32 MiB total L2), 48 MiB shared L3
+
+| Shape   |  t |  q8_0(us) | BW(GB/s) |  q8il(us) | BW(GB/s) |  il/q8_0 | q8b_B4(us) |  1tok(us) | BW(GB/s) | b/il(1t) |
+|---------|----|-----------|----------|-----------|----------|----------|------------|-----------|----------|----------|
+| QKV     |  1 |     148.4 |    22.53 |      60.3 |    55.47 |    2.46x |      103.7 |      25.9 |   128.89 |    2.32x |
+| QKV     |  2 |      76.0 |    43.98 |      30.1 |   111.04 |    2.52x |       54.5 |      13.6 |   245.26 |    2.21x |
+| QKV     |  4 |      38.5 |    86.78 |      16.8 |   199.44 |    2.30x |       27.8 |       6.9 |   481.03 |    2.41x |
+| QKV     |  8 |      20.4 |   164.01 |      10.5 |   318.76 |    1.94x |       15.8 |       4.0 |   845.52 |    2.65x |
+| QKV     | 16 |      12.0 |   279.34 |       8.1 |   412.09 |    1.48x |       10.8 |       2.7 |  1233.02 |    2.99x |
+| GATE+UP |  1 |     291.7 |    22.92 |     121.8 |    54.87 |    2.39x |      209.6 |      52.4 |   127.56 |    2.32x |
+| GATE+UP |  2 |     150.4 |    44.45 |      57.1 |   117.05 |    2.63x |      104.5 |      26.1 |   256.00 |    2.19x |
+| GATE+UP |  4 |      76.3 |    87.60 |      33.1 |   202.16 |    2.31x |       54.6 |      13.7 |   489.70 |    2.42x |
+| GATE+UP |  8 |      39.4 |   169.59 |      24.9 |   268.95 |    1.59x |       29.5 |       7.4 |   906.17 |    3.37x |
+| GATE+UP | 16 |      22.9 |   292.29 |      19.3 |   347.25 |    1.19x |       20.5 |       5.1 |  1306.83 |    3.76x |
+| DOWN    |  1 |     145.6 |    22.96 |      60.9 |    54.92 |    2.39x |      106.0 |      26.5 |   126.10 |    2.30x |
+| DOWN    |  2 |      76.3 |    43.82 |      29.7 |   112.68 |    2.57x |       56.6 |      14.2 |   236.13 |    2.10x |
+| DOWN    |  4 |      38.9 |    85.99 |      16.4 |   203.33 |    2.36x |       31.3 |       7.8 |   427.50 |    2.10x |
+| DOWN    |  8 |      21.0 |   159.52 |      10.8 |   309.10 |    1.94x |       18.7 |       4.7 |   715.01 |    2.31x |
+| DOWN    | 16 |      12.6 |   265.70 |       8.5 |   391.55 |    1.47x |       13.2 |       3.3 |  1009.35 |    2.58x |
+
+--- PART B.3: 0-ULP Bit-Identity Parity Check (exit 0, real 0m0.023s) ---
+=== 0-ULP Bit-Identity Parity Check: smmla (i8mm=1) vs sdot (i8mm=0) ===
+| Shape   |  t | Kernel  | Elems(f32) | memcmp | max_abs_err |   bad_floats | mismatched_bits |
+|---------|----|---------|------------|--------|-------------|--------------|-----------------|
+| QKV     |  1 | q8il    |       3072 | 0      |   0.000e+00 |            0 |               0 | PASS
+| QKV     |  1 | q8b_B4  |      12288 | 0      |   0.000e+00 |            0 |               0 | PASS
+| QKV     | 16 | q8il    |       3072 | 0      |   0.000e+00 |            0 |               0 | PASS
+| QKV     | 16 | q8b_B4  |      12288 | 0      |   0.000e+00 |            0 |               0 | PASS
+| GATE+UP |  1 | q8il    |       6144 | 0      |   0.000e+00 |            0 |               0 | PASS
+| GATE+UP |  1 | q8b_B4  |      24576 | 0      |   0.000e+00 |            0 |               0 | PASS
+| GATE+UP | 16 | q8il    |       6144 | 0      |   0.000e+00 |            0 |               0 | PASS
+| GATE+UP | 16 | q8b_B4  |      24576 | 0      |   0.000e+00 |            0 |               0 | PASS
+| DOWN    |  1 | q8il    |       1024 | 0      |   0.000e+00 |            0 |               0 | PASS
+| DOWN    |  1 | q8b_B4  |       4096 | 0      |   0.000e+00 |            0 |               0 | PASS
+| DOWN    | 16 | q8il    |       1024 | 0      |   0.000e+00 |            0 |               0 | PASS
+| DOWN    | 16 | q8b_B4  |       4096 | 0      |   0.000e+00 |            0 |               0 | PASS
+OVERALL_0ULP_PARITY=PASS

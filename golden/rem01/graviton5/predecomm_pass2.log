@@ -1,0 +1,649 @@
+========================================================================
+Pre-Decommission Run A — Graviton5 (c9g.4xlarge)
+========================================================================
+UTC Start: 2026-12-06T20:10:02Z
+
+=== [Objective 1] Pre-flight check ===
+--- uptime & loadavg ---
+ 20:10:02 up  1:52,  2 users,  load average: 0.00, 0.00, 0.07
+0.00 0.00 0.07 1/370 21131
+
+--- /proc/meminfo (Shmem|Huge|AnonHugePages|MemAvailable|MemTotal|MemFree) ---
+MemTotal:       32206460 kB
+MemFree:        22168112 kB
+MemAvailable:   30027452 kB
+Shmem:           1416328 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+
+--- /mnt/huge mount & model files ---
+TARGET    SOURCE FSTYPE OPTIONS
+/mnt/huge tmpfs  tmpfs  rw,relatime,size=4194304k,inode64,huge=always
+-rw-r--r-- 1 root root 614M Dec  6 19:04 /mnt/huge/qwen3-0.6b-q8_0.asmbin
+-rw-r--r-- 1 root root 768M Dec  6 19:04 /mnt/huge/qwen3-0.6b-q8_0.gguf
+ShmemHugePages_kB=1415168
+PASS: ShmemHugePages == 1415168 kB
+
+--- Pass 1 directory check (/home/ubuntu/g5_graviton5 untouched) ---
+total 148
+drwxrwxr-x  2 ubuntu ubuntu  4096 Dec  6 19:22 .
+drwxr-x--- 10 ubuntu ubuntu  4096 Dec  6 20:10 ..
+-rw-rw-r--  1 ubuntu ubuntu    81 Dec  6 19:10 bwprobe.csv
+-rw-rw-r--  1 ubuntu ubuntu  4074 Dec  6 19:22 fingerprint.json
+-rw-rw-r--  1 ubuntu ubuntu  2379 Dec  6 19:10 fingerprint.txt
+-rw-rw-r--  1 ubuntu ubuntu  4117 Dec  6 19:22 llama_bench.csv
+-rw-rw-r--  1 ubuntu ubuntu  2061 Dec  6 19:22 llama_pp.csv
+-rw-rw-r--  1 ubuntu ubuntu  2056 Dec  6 19:22 llama_tg.csv
+-rw-rw-r--  1 ubuntu ubuntu  2373 Dec  6 19:10 lscpu.txt
+-rw-rw-r--  1 ubuntu ubuntu  1655 Dec  6 19:22 prof_exact_t1.csv
+-rw-rw-r--  1 ubuntu ubuntu  3496 Dec  6 19:22 prof_exact_t1.txt
+-rw-rw-r--  1 ubuntu ubuntu  1641 Dec  6 19:22 prof_exact_t16.csv
+-rw-rw-r--  1 ubuntu ubuntu  3477 Dec  6 19:22 prof_exact_t16.txt
+-rw-rw-r--  1 ubuntu ubuntu  1643 Dec  6 19:22 prof_exact_t4.csv
+-rw-rw-r--  1 ubuntu ubuntu  3480 Dec  6 19:22 prof_exact_t4.txt
+-rw-rw-r--  1 ubuntu ubuntu  1721 Dec  6 19:22 prof_fast_no_i8mm_t16.csv
+-rw-rw-r--  1 ubuntu ubuntu  3569 Dec  6 19:22 prof_fast_no_i8mm_t16.txt
+-rw-rw-r--  1 ubuntu ubuntu  1725 Dec  6 19:22 prof_fast_no_i8mm_t4.csv
+-rw-rw-r--  1 ubuntu ubuntu  3577 Dec  6 19:22 prof_fast_no_i8mm_t4.txt
+-rw-rw-r--  1 ubuntu ubuntu  1735 Dec  6 19:22 prof_fast_t1.csv
+-rw-rw-r--  1 ubuntu ubuntu  3581 Dec  6 19:22 prof_fast_t1.txt
+-rw-rw-r--  1 ubuntu ubuntu  1721 Dec  6 19:22 prof_fast_t16.csv
+-rw-rw-r--  1 ubuntu ubuntu  3559 Dec  6 19:22 prof_fast_t16.txt
+-rw-rw-r--  1 ubuntu ubuntu  1725 Dec  6 19:22 prof_fast_t4.csv
+-rw-rw-r--  1 ubuntu ubuntu  3567 Dec  6 19:22 prof_fast_t4.txt
+-rw-rw-r--  1 ubuntu ubuntu  7477 Dec  6 19:19 raw_runs.csv
+-rw-rw-r--  1 ubuntu ubuntu  2391 Dec  6 19:22 report.md
+-rw-rw-r--  1 ubuntu ubuntu 24870 Dec  6 19:22 step7_audit.txt
+-rw-rw-r--  1 ubuntu ubuntu  1295 Dec  6 19:22 summary.csv
+5a31e6adb4e6dcbc8b6110b0e770e3b9821e7aff2317f888177dee9e400ec00c  /home/ubuntu/g5_graviton5/summary.csv
+0e2be8c41fda4398f2f7be28b6deb1c8ed59a4f5357d2b69b1b65e2e38b33004  /home/ubuntu/g5_graviton5/report.md
+64d00ef8f550342d84234e740dc534c3eba886504fbc14e8d198633504158b2b  /home/ubuntu/g5_graviton5/raw_runs.csv
+
+--- Repo & llama binaries check ---
+9b0a4e0a8dcb0f3a201076235ba5cf59e3b6210b
+git_status_pre=''
+-rwxrwxr-x 1 ubuntu ubuntu  71K Dec  6 18:58 /home/ubuntu/build-llama/bin/llama-bench
+-rwxrwxr-x 1 ubuntu ubuntu 1.2M Dec  6 18:58 /home/ubuntu/build-llama/bin/llama-cli
+
+=== [Objective 2 / Task 1] Pass 2 Paired Gate-5 Matrix (notes/05 §3.7) ===
+=== [1/5] Capturing platform & CPU family fingerprint ===
+  -> Detected family: aws-graviton5
+  -> Saved: /home/ubuntu/g5_graviton5_pass2/fingerprint.txt, /home/ubuntu/g5_graviton5_pass2/fingerprint.json, /home/ubuntu/g5_graviton5_pass2/lscpu.txt
+=== [2/5] Building default & THP=1 asm-llm binaries ===
+=== [3/5] Running asm-llm variants (FAMILY='aws-graviton5', THREADS='1 2 4 8 16', N_TOK=64, EFF_PROMPT=512, REPS=7) ===
+  -> threads=1: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=2: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=4: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=8: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=16: exact, --fast, --fast --no-i8mm, THP=1 --fast
+=== [4/5] Running llama-bench (threads=1,2,4,8,16, p=512, n=64, reps=7) ===
+=== [5/5] Aggregating CSV & Markdown report ===
+
+--- Summary CSV ---
+family,variant,threads,prefill_med_tok_s,decode_med_tok_s,decode_bw_floor_pct,det_ok
+aws-graviton5,exact,1,39.70,32.96,69.3%,1
+aws-graviton5,exact,2,69.22,57.76,41.0%,1
+aws-graviton5,exact,4,120.60,100.40,71.2%,1
+aws-graviton5,exact,8,196.40,162.61,115.3%,1
+aws-graviton5,exact,16,233.60,188.77,133.9%,1
+aws-graviton5,fast,1,144.18,47.38,99.7%,1
+aws-graviton5,fast,2,243.74,82.34,58.4%,1
+aws-graviton5,fast,4,404.01,133.05,94.4%,1
+aws-graviton5,fast,8,564.42,184.82,131.1%,1
+aws-graviton5,fast,16,616.42,186.83,132.5%,1
+aws-graviton5,fast_no_i8mm,1,124.29,47.15,99.2%,1
+aws-graviton5,fast_no_i8mm,2,213.57,84.15,59.7%,1
+aws-graviton5,fast_no_i8mm,4,361.39,135.33,96.0%,1
+aws-graviton5,fast_no_i8mm,8,535.48,198.43,140.8%,1
+aws-graviton5,fast_no_i8mm,16,615.77,176.72,125.4%,1
+aws-graviton5,thp_fast,1,146.60,49.39,103.9%,1
+aws-graviton5,thp_fast,2,244.28,82.86,58.8%,1
+aws-graviton5,thp_fast,4,407.50,142.36,101.0%,1
+aws-graviton5,thp_fast,8,591.74,200.35,142.1%,1
+aws-graviton5,thp_fast,16,654.37,193.24,137.1%,1
+aws-graviton5,llama_bench,1,55.14,47.73,100.4%,NA
+aws-graviton5,llama_bench,2,110.36,83.58,59.3%,NA
+aws-graviton5,llama_bench,4,216.39,134.77,95.6%,NA
+aws-graviton5,llama_bench,8,377.01,181.57,128.8%,NA
+aws-graviton5,llama_bench,16,732.69,185.72,131.7%,NA
+
+# Gate-5 Benchmark Report — `aws-graviton5`
+
+## Platform Fingerprint
+| Field | Value |
+|---|---|
+| **Family / Cloud** | `aws-graviton5` (`aws`) |
+| **Timestamp (UTC)** | `2026-12-06T20:10:06Z` |
+| **OS / Kernel** | Ubuntu 24.04.5 LTS — `Linux ip-172-31-5-16 7.0.0-1021-aws #22~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 14:44:05 UTC 2026 aarch64 aarch64` |
+| **Page Size / THP** | `4096 B` / `always [madvise] never` |
+| **CPU / MIDR** | `Neoverse-V3` (`0x00000000410fd841`, `nproc=16`, `aff=16`) |
+| **Caches** | L1d `None`, L2 `None` (sysfs `2048K`), L3 `None` |
+| **HWCAP / ISA** | `0xeff3ffff` / `0x801bf3bf` (`dotprod=True`, `lse=True`, **`i8mm=True`**, `sve2=True`) |
+| **NUMA / Cgroup** | nodes=`0` (count=`1`, auto-interleave=`False`) / cgroup `v2` (`cpu.max=None`) |
+| **BW Probe (2 GB)** | status=`ok`, medians(GB/s)=`{'1': 30.11, '16': 89.31}`, est_weights=`0.633496 GB` |
+| **Repo / Binaries** | `9b0a4e0` (dirty=`False`), `asm-llm=29120 B`, `thp=29232 B` |
+| **Model (.asmbin)** | `v2` `fp16` (`dim=1024`, `layers=28`, `sha256=14dc92c18dfd4182…`) |
+| **Model Mount** | `/mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always` |
+| **llama-bench** | `f6d944f6d` |
+
+## Decode Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama | fast %BW |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 32.96 | 47.38 | 47.15 | 49.39 | 1.00x | 47.73 | 0.99x | 99.7% |
+| 2 | 57.76 | 82.34 | 84.15 | 82.86 | 0.98x | 83.58 | 0.99x | 58.4% |
+| 4 | 100.40 | 133.05 | 135.33 | 142.36 | 0.98x | 134.77 | 0.99x | 94.4% |
+| 8 | 162.61 | 184.82 | 198.43 | 200.35 | 0.93x | 181.57 | 1.02x | 131.1% |
+| 16 | 188.77 | 186.83 | 176.72 | 193.24 | 1.06x | 185.72 | 1.01x | 132.5% |
+
+## Prefill Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 39.70 | 144.18 | 124.29 | 146.60 | 1.16x | 55.14 | 2.61x |
+| 2 | 69.22 | 243.74 | 213.57 | 244.28 | 1.14x | 110.36 | 2.21x |
+| 4 | 120.60 | 404.01 | 361.39 | 407.50 | 1.12x | 216.39 | 1.87x |
+| 8 | 196.40 | 564.42 | 535.48 | 591.74 | 1.05x | 377.01 | 1.50x |
+| 16 | 233.60 | 616.42 | 615.77 | 654.37 | 1.00x | 732.69 | 0.84x |
+
+## Determinism & Parity Guard
+- PASS: fast == fast_no_i8mm == thp_fast identical across all reps/threads (sha=f3f8c124e17e)
+
+Outputs saved to /home/ubuntu/g5_graviton5_pass2/:
+  - fingerprint.txt  (human-readable platform/family capture)
+  - fingerprint.json (machine-readable metadata for cross-family diffs)
+  - lscpu.txt        (raw lscpu dump)
+  - bwprobe.csv      (2 GiB sequential read bandwidth probe)
+  - raw_runs.csv     (per-rep prefill/decode tok/s + GEN_TOKENS sha256)
+  - summary.csv      (median tok/s tagged with family=aws-graviton5)
+  - report.md        (combined Markdown report)
+TASK1_PASS2_RC=0 TASK1_PASS2_WALL_SEC=745.904
+
+=== [Objective 3 / Task 2] Secondary llama-cli Decode Check (notes/05 §4) ===
+--- llama-cli --help (filtered relevant flags) ---
+-t,    --threads N                      number of CPU threads to use during generation (default: -1)
+                                        (env: LLAMA_ARG_THREADS)
+-tb,   --threads-batch N                number of threads to use during batch and prompt processing (default:
+                                        same as --threads)
+--perf, --no-perf                       whether to enable internal libllama performance timings (default:
+                                        - isolate: only spawn threads on CPUs on the node that execution
+-ngl,  --gpu-layers, --n-gpu-layers N   max. number of layers to store in VRAM, either an exact number,
+--log-disable                           Log disable
+--log-file FNAME                        Log to file
+--log-jsonl, --no-log-jsonl             Log as JSONL (one JSON object per line) to stdout, this also disables
+--log-colors [on|off|auto]              Set colored logging ('on', 'off', or 'auto', default: 'auto')
+-v,    --verbose, --log-verbose         Set verbosity level to infinity (i.e. log all messages, useful for
+-lv,   --verbosity, --log-verbosity N   Set the verbosity threshold. Messages with a higher verbosity will be
+--log-prefix, --no-log-prefix           Enable prefix in log messages
+--log-timestamps, --no-log-timestamps   Enable timestamps in log messages
+                                        --logit-bias EOS-inf)
+--temp, --temperature N                 temperature (default: 0.80)
+-l,    --logit-bias TOKEN_ID(+/-)BIAS   modifies the likelihood of token appearing in the completion,
+                                        i.e. `--logit-bias 15043+1` to increase likelihood of token ' Hello',
+                                        or `--logit-bias 15043-1` to decrease likelihood of token ' Hello'
+--spec-draft-threads, -td, --threads-draft N
+                                        number of threads to use during generation (default: same as
+                                        --threads)
+--spec-draft-threads-batch, -tbd, --threads-batch-draft N
+                                        number of threads to use during batch and prompt processing (default:
+                                        same as --threads-draft)
+--spec-draft-ngl, -ngld, --gpu-layers-draft, --n-gpu-layers-draft N
+--verbose-prompt                        print a verbose prompt before generation (default: false)
+--display-prompt, --no-display-prompt   whether to print prompt at generation (default: true)
+--show-timings, --no-show-timings       whether to show timing information after each response (default: true)
+                                        (env: LLAMA_ARG_SHOW_TIMINGS)
+-st,   --single-turn                    run conversation for a single turn only, then exit when done
+--simple-io                             use basic IO for better compatibility in subprocesses and limited
+--log-prompts-dir PATH                  Log prompts to directory (auto-created if not present; only used for
+
+Chosen llama-cli extra flags: ['--single-turn', '--simple-io', '-v']
+--- Probe parsed result ---
+  n=1 flags=['--single-turn', '--simple-io', '-v'] rc=0 wall=1.925s parsed=None
+  probe output tail:
+      /clear              clear the chat history
+      /read <file>        add a text file
+      /glob <pattern>     add text files using globbing pattern
+    
+    
+    
+    > Hi
+    
+    [ Prompt: 153.7 t/s | Generation: 0.0 t/s ]
+    
+    
+    Exiting...
+llama-cli check completed cleanly.
+TASK2_LLAMA_CLI_RC=0 TASK2_LLAMA_CLI_WALL_SEC=72.543
+
+=== [Objective 4 / Task 3] llama-bench Prefill Diagnostic Sweep ===
+--- llama-bench --help (flash_attn / ubatch options) ---
+                                                    example: ggml-org/GLM-4.7-Flash-GGUF:Q4_K_M
+  -b, --batch-size <n>                              (default: 2048)
+  -ub, --ubatch-size <n>                            (default: 512)
+  -fa, --flash-attn <on|off|auto>                   (default: auto)
+
+TASK3A_PP329_RC=0 TASK3A_PP329_WALL_SEC=67.624
+fa_0_1_probe_rc=0 lines=3
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:24:48Z","201020319","0","79.593944","0.000000"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:24:48Z","85216253","0","187.757610","0.000000"
+TASK3B_SWEEP_FLAGS='-fa 0,1'
+TASK3B_PP_SWEEP_RC=0 TASK3B_PP_SWEEP_WALL_SEC=334.556
+TASK3C_PP512_UB_RC=0 TASK3C_PP512_UB_WALL_SEC=51.120
+TASK3_TOTAL_LLAMA_BENCH_WALL_SEC=453.335
+
+=== [Objective 5] Post-run Analysis, Side-by-Side Deltas & Verbatim Outputs ===
+--- Pass 1 vs Pass 2 Delta Table (notes/05 §3.7, 5.0% threshold) ---
+variant         t metric          P1        P2   signed_%    abs_% status
+exact           1 decode       32.89     32.96     +0.21%    0.21% PASS  
+exact           1 prefill      39.88     39.70     -0.45%    0.45% PASS  
+exact           2 decode       57.62     57.76     +0.24%    0.24% PASS  
+exact           2 prefill      69.54     69.22     -0.46%    0.46% PASS  
+exact           4 decode      101.63    100.40     -1.21%    1.21% PASS  
+exact           4 prefill     121.66    120.60     -0.87%    0.87% PASS  
+exact           8 decode      167.40    162.61     -2.86%    2.86% PASS  
+exact           8 prefill     200.50    196.40     -2.04%    2.04% PASS  
+exact          16 decode      202.22    188.77     -6.65%    6.65% FLAG  
+exact          16 prefill     240.15    233.60     -2.73%    2.73% PASS  
+fast            1 decode       48.64     47.38     -2.59%    2.59% PASS  
+fast            1 prefill     144.47    144.18     -0.20%    0.20% PASS  
+fast            2 decode       83.87     82.34     -1.82%    1.82% PASS  
+fast            2 prefill     252.66    243.74     -3.53%    3.53% PASS  
+fast            4 decode      137.80    133.05     -3.45%    3.45% PASS  
+fast            4 prefill     410.88    404.01     -1.67%    1.67% PASS  
+fast            8 decode      196.15    184.82     -5.78%    5.78% FLAG  
+fast            8 prefill     573.00    564.42     -1.50%    1.50% PASS  
+fast           16 decode      192.14    186.83     -2.76%    2.76% PASS  
+fast           16 prefill     634.49    616.42     -2.85%    2.85% PASS  
+fast_no_i8mm    1 decode       48.93     47.15     -3.64%    3.64% PASS  
+fast_no_i8mm    1 prefill     124.05    124.29     +0.19%    0.19% PASS  
+fast_no_i8mm    2 decode       85.50     84.15     -1.58%    1.58% PASS  
+fast_no_i8mm    2 prefill     217.65    213.57     -1.87%    1.87% PASS  
+fast_no_i8mm    4 decode      135.41    135.33     -0.06%    0.06% PASS  
+fast_no_i8mm    4 prefill     358.63    361.39     +0.77%    0.77% PASS  
+fast_no_i8mm    8 decode      190.79    198.43     +4.00%    4.00% PASS  
+fast_no_i8mm    8 prefill     529.60    535.48     +1.11%    1.11% PASS  
+fast_no_i8mm   16 decode      191.04    176.72     -7.50%    7.50% FLAG  
+fast_no_i8mm   16 prefill     658.70    615.77     -6.52%    6.52% FLAG  
+thp_fast        1 decode       48.31     49.39     +2.24%    2.24% PASS  
+thp_fast        1 prefill     144.40    146.60     +1.52%    1.52% PASS  
+thp_fast        2 decode       82.37     82.86     +0.59%    0.59% PASS  
+thp_fast        2 prefill     250.26    244.28     -2.39%    2.39% PASS  
+thp_fast        4 decode      146.08    142.36     -2.55%    2.55% PASS  
+thp_fast        4 prefill     419.68    407.50     -2.90%    2.90% PASS  
+thp_fast        8 decode      204.67    200.35     -2.11%    2.11% PASS  
+thp_fast        8 prefill     607.14    591.74     -2.54%    2.54% PASS  
+thp_fast       16 decode      193.98    193.24     -0.38%    0.38% PASS  
+thp_fast       16 prefill     663.62    654.37     -1.39%    1.39% PASS  
+llama_bench     1 decode       46.07     47.73     +3.60%    3.60% PASS  
+llama_bench     1 prefill      55.33     55.14     -0.34%    0.34% PASS  
+llama_bench     2 decode       77.86     83.58     +7.35%    7.35% FLAG  
+llama_bench     2 prefill     110.47    110.36     -0.10%    0.10% PASS  
+llama_bench     4 decode      132.91    134.77     +1.40%    1.40% PASS  
+llama_bench     4 prefill     217.11    216.39     -0.33%    0.33% PASS  
+llama_bench     8 decode      183.44    181.57     -1.02%    1.02% PASS  
+llama_bench     8 prefill     377.07    377.01     -0.02%    0.02% PASS  
+llama_bench    16 decode      186.75    185.72     -0.55%    0.55% PASS  
+llama_bench    16 prefill     733.21    732.69     -0.07%    0.07% PASS  
+
+Max |delta| across all 50 cells: 7.50% | Flagged (>5.0%): 5
+  FLAG: variant=exact t=16 metric=decode P1=202.22 P2=188.77 delta=-6.65%
+  FLAG: variant=fast t=8 metric=decode P1=196.15 P2=184.82 delta=-5.78%
+  FLAG: variant=fast_no_i8mm t=16 metric=decode P1=191.04 P2=176.72 delta=-7.50%
+  FLAG: variant=fast_no_i8mm t=16 metric=prefill P1=658.70 P2=615.77 delta=-6.52%
+  FLAG: variant=llama_bench t=2 metric=decode P1=77.86 P2=83.58 delta=+7.35%
+
+--- Pass 1 vs Pass 2 GEN_TOKENS SHA-256 Determinism Verification ---
+variant         t P1_unique_sha    P2_unique_sha     n1  n2 match
+exact           1 3a43c5fa4464     3a43c5fa4464       7   7 PASS
+exact           2 3a43c5fa4464     3a43c5fa4464       7   7 PASS
+exact           4 3a43c5fa4464     3a43c5fa4464       7   7 PASS
+exact           8 3a43c5fa4464     3a43c5fa4464       7   7 PASS
+exact          16 3a43c5fa4464     3a43c5fa4464       7   7 PASS
+fast            1 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+fast            2 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+fast            4 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+fast            8 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+fast           16 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+fast_no_i8mm    1 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+fast_no_i8mm    2 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+fast_no_i8mm    4 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+fast_no_i8mm    8 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+fast_no_i8mm   16 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+thp_fast        1 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+thp_fast        2 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+thp_fast        4 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+thp_fast        8 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+thp_fast       16 f3f8c124e17e     f3f8c124e17e       7   7 PASS
+Overall GEN_TOKENS SHA-256 P1==P2 parity: PASS
+
+--- Task 3 Diagnostic Summary: pp329 (auto flash_attn) vs asm-llm ---
+ t  llama_pp329   per_core  asm_exact   asm_fast  fast/llama
+ 1        59.34      59.34      39.70     144.18       2.43x
+ 2       116.19      58.10      69.22     243.74       2.10x
+ 4       231.02      57.76     120.60     404.01       1.75x
+ 8       378.91      47.36     196.40     564.42       1.49x
+16       640.75      40.05     233.60     616.42       0.96x
+
+--- Task 3 Diagnostic Summary: pp16..512 x flash_attn (0 vs 1) ---
+ fa   t n_prompt n_ubatch     avg_ts   stddev   per_core
+  0   1       16      512      79.08     0.29      79.08
+  0   1       32      512      82.12     0.28      82.12
+  0   1       64      512      83.37     0.11      83.37
+  0   1      128      512      84.32     0.06      84.32
+  0   1      256      512      84.69     0.05      84.69
+  0   1      329      512      52.40     0.10      52.40
+  0   1      512      512      52.50     0.01      52.50
+  0   4       16      512     290.71     1.55      72.68
+  0   4       32      512     312.91     1.52      78.23
+  0   4       64      512     325.31     0.28      81.33
+  0   4      128      512     333.42     0.14      83.36
+  0   4      256      512     336.07     0.10      84.02
+  0   4      329      512     206.73     0.08      51.68
+  0   4      512      512     207.99     0.17      52.00
+  0  16       16      512     916.83     6.00      57.30
+  0  16       32      512    1067.20    11.08      66.70
+  0  16       64      512    1167.36     7.11      72.96
+  0  16      128      512    1232.13     1.31      77.01
+  0  16      256      512    1254.33     1.17      78.40
+  0  16      329      512     778.67     1.08      48.67
+  0  16      512      512     787.58     0.42      49.22
+  1   1       16      512     190.00     1.22     190.00
+  1   1       32      512     189.88     2.26     189.88
+  1   1       64      512     128.93     0.41     128.93
+  1   1      128      512     111.06     0.12     111.06
+  1   1      256      512      83.55     0.08      83.55
+  1   1      329      512      59.34     0.02      59.34
+  1   1      512      512      55.36     0.01      55.36
+  1   4       16      512     634.95     5.08     158.74
+  1   4       32      512     697.95     1.53     174.49
+  1   4       64      512     512.75     0.50     128.19
+  1   4      128      512     430.14     7.63     107.54
+  1   4      256      512     329.88     1.09      82.47
+  1   4      329      512     233.82     0.27      58.45
+  1   4      512      512     218.37     0.35      54.59
+  1  16       16      512    1668.21    35.85     104.26
+  1  16       32      512    2147.27    21.41     134.20
+  1  16       64      512     854.65     6.58      53.42
+  1  16      128      512    1015.85     2.55      63.49
+  1  16      256      512    1120.71     0.43      70.04
+  1  16      329      512     640.89     0.75      40.06
+  1  16      512      512     733.30     0.87      45.83
+
+--- Task 3 Diagnostic Summary: pp512 t=4 ubatch sweep ---
+n_batch n_ubatch  fa     avg_ts   stddev   per_core
+   2048       16  -1     309.27     0.21      77.32
+   2048       32  -1     326.15     0.54      81.54
+   2048       64  -1     217.35     0.14      54.34
+   2048      128  -1     216.79     4.88      54.20
+   2048      256  -1     220.74     0.16      55.19
+   2048      512  -1     220.87     0.03      55.22
+
+=== VERBATIM FILES ===
+>>> BEGIN /home/ubuntu/g5_graviton5_pass2/report.md <<<
+# Gate-5 Benchmark Report — `aws-graviton5`
+
+## Platform Fingerprint
+| Field | Value |
+|---|---|
+| **Family / Cloud** | `aws-graviton5` (`aws`) |
+| **Timestamp (UTC)** | `2026-12-06T20:10:06Z` |
+| **OS / Kernel** | Ubuntu 24.04.5 LTS — `Linux ip-172-31-5-16 7.0.0-1021-aws #22~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 14:44:05 UTC 2026 aarch64 aarch64` |
+| **Page Size / THP** | `4096 B` / `always [madvise] never` |
+| **CPU / MIDR** | `Neoverse-V3` (`0x00000000410fd841`, `nproc=16`, `aff=16`) |
+| **Caches** | L1d `None`, L2 `None` (sysfs `2048K`), L3 `None` |
+| **HWCAP / ISA** | `0xeff3ffff` / `0x801bf3bf` (`dotprod=True`, `lse=True`, **`i8mm=True`**, `sve2=True`) |
+| **NUMA / Cgroup** | nodes=`0` (count=`1`, auto-interleave=`False`) / cgroup `v2` (`cpu.max=None`) |
+| **BW Probe (2 GB)** | status=`ok`, medians(GB/s)=`{'1': 30.11, '16': 89.31}`, est_weights=`0.633496 GB` |
+| **Repo / Binaries** | `9b0a4e0` (dirty=`False`), `asm-llm=29120 B`, `thp=29232 B` |
+| **Model (.asmbin)** | `v2` `fp16` (`dim=1024`, `layers=28`, `sha256=14dc92c18dfd4182…`) |
+| **Model Mount** | `/mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always` |
+| **llama-bench** | `f6d944f6d` |
+
+## Decode Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama | fast %BW |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 32.96 | 47.38 | 47.15 | 49.39 | 1.00x | 47.73 | 0.99x | 99.7% |
+| 2 | 57.76 | 82.34 | 84.15 | 82.86 | 0.98x | 83.58 | 0.99x | 58.4% |
+| 4 | 100.40 | 133.05 | 135.33 | 142.36 | 0.98x | 134.77 | 0.99x | 94.4% |
+| 8 | 162.61 | 184.82 | 198.43 | 200.35 | 0.93x | 181.57 | 1.02x | 131.1% |
+| 16 | 188.77 | 186.83 | 176.72 | 193.24 | 1.06x | 185.72 | 1.01x | 132.5% |
+
+## Prefill Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 39.70 | 144.18 | 124.29 | 146.60 | 1.16x | 55.14 | 2.61x |
+| 2 | 69.22 | 243.74 | 213.57 | 244.28 | 1.14x | 110.36 | 2.21x |
+| 4 | 120.60 | 404.01 | 361.39 | 407.50 | 1.12x | 216.39 | 1.87x |
+| 8 | 196.40 | 564.42 | 535.48 | 591.74 | 1.05x | 377.01 | 1.50x |
+| 16 | 233.60 | 616.42 | 615.77 | 654.37 | 1.00x | 732.69 | 0.84x |
+
+## Determinism & Parity Guard
+- PASS: fast == fast_no_i8mm == thp_fast identical across all reps/threads (sha=f3f8c124e17e)
+>>> END /home/ubuntu/g5_graviton5_pass2/report.md <<<
+
+>>> BEGIN /home/ubuntu/g5_graviton5_pass2/summary.csv <<<
+family,variant,threads,prefill_med_tok_s,decode_med_tok_s,decode_bw_floor_pct,det_ok
+aws-graviton5,exact,1,39.70,32.96,69.3%,1
+aws-graviton5,exact,2,69.22,57.76,41.0%,1
+aws-graviton5,exact,4,120.60,100.40,71.2%,1
+aws-graviton5,exact,8,196.40,162.61,115.3%,1
+aws-graviton5,exact,16,233.60,188.77,133.9%,1
+aws-graviton5,fast,1,144.18,47.38,99.7%,1
+aws-graviton5,fast,2,243.74,82.34,58.4%,1
+aws-graviton5,fast,4,404.01,133.05,94.4%,1
+aws-graviton5,fast,8,564.42,184.82,131.1%,1
+aws-graviton5,fast,16,616.42,186.83,132.5%,1
+aws-graviton5,fast_no_i8mm,1,124.29,47.15,99.2%,1
+aws-graviton5,fast_no_i8mm,2,213.57,84.15,59.7%,1
+aws-graviton5,fast_no_i8mm,4,361.39,135.33,96.0%,1
+aws-graviton5,fast_no_i8mm,8,535.48,198.43,140.8%,1
+aws-graviton5,fast_no_i8mm,16,615.77,176.72,125.4%,1
+aws-graviton5,thp_fast,1,146.60,49.39,103.9%,1
+aws-graviton5,thp_fast,2,244.28,82.86,58.8%,1
+aws-graviton5,thp_fast,4,407.50,142.36,101.0%,1
+aws-graviton5,thp_fast,8,591.74,200.35,142.1%,1
+aws-graviton5,thp_fast,16,654.37,193.24,137.1%,1
+aws-graviton5,llama_bench,1,55.14,47.73,100.4%,NA
+aws-graviton5,llama_bench,2,110.36,83.58,59.3%,NA
+aws-graviton5,llama_bench,4,216.39,134.77,95.6%,NA
+aws-graviton5,llama_bench,8,377.01,181.57,128.8%,NA
+aws-graviton5,llama_bench,16,732.69,185.72,131.7%,NA
+>>> END /home/ubuntu/g5_graviton5_pass2/summary.csv <<<
+
+>>> BEGIN /home/ubuntu/g5_graviton5_pass2/bwprobe.csv <<<
+threads,rep,gb_s
+1,1,29.98
+1,2,30.11
+1,3,30.25
+16,1,89.31
+16,2,114.45
+16,3,87.93
+>>> END /home/ubuntu/g5_graviton5_pass2/bwprobe.csv <<<
+
+>>> BEGIN /home/ubuntu/g5_predecomm/llama_cli_check.csv <<<
+threads,source,p_r1,p_r2,p_r3,prompt_eval_med_tps,e_r1,e_r2,e_r3,eval_med_tps,llama_bench_tg64_tps,delta_vs_lb_pct,abs_delta_pct,within_10pct
+1,classic,161.80,163.78,165.49,163.78,43.16,44.41,45.40,44.41,47.73,-6.96%,6.96%,PASS
+2,classic,316.11,312.36,311.63,312.36,74.02,79.33,72.94,74.02,83.58,-11.44%,11.44%,FLAG
+4,classic,600.32,606.24,601.31,601.31,127.99,123.98,121.59,123.98,134.77,-8.01%,8.01%,PASS
+8,classic,1067.40,1074.71,1068.21,1068.21,164.73,177.40,176.19,176.19,181.57,-2.96%,2.96%,PASS
+16,classic,1687.18,1637.55,1672.66,1672.66,168.11,156.73,171.56,168.11,185.72,-9.48%,9.48%,PASS
+>>> END /home/ubuntu/g5_predecomm/llama_cli_check.csv <<<
+
+>>> BEGIN /home/ubuntu/g5_predecomm/llama_pp329.csv <<<
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:23:40Z","5544245056","4543337","59.340843","0.048583"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","2","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:24:14Z","2831467820","3348599","116.194281","0.137449"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:24:31Z","1424101049","1584336","231.023161","0.257126"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","8","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:24:39Z","868281919","227149","378.909211","0.097444"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:24:45Z","513457954","551178","640.754126","0.686872"
+>>> END /home/ubuntu/g5_predecomm/llama_pp329.csv <<<
+
+>>> BEGIN /home/ubuntu/g5_predecomm/llama_pp_sweep.csv <<<
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:24:49Z","202339479","732360","79.075855","0.285888"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:24:50Z","389697133","1347859","82.115835","0.283336"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:24:53Z","767698252","991664","83.366199","0.107788"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:24:57Z","1518046496","1028813","84.318924","0.057076"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:25:06Z","3022667124","1704074","84.693436","0.047718"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:25:25Z","6279012321","11609674","52.396919","0.096754"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:26:02Z","9752213694","2354417","52.500903","0.012651"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:27:01Z","55039448","293241","290.707207","1.552893"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:27:01Z","102267654","496543","312.910301","1.516569"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:27:02Z","196734521","171817","325.311687","0.283633"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:27:03Z","383898483","162451","333.421526","0.140513"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:27:05Z","761744821","221762","336.070571","0.097063"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:27:10Z","1591457847","599654","206.728716","0.077556"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:27:19Z","2461635928","2001227","207.991874","0.169064"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:27:34Z","17452092","114016","916.826828","5.999792"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:27:34Z","29987478","308988","1067.203425","11.083543"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:27:34Z","54826208","334395","1167.359631","7.111392"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:27:35Z","103885269","111181","1232.129600","1.309184"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:27:35Z","204093311","191328","1254.329096","1.171723"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:27:37Z","422514758","584062","778.672213","1.075474"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:27:39Z","650095511","348971","787.576761","0.421046"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:27:43Z","84213545","539867","189.999421","1.215581"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:27:44Z","168542393","2011416","189.884796","2.260869"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:27:45Z","496412727","1567230","128.926006","0.406847"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:27:48Z","1152504408","1257875","111.062587","0.120976"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:27:55Z","3064153514","2862881","83.546786","0.077998"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:28:13Z","5544500062","2005314","59.338088","0.021450"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:28:46Z","9248959796","2249756","55.357579","0.013448"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:29:42Z","25200108","201356","634.950367","5.080285"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:29:42Z","45848476","100664","697.953918","1.532977"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:29:42Z","124818057","122845","512.746720","0.503761"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:29:43Z","297651619","5244936","430.140494","7.629861"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:29:45Z","776041272","2566443","329.882246","1.090068"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:29:49Z","1407074064","1618092","233.818785","0.268782"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:29:58Z","2344673961","3752381","218.367694","0.348725"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-06T20:30:12Z","9594638","206140","1668.214114","35.848134"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-06T20:30:12Z","14903827","149765","2147.271411","21.409278"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-06T20:30:12Z","74887720","581687","854.653591","6.575447"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-06T20:30:13Z","126003708","316032","1015.848218","2.546872"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-06T20:30:13Z","228427257","86941","1120.707016","0.426579"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-06T20:30:15Z","513352780","597610","640.885506","0.745414"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:18Z","698210066","833927","733.304498","0.873826"
+>>> END /home/ubuntu/g5_predecomm/llama_pp_sweep.csv <<<
+
+>>> BEGIN /home/ubuntu/g5_predecomm/llama_pp512_ub.csv <<<
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","16","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:23Z","1655511520","1127172","309.270067","0.210596"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","32","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:29Z","1569818404","2600492","326.152970","0.539678"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","64","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:36Z","2355648480","1465364","217.349972","0.135026"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","128","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:45Z","2362567651","53872626","216.787544","4.879252"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","256","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:30:55Z","2319469239","1729127","220.740237","0.164424"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-06T20:31:04Z","2318096077","334791","220.870917","0.031231"
+>>> END /home/ubuntu/g5_predecomm/llama_pp512_ub.csv <<<
+
+=== Sample from llama_cli_raw.txt (probe + t=1 rep=1) ===
+=== LLAMA-CLI PROBE ===
+--- Probe n=1 flags=['--single-turn', '--simple-io', '--perf'] rc=0 wall=1.931s parsed=None ---
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+
+
+Loading model... 
+
+▄▄ ▄▄
+██ ██
+██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄
+██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██
+██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀
+                                    ██    ██
+                                    ▀▀    ▀▀
+
+build      : b12851-f6d944f6d
+model      : /mnt/huge/qwen3-0.6b-q8_0.gguf
+ftype      : Q8_0
+modalities : text
+
+available commands:
+  /exit or Ctrl+C     stop or exit
+  /regen              regenerate the last response
+  /clear              clear the chat history
+  /read <file>        add a text file
+  /glob <pattern>     add text files using globbing pattern
+
+
+
+> Hi
+
+[ Prompt: 140.0 t/s | Generation: 0.0 t/s ]
+
+
+Exiting...
+--- Probe n=1 flags=['--single-turn', '--simple-io', '--show-timings', '--perf'] rc=0 wall=1.927s parsed=None ---
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+
+
+Loading model... 
+
+---
+--- t=1 rep=1 rc=0 wall=3.494s parsed={'source': 'classic', 'prompt_ms': 166.87, 'prompt_tok': 27, 'prompt_tps': 161.8, 'eval_ms': 1459.8, 'eval_runs': 64, 'eval_tps': 43.16} ---
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.001.669 I cmn  common_param: common_params_print_info: build 12851 (f6d944f6d) with GNU 13.3.0 for Linux aarch64
+0.00.001.671 I cmn  common_param: common_params_print_info: verbosity = 2147483647 (adjust with the `-lv N` CLI arg)
+0.00.001.671 I cmn  common_param: device_info:
+0.00.001.681 I cmn  common_param:   - CPU     : CPU (31451 MiB, 31451 MiB free)
+0.00.001.741 I cmn  common_param: system_info: n_threads = 1 (n_threads_batch = 1) / 16 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | SVE = 1 | DOTPROD = 1 | SVE_CNT = 16 | REPACK = 1 | 
+0.00.002.543 D srv  init_listene: serve nocache for _app/version.json
+0.00.002.694 D srv  init_listene: serve nocache for build.json
+0.00.002.702 D srv  init_listene: serve nocache for manifest.webmanifest
+0.00.002.727 D srv  init_listene: serve nocache for service-worker.js
+0.00.002.729 D srv  init_listene: serve nocache for sw.js
+0.00.002.742 I srv          init: using 15 threads for HTTP server
+0.00.002.785 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.004.197 D srv        notify: notifying SSE clients about event 'status_change' for model '/mnt/huge/qwen3-0.6b-q8_0.gguf': {"model":"/mnt/huge/qwen3-0.6b-q8_0.gguf","event":"status_change","data":{"status":"loading"}}
+0.00.004.243 D srv        notify: notifying SSE clients about event 'status_change' for model '/mnt/huge/qwen3-0.6b-q8_0.gguf': {"model":"/mnt/huge/qwen3-0.6b-q8_0.gguf","event":"status_change","data":{"progress":{"stages":["text_model"],"current":"text_model","value":0.0},"status":"loading"}}
+0.00.004.247 I srv    load_model: loading model '/mnt/huge/qwen3-0.6b-q8_0.gguf'
+0.00.004.247 I srv    load_model: local path '/mnt/huge/qwen3-0.6b-q8_0.gguf'
+0.00.004.260 I cmn  common_fit_a: fitting params to device memory ...
+0.00.004.261 I cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
+0.00.004.287 I common_params_fit_impl: getting device memory data for initial parameters:
+0.00.030.795 I llama_model_loader: loaded meta data with 33 key-value pairs and 311 tensors from /mnt/huge/qwen3-0.6b-q8_0.gguf (version GGUF V3 (latest))
+0.00.030.811 I llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+0.00.030.818 I llama_model_loader: - kv   0:                       general.architecture str              = qwen3
+0.00.030.819 I llama_model_loader: - kv   1:                               general.type str              = model
+0.00.030.824 I llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 20
+0.00.030.832 I llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+0.00.030.833 I llama_model_loader: - kv   4:                      general.sampling.temp f32              = 0.600000
+0.00.030.834 I llama_model_loader: - kv   5:                               general.name str              = Qwen3 0.6b Bf16
+0.00.030.834 I llama_model_loader: - kv   6:                           general.basename str              = qwen3
+0.00.030.835 I llama_model_loader: - kv   7:                         general.size_label str              = 0.6B
+0.00.030.835 I llama_model_loader: - kv   8:                          qwen3.block_count u32              = 28
+0.00.030.836 I llama_model_loader: - kv   9:                       qwen3.context_length u32              = 40960
+0.00.030.836 I llama_model_loader: - kv  10:                     qwen3.embedding_length u32              = 1024
+
+=== Final System & Repo Hygiene Check ===
+git_status_post=''
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  9.1G   19G  33% /
+tmpfs           4.0G  1.4G  2.7G  34% /mnt/huge
+               total        used        free      shared  buff/cache   available
+Mem:            30Gi       2.1Gi        21Gi       1.4Gi       9.2Gi        28Gi
+Swap:             0B          0B          0B
+MemTotal:       32206460 kB
+MemFree:        22151656 kB
+MemAvailable:   30024768 kB
+Shmem:           1416348 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+ 20:31:13 up  2:13,  2 users,  load average: 4.24, 3.18, 2.34
+UTC End (pre-tee-close): 2026-12-06T20:31:13Z

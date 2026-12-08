@@ -1,0 +1,864 @@
+=== STEP 5: Build Pinned llama.cpp f6d944f6 ===
+Timestamp UTC: 2026-12-06T18:57:31Z
+Host: ip-172-31-5-16 | Kernel: Linux ip-172-31-5-16 7.0.0-1021-aws #22~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 14:44:05 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+Tools:
+  git: git version 2.43.0
+  cmake: cmake version 3.28.3
+  ninja: 1.11.1
+  gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+  g++: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+
+=== Phase 1: Clone ===
+Cloning into '/home/ubuntu/llama.cpp'...
+Blobless clone succeeded (rc=0)
+Clone exit code: 0 | Clone elapsed: 1.224s
+
+=== Phase 2: Checkout f6d944f6 ===
+Note: switching to 'f6d944f6'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at f6d944f6d mtmd: fix qwen3omni deepstack allow audio and video (#33041)
+Checkout exit code: 0 | Checkout elapsed: 3.310s
+Verified HEAD starts with f6d944f6: f6d944f6d5d3fd08e21414811d592a68d1f2c558
+--- /home/ubuntu/llama_cpp_sha.txt ---
+SHA: f6d944f6d5d3fd08e21414811d592a68d1f2c558
+CommitDate: 2026-11-29T19:54:32+01:00
+AuthorDate: 2026-11-29T18:54:32+00:00
+Subject: mtmd: fix qwen3omni deepstack allow audio and video (#33041)
+llama_cpp_sha.txt sha256: 5451cb2d73fbeec9ac146a6162e62dda0809b95e2db7a3224746fd6c91f572ec  /home/ubuntu/llama_cpp_sha.txt
+
+=== Phase 3: CMake Configure ===
+CMD: cmake -S /home/ubuntu/llama.cpp -B /home/ubuntu/build-llama -GNinja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DLLAMA_CURL=OFF
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- llama.cpp version: 1.1.0-dev
+CMAKE_BUILD_TYPE=Release
+-- Found Git: /usr/bin/git (found version "2.43.0") 
+-- The ASM compiler identification is GNU
+-- Found assembler: /usr/bin/cc
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Warning: ccache not found - consider installing it for faster compilation or disable this warning with GGML_CCACHE=OFF
+-- CMAKE_SYSTEM_PROCESSOR: aarch64
+-- GGML_SYSTEM_ARCH: ARM
+-- Including CPU backend
+-- ARM detected
+-- Performing Test GGML_COMPILER_SUPPORTS_FP16_FORMAT_I3E
+-- Performing Test GGML_COMPILER_SUPPORTS_FP16_FORMAT_I3E - Failed
+-- ARM detected flags: -march=armv8-a+crc+lse+rcpc+rdma+dotprod+fp16fml+rng+sb+sve2-aes+sve2-sha3+sve2-bitperm+i8mm+bf16+flagm+pauth
+-- Performing Test GGML_MACHINE_SUPPORTS_dotprod
+-- Performing Test GGML_MACHINE_SUPPORTS_dotprod - Success
+-- Performing Test GGML_MACHINE_SUPPORTS_i8mm
+-- Performing Test GGML_MACHINE_SUPPORTS_i8mm - Success
+-- Performing Test GGML_MACHINE_SUPPORTS_sve
+-- Performing Test GGML_MACHINE_SUPPORTS_sve - Success
+-- Performing Test GGML_MACHINE_SUPPORTS_sme
+-- Performing Test GGML_MACHINE_SUPPORTS_sme - Failed
+-- Performing Test GGML_MACHINE_SUPPORTS_nosme
+-- Performing Test GGML_MACHINE_SUPPORTS_nosme - Failed
+-- Checking for ARM features using flags:
+--   -march=armv8-a+crc+lse+rcpc+rdma+dotprod+fp16fml+rng+sb+sve2-aes+sve2-sha3+sve2-bitperm+i8mm+bf16+flagm+pauth+dotprod+i8mm+sve
+-- Performing Test HAVE_DOTPROD
+-- Performing Test HAVE_DOTPROD - Success
+-- Performing Test HAVE_SVE
+-- Performing Test HAVE_SVE - Success
+-- Performing Test HAVE_MATMUL_INT8
+-- Performing Test HAVE_MATMUL_INT8 - Success
+-- Performing Test HAVE_FMA
+-- Performing Test HAVE_FMA - Success
+-- Performing Test HAVE_FP16_VECTOR_ARITHMETIC
+-- Performing Test HAVE_FP16_VECTOR_ARITHMETIC - Success
+-- Performing Test HAVE_SME
+-- Performing Test HAVE_SME - Failed
+-- Adding CPU backend variant ggml-cpu: -march=armv8-a+crc+lse+rcpc+rdma+dotprod+fp16fml+rng+sb+sve2-aes+sve2-sha3+sve2-bitperm+i8mm+bf16+flagm+pauth+dotprod+i8mm+sve 
+-- ggml version: 1.1.1
+-- ggml commit:  f6d944f6d
+-- Could NOT find OpenSSL, try to set the path to OpenSSL root folder in the system variable OPENSSL_ROOT_DIR (missing: OPENSSL_CRYPTO_LIBRARY OPENSSL_INCLUDE_DIR) 
+CMake Warning at vendor/cpp-httplib/CMakeLists.txt:154 (message):
+  OpenSSL not found, HTTPS support disabled
+
+
+-- Generating embedded license file for target: llama-app
+-- Configuring done (1.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/ubuntu/build-llama
+Configure exit code: 0 | Configure elapsed: 1.271s
+
+=== CMakeCache.txt Key Flags ===
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CXX_COMPILER-ADVANCED:INTERNAL=1
+CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++
+CMAKE_CXX_COMPILER_AR-ADVANCED:INTERNAL=1
+CMAKE_CXX_COMPILER_AR:FILEPATH=/usr/bin/gcc-ar-13
+CMAKE_CXX_COMPILER_RANLIB-ADVANCED:INTERNAL=1
+CMAKE_CXX_COMPILER_RANLIB:FILEPATH=/usr/bin/gcc-ranlib-13
+CMAKE_CXX_FLAGS-ADVANCED:INTERNAL=1
+CMAKE_CXX_FLAGS:STRING=
+CMAKE_CXX_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+CMAKE_CXX_FLAGS_DEBUG:STRING=-g
+CMAKE_CXX_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+CMAKE_CXX_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG
+CMAKE_CXX_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+CMAKE_CXX_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+CMAKE_CXX_FLAGS_RELWITHDEBINFO:STRING=-O2 -g -DNDEBUG
+CMAKE_C_COMPILER-ADVANCED:INTERNAL=1
+CMAKE_C_COMPILER:FILEPATH=/usr/bin/cc
+CMAKE_C_COMPILER_AR-ADVANCED:INTERNAL=1
+CMAKE_C_COMPILER_AR:FILEPATH=/usr/bin/gcc-ar-13
+CMAKE_C_COMPILER_RANLIB-ADVANCED:INTERNAL=1
+CMAKE_C_COMPILER_RANLIB:FILEPATH=/usr/bin/gcc-ranlib-13
+CMAKE_C_FLAGS-ADVANCED:INTERNAL=1
+CMAKE_C_FLAGS:STRING=
+CMAKE_C_FLAGS_DEBUG-ADVANCED:INTERNAL=1
+CMAKE_C_FLAGS_DEBUG:STRING=-g
+CMAKE_C_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
+CMAKE_C_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG
+CMAKE_C_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+CMAKE_C_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+CMAKE_C_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+CMAKE_C_FLAGS_RELWITHDEBINFO:STRING=-O2 -g -DNDEBUG
+GGML_ACCELERATE:BOOL=ON
+GGML_ALL_WARNINGS_3RD_PARTY:BOOL=OFF
+GGML_AMX_BF16:BOOL=OFF
+GGML_AMX_INT8:BOOL=OFF
+GGML_AMX_TILE:BOOL=OFF
+GGML_AVAILABLE_BACKENDS:INTERNAL=ggml-cpu
+GGML_AVX2:BOOL=OFF
+GGML_AVX512:BOOL=OFF
+GGML_AVX512_BF16:BOOL=OFF
+GGML_AVX512_VBMI:BOOL=OFF
+GGML_AVX512_VNNI:BOOL=OFF
+GGML_AVX:BOOL=OFF
+GGML_AVX_VNNI:BOOL=OFF
+GGML_BACKEND_DIR:PATH=
+GGML_BACKEND_DL:BOOL=OFF
+GGML_BIN_INSTALL_DIR:PATH=bin
+GGML_BLAS:BOOL=OFF
+GGML_BLAS_VENDOR:STRING=Generic
+GGML_BMI2:BOOL=OFF
+GGML_BUILD_EXAMPLES:BOOL=OFF
+GGML_BUILD_TESTS:BOOL=OFF
+GGML_CCACHE:BOOL=ON
+GGML_CCACHE_FOUND:FILEPATH=GGML_CCACHE_FOUND-NOTFOUND
+GGML_COMPILER_SUPPORTS_FP16_FORMAT_I3E:INTERNAL=
+GGML_CPU:BOOL=ON
+GGML_CPU_ALL_VARIANTS:BOOL=OFF
+GGML_CPU_ARM_ARCH:STRING=
+GGML_CPU_HBM:BOOL=OFF
+GGML_CPU_KLEIDIAI:BOOL=OFF
+GGML_CPU_POWERPC_CPUTYPE:STRING=
+GGML_CPU_REPACK:BOOL=ON
+GGML_CUDA:BOOL=OFF
+GGML_CUDA_CCCL_VERSION:STRING=
+GGML_CUDA_COMPRESSION_MODE-STRINGS:INTERNAL=none;speed;balance;size
+GGML_CUDA_COMPRESSION_MODE:STRING=size
+GGML_CUDA_FA:BOOL=ON
+GGML_CUDA_FA_ALL_QUANTS:BOOL=OFF
+GGML_CUDA_FA_QUANTS:STRING=q4_0-q4_0;q8_0-q8_0;f16-f16;bf16-bf16;f8_e4m3-f8_e4m3
+GGML_CUDA_FORCE_CUBLAS:BOOL=OFF
+GGML_CUDA_FORCE_MMQ:BOOL=OFF
+GGML_CUDA_GRAPHS:BOOL=ON
+GGML_CUDA_NCCL:BOOL=ON
+GGML_CUDA_NO_PEER_COPY:BOOL=OFF
+GGML_CUDA_NO_VMM:BOOL=OFF
+GGML_ET:BOOL=OFF
+GGML_ET_SYSEMU:BOOL=OFF
+GGML_F16C:BOOL=OFF
+GGML_FMA:BOOL=OFF
+GGML_GPROF:BOOL=OFF
+GGML_HEXAGON:BOOL=OFF
+GGML_HIP:BOOL=OFF
+GGML_HIP_EXPORT_METRICS:BOOL=OFF
+GGML_HIP_GRAPHS:BOOL=ON
+GGML_HIP_MMQ_MFMA:BOOL=ON
+GGML_HIP_NO_VMM:BOOL=ON
+GGML_HIP_RCCL:BOOL=OFF
+GGML_INCLUDE_INSTALL_DIR:PATH=include
+GGML_LASX:BOOL=ON
+GGML_LIB_INSTALL_DIR:PATH=lib
+GGML_LLAMAFILE:BOOL=ON
+GGML_LSX:BOOL=ON
+GGML_LTO:BOOL=OFF
+GGML_MACHINE_SUPPORTS_dotprod:INTERNAL=1
+GGML_MACHINE_SUPPORTS_dotprod_COMPILED:INTERNAL=TRUE
+GGML_MACHINE_SUPPORTS_dotprod_EXITCODE:INTERNAL=0
+GGML_MACHINE_SUPPORTS_i8mm:INTERNAL=1
+GGML_MACHINE_SUPPORTS_i8mm_COMPILED:INTERNAL=TRUE
+GGML_MACHINE_SUPPORTS_i8mm_EXITCODE:INTERNAL=0
+GGML_MACHINE_SUPPORTS_nosme:INTERNAL=
+GGML_MACHINE_SUPPORTS_sme:INTERNAL=
+GGML_MACHINE_SUPPORTS_sme_COMPILED:INTERNAL=FALSE
+GGML_MACHINE_SUPPORTS_sve:INTERNAL=1
+GGML_MACHINE_SUPPORTS_sve_COMPILED:INTERNAL=TRUE
+GGML_MACHINE_SUPPORTS_sve_EXITCODE:INTERNAL=0
+GGML_METAL:BOOL=OFF
+GGML_METAL_EMBED_LIBRARY:BOOL=OFF
+GGML_METAL_MACOSX_VERSION_MIN:STRING=
+GGML_METAL_NDEBUG:BOOL=OFF
+GGML_METAL_SHADER_DEBUG:BOOL=OFF
+GGML_METAL_STD:STRING=
+GGML_METAL_TARGET_OS:STRING=macos
+GGML_MUSA:BOOL=OFF
+GGML_MUSA_GRAPHS:BOOL=OFF
+GGML_MUSA_MUDNN_COPY:BOOL=OFF
+GGML_NATIVE:BOOL=ON
+GGML_OPENCL:BOOL=OFF
+GGML_OPENCL_ADRENO_BIN_KERNELS_FETCH:BOOL=ON
+GGML_OPENCL_EMBED_KERNELS:BOOL=ON
+GGML_OPENCL_PROFILING:BOOL=OFF
+GGML_OPENCL_TARGET_VERSION:STRING=300
+GGML_OPENCL_USE_ADRENO_BIN_KERNELS:BOOL=ON
+GGML_OPENCL_USE_ADRENO_KERNELS:BOOL=ON
+GGML_OPENMP:BOOL=OFF
+GGML_OPENMP_ENABLED:INTERNAL=OFF
+GGML_OPENMP_FETCH:BOOL=OFF
+GGML_OPENVINO:BOOL=OFF
+GGML_RPC:BOOL=OFF
+GGML_RVV:BOOL=ON
+GGML_RV_ZFH:BOOL=ON
+GGML_RV_ZICBOP:BOOL=ON
+GGML_RV_ZIHINTPAUSE:BOOL=ON
+GGML_RV_ZVFBFWMA:BOOL=OFF
+GGML_RV_ZVFH:BOOL=ON
+GGML_SANITIZE_ADDRESS:BOOL=OFF
+GGML_SANITIZE_THREAD:BOOL=OFF
+GGML_SANITIZE_UNDEFINED:BOOL=OFF
+GGML_SCCACHE_FOUND:FILEPATH=GGML_SCCACHE_FOUND-NOTFOUND
+GGML_SCHED_MAX_COPIES:STRING=4
+GGML_SCHED_NO_REALLOC:BOOL=OFF
+GGML_SSE42:BOOL=OFF
+GGML_STATIC:BOOL=OFF
+GGML_SYCL:BOOL=OFF
+GGML_SYCL_DEVICE_ARCH:STRING=
+GGML_SYCL_DNN:BOOL=ON
+GGML_SYCL_F16:BOOL=OFF
+GGML_SYCL_GRAPH:BOOL=ON
+GGML_SYCL_HOST_MEM_FALLBACK:BOOL=ON
+GGML_SYCL_SUPPORT_LEVEL_ZERO_API:BOOL=ON
+GGML_SYCL_SUPPORT_XMX:BOOL=ON
+GGML_SYCL_TARGET:STRING=INTEL
+GGML_VIRTGPU:BOOL=OFF
+GGML_VIRTGPU_BACKEND:BOOL=OFF
+GGML_VULKAN:BOOL=OFF
+GGML_VULKAN_CHECK_RESULTS:BOOL=OFF
+GGML_VULKAN_DEBUG:BOOL=OFF
+GGML_VULKAN_MEMORY_DEBUG:BOOL=OFF
+GGML_VULKAN_RUN_TESTS:BOOL=OFF
+GGML_VULKAN_SHADERS_GEN_TOOLCHAIN:FILEPATH=
+GGML_VULKAN_SHADER_DEBUG_INFO:BOOL=OFF
+GGML_VULKAN_SPIRV_INCLUDE_DIR:PATH=
+GGML_VULKAN_VALIDATE:BOOL=OFF
+GGML_VXE:BOOL=ON
+GGML_WEBGPU:BOOL=OFF
+GGML_WEBGPU_CPU_PROFILE:BOOL=OFF
+GGML_WEBGPU_DEBUG:BOOL=OFF
+GGML_WEBGPU_GPU_PROFILE:BOOL=OFF
+GGML_WEBGPU_JSPI:BOOL=ON
+GGML_XTHEADVECTOR:BOOL=OFF
+GGML_ZDNN:BOOL=OFF
+GGML_ZENDNN:BOOL=OFF
+LLAMA_ALL_WARNINGS:BOOL=ON
+LLAMA_ALL_WARNINGS_3RD_PARTY:BOOL=OFF
+LLAMA_BIN_INSTALL_DIR:PATH=bin
+LLAMA_BUILD_APP:BOOL=ON
+LLAMA_BUILD_COMMON:BOOL=ON
+LLAMA_BUILD_EXAMPLES:BOOL=ON
+LLAMA_BUILD_IS_DEV:BOOL=ON
+LLAMA_BUILD_MTMD:BOOL=OFF
+LLAMA_BUILD_SERVER:BOOL=ON
+LLAMA_BUILD_TESTS:BOOL=ON
+LLAMA_BUILD_TOOLS:BOOL=ON
+LLAMA_BUILD_UI:BOOL=OFF
+LLAMA_CONNECT:BOOL=OFF
+LLAMA_CURL:UNINITIALIZED=OFF
+LLAMA_FATAL_WARNINGS:BOOL=OFF
+LLAMA_INCLUDE_INSTALL_DIR:PATH=include
+LLAMA_LIB_INSTALL_DIR:PATH=lib
+LLAMA_LLGUIDANCE:BOOL=OFF
+LLAMA_OPENSSL:BOOL=ON
+LLAMA_SANITIZE_ADDRESS:BOOL=OFF
+LLAMA_SANITIZE_THREAD:BOOL=OFF
+LLAMA_SANITIZE_UNDEFINED:BOOL=OFF
+LLAMA_SUBPROCESS:BOOL=ON
+LLAMA_TESTS_INSTALL:BOOL=ON
+LLAMA_TOOLS_INSTALL:BOOL=ON
+LLAMA_UI_GZIP:BOOL=ON
+LLAMA_UI_HF_BUCKET:STRING=ggml-org/llama-ui
+LLAMA_UI_HUGGING_FACE:BOOL=OFF
+LLAMA_USE_PREBUILT_UI:BOOL=ON
+LLAMA_USE_SYSTEM_GGML:BOOL=OFF
+LLAMA_WASM_MEM64:BOOL=ON
+
+=== Phase 4: Ninja Build (-j16) ===
+CMD: cmake --build /home/ubuntu/build-llama -j16 --target llama-bench llama-cli llama-quantize
+[1/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/hbm.cpp.o
+[2/203] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-threading.cpp.o
+[3/203] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-dl.cpp.o
+[4/203] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml.cpp.o
+[5/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/traits.cpp.o
+[6/203] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-alloc.c.o
+[7/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/amx.cpp.o
+[8/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.cpp.o
+[9/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/mmq.cpp.o
+[10/203] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.c.o
+[11/203] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-opt.cpp.o
+[12/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled.cpp.o
+[13/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+[14/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/vec.cpp.o
+[15/203] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o
+[16/203] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/quants.c.o
+[17/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/binary-ops.cpp.o
+[18/203] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend.cpp.o
+[19/203] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml.c.o
+[20/203] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/arm/quants.c.o
+[21/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/unary-ops.cpp.o
+[22/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/arm/repack.cpp.o
+[23/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/llamafile/sgemm.cpp.o
+[24/203] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/gguf.cpp.o
+[25/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o
+[26/203] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o
+[27/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o
+[28/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx.o
+[29/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o
+[30/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o
+[31/203] Building CXX object src/CMakeFiles/llama.dir/llama.cpp.o
+[32/203] Building CXX object src/CMakeFiles/llama.dir/llama-cparams.cpp.o
+[33/203] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-quants.c.o
+[34/203] Linking CXX shared library bin/libggml-base.so.1.1.1
+[35/203] Creating library symlink bin/libggml-base.so.1 bin/libggml-base.so
+[36/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o
+[37/203] Building CXX object src/CMakeFiles/llama.dir/llama-hparams.cpp.o
+[38/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o
+[39/203] Building CXX object src/CMakeFiles/llama.dir/llama-adapter.cpp.o
+[40/203] Building CXX object src/CMakeFiles/llama.dir/llama-io.cpp.o
+[41/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/repack.cpp.o
+[42/203] Building CXX object src/CMakeFiles/llama.dir/llama-impl.cpp.o
+[43/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o
+[44/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o
+[45/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o
+[46/203] Building CXX object src/CMakeFiles/llama.dir/llama-chat.cpp.o
+[47/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o
+[48/203] Building CXX object src/CMakeFiles/llama.dir/llama-batch.cpp.o
+[49/203] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-iswa.cpp.o
+[50/203] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa.cpp.o
+[51/203] Building CXX object src/CMakeFiles/llama.dir/llama-memory.cpp.o
+[52/203] Building CXX object src/CMakeFiles/llama.dir/llama-arch.cpp.o
+[53/203] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa-iswa.cpp.o
+[54/203] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ops.cpp.o
+[55/203] Linking CXX shared library bin/libggml-cpu.so.1.1.1
+[56/203] Creating library symlink bin/libggml-cpu.so.1 bin/libggml-cpu.so
+[57/203] Linking CXX shared library bin/libggml.so.1.1.1
+[58/203] Creating library symlink bin/libggml.so.1 bin/libggml.so
+[59/203] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-msa.cpp.o
+[60/203] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o
+[61/203] Building CXX object src/CMakeFiles/llama.dir/llama-mmap.cpp.o
+[62/203] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid.cpp.o
+[63/203] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-iswa.cpp.o
+[64/203] Building CXX object src/CMakeFiles/llama.dir/llama-model-saver.cpp.o
+[65/203] Building CXX object src/CMakeFiles/llama.dir/llama-memory-recurrent.cpp.o
+[66/203] Building CXX object vendor/hash/CMakeFiles/vendor-hash.dir/hash.cpp.o
+[67/203] Building CXX object vendor/hash/CMakeFiles/vendor-hash.dir/sha1/sha1.c.o
+[68/203] Building C object vendor/hash/CMakeFiles/vendor-hash.dir/sha256/sha256.c.o
+[69/203] Building CXX object src/CMakeFiles/llama.dir/llama-moe-cache.cpp.o
+[70/203] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-idx.cpp.o
+[71/203] Building CXX object common/CMakeFiles/llama-common-base.dir/build-info.cpp.o
+[72/203] Linking CXX static library common/libllama-common-base.a
+[73/203] Building CXX object src/CMakeFiles/llama.dir/llama-graph.cpp.o
+[74/203] Building CXX object src/CMakeFiles/llama.dir/llama-context.cpp.o
+[75/203] Building CXX object src/CMakeFiles/llama.dir/llama-grammar.cpp.o
+[76/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/parsers.cpp.o
+[77/203] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsv4.cpp.o
+[78/203] Building CXX object src/CMakeFiles/llama.dir/llama-sampler.cpp.o
+[79/203] Building C object vendor/hash/CMakeFiles/vendor-hash.dir/xxhash/xxhash.c.o
+[80/203] Linking CXX static library vendor/hash/libvendor-hash.a
+[81/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/cohere2moe.cpp.o
+[82/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/functionary-v3-2.cpp.o
+[83/203] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o
+[84/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/deepseek.cpp.o
+[85/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gigachat-v3.cpp.o
+[86/203] Building CXX object src/CMakeFiles/llama.dir/llama-vocab.cpp.o
+[87/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gpt-oss.cpp.o
+[88/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gemma4.cpp.o
+[89/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/inkling.cpp.o
+[90/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/harmony-xml.cpp.o
+[91/203] Building CXX object src/CMakeFiles/llama.dir/llama-model-loader.cpp.o
+[92/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k2.cpp.o
+[93/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/k2-horizon.cpp.o
+[94/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k3.cpp.o
+[95/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ling3.cpp.o
+[96/203] Building CXX object src/CMakeFiles/llama.dir/unicode.cpp.o
+[97/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/lfm2.cpp.o
+[98/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/llm-jp-harmony.cpp.o
+[99/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minicpm5.cpp.o
+[100/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ministral3.cpp.o
+[101/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minimax-m3.cpp.o
+[102/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-glimmer.cpp.o
+[103/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/translate-gemma.cpp.o
+[104/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-spark.cpp.o
+[105/203] Building CXX object common/CMakeFiles/llama-common.dir/parsers/qwen3-coder.cpp.o
+[106/203] Building CXX object src/CMakeFiles/llama.dir/llama-model.cpp.o
+[107/203] Building CXX object src/CMakeFiles/llama.dir/llama-quant.cpp.o
+[108/203] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-helpers.cpp.o
+[109/203] Building CXX object common/CMakeFiles/llama-common.dir/console.cpp.o
+[110/203] Building CXX object common/CMakeFiles/llama-common.dir/file-lock.cpp.o
+[111/203] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-generator.cpp.o
+[112/203] Building CXX object common/CMakeFiles/llama-common.dir/chat-tts-norm.cpp.o
+[113/203] Building CXX object common/CMakeFiles/llama-common.dir/imatrix-loader.cpp.o
+[114/203] Building CXX object common/CMakeFiles/llama-common.dir/llguidance.cpp.o
+[115/203] Building CXX object common/CMakeFiles/llama-common.dir/log.cpp.o
+[116/203] Building CXX object common/CMakeFiles/llama-common.dir/chat-peg-parser.cpp.o
+[117/203] Building CXX object common/CMakeFiles/llama-common.dir/ngram-mod.cpp.o
+[118/203] Building CXX object common/CMakeFiles/llama-common.dir/fit.cpp.o
+[119/203] Building CXX object common/CMakeFiles/llama-common.dir/json-schema.cpp.o
+[120/203] Building CXX object common/CMakeFiles/llama-common.dir/ngram-cache.cpp.o
+[121/203] Building CXX object common/CMakeFiles/llama-common.dir/debug.cpp.o
+[122/203] Building CXX object common/CMakeFiles/llama-common.dir/hf-cache.cpp.o
+[123/203] Building CXX object common/CMakeFiles/llama-common.dir/ngram-map.cpp.o
+[124/203] Building CXX object src/CMakeFiles/llama.dir/unicode-data.cpp.o
+[125/203] Building CXX object common/CMakeFiles/llama-common.dir/subproc.cpp.o
+[126/203] Linking CXX shared library bin/libllama.so.1.1.0
+[127/203] Creating library symlink bin/libllama.so.1 bin/libllama.so
+[128/203] Building CXX object common/CMakeFiles/llama-common.dir/unicode.cpp.o
+[129/203] Building CXX object common/CMakeFiles/llama-common.dir/reasoning-budget.cpp.o
+[130/203] Building CXX object common/CMakeFiles/llama-common.dir/chat-diff-analyzer.cpp.o
+[131/203] Building CXX object common/CMakeFiles/llama-common.dir/trie.cpp.o
+[132/203] Building CXX object common/CMakeFiles/llama-common.dir/jinja/string.cpp.o
+[133/203] Building CXX object common/CMakeFiles/llama-common.dir/jinja/lexer.cpp.o
+[134/203] Building CXX object common/CMakeFiles/llama-common.dir/common.cpp.o
+[135/203] Building CXX object tools/llama-bench/CMakeFiles/llama-bench.dir/main.cpp.o
+[136/203] Building CXX object common/CMakeFiles/llama-common.dir/sampling.cpp.o
+[137/203] Building CXX object tools/quantize/CMakeFiles/llama-quantize.dir/main.cpp.o
+[138/203] Building CXX object common/CMakeFiles/llama-common.dir/chat.cpp.o
+[139/203] Building CXX object common/CMakeFiles/llama-common.dir/json-schema-to-grammar.cpp.o
+[140/203] Building CXX object common/CMakeFiles/llama-common.dir/download.cpp.o
+[141/203] Building CXX object common/CMakeFiles/llama-common.dir/jinja/parser.cpp.o
+[142/203] Building CXX object common/CMakeFiles/llama-common.dir/json.cpp.o
+[143/203] Building CXX object tools/quantize/CMakeFiles/llama-quantize-impl.dir/quantize.cpp.o
+[144/203] Building CXX object common/CMakeFiles/llama-common.dir/jinja/caps.cpp.o
+[145/203] Building CXX object common/CMakeFiles/llama-common.dir/jinja/runtime.cpp.o
+[146/203] Building CXX object common/CMakeFiles/llama-common.dir/peg-parser.cpp.o
+[147/203] Building CXX object common/CMakeFiles/llama-common.dir/preset.cpp.o
+[148/203] Building CXX object vendor/cpp-httplib/CMakeFiles/cpp-httplib.dir/httplib.cpp.o
+[149/203] Linking CXX static library vendor/cpp-httplib/libcpp-httplib.a
+[150/203] Building CXX object common/CMakeFiles/llama-common.dir/speculative.cpp.o
+[151/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-chat.cpp.o
+[152/203] Building CXX object common/CMakeFiles/llama-common.dir/jinja/value.cpp.o
+[153/203] Provisioning UI assets
+-- UI: downloading from b12851: https://huggingface.co/buckets/ggml-org/llama-ui/resolve/b12851/dist.tar.gz
+-- UI: download dist.tar.gz.sha256 from b12851 failed: "HTTP response code said error"
+-- UI: downloading from latest: https://huggingface.co/buckets/ggml-org/llama-ui/resolve/latest/dist.tar.gz
+-- UI: archive verified and extracted
+-- UI: HF download succeeded, stamp updated (ggml-org/llama-ui|b12851, resolved: latest)
+-- UI: gzip compression applied (/home/ubuntu/build-llama/ui/apps/chat/ui-gzip/_gzip)
+-- UI: embedded 295 assets
+[154/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-queue.cpp.o
+[155/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-stream.cpp.o
+[156/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-slot-sched.cpp.o
+[157/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_4_cxx.cxx.o
+[158/203] Building CXX object tools/cli/CMakeFiles/llama-cli.dir/main.cpp.o
+[159/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-mcp.cpp.o
+[160/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-schema.cpp.o
+[161/203] Building CXX object tools/cli/CMakeFiles/llama-cli-impl.dir/cli-client.cpp.o
+[162/203] Building CXX object tools/cli/CMakeFiles/llama-cli-impl.dir/cli.cpp.o
+[163/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-task.cpp.o
+[164/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-decision.cpp.o
+[165/203] Building CXX object tools/llama-bench/CMakeFiles/llama-bench-impl.dir/llama-bench.cpp.o
+[166/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-common.cpp.o
+[167/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-realtime.cpp.o
+[168/203] Building CXX object tools/server/CMakeFiles/llama-server-impl.dir/server-connect.cpp.o
+[169/203] Building CXX object common/CMakeFiles/llama-common.dir/arg.cpp.o
+[170/203] Linking CXX shared library bin/libllama-common.so.1.1.0
+[171/203] Creating library symlink bin/libllama-common.so.1 bin/libllama-common.so
+[172/203] Linking CXX shared library bin/libllama-bench-impl.so
+[173/203] Linking CXX executable bin/llama-bench
+[174/203] Linking CXX shared library bin/libllama-quantize-impl.so
+[175/203] Linking CXX executable bin/llama-quantize
+[176/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_3_cxx.cxx.o
+[177/203] Building CXX object ui/apps/chat/CMakeFiles/llama-ui.dir/ui.cpp.o
+[178/203] Linking CXX static library ui/apps/chat/libllama-ui.a
+[179/203] Building CXX object tools/cli/CMakeFiles/llama-cli-impl.dir/cli-context.cpp.o
+[180/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_1_cxx.cxx.o
+[181/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_0_cxx.cxx.o
+[182/203] Building CXX object tools/server/CMakeFiles/llama-server-impl.dir/server-models-sched.cpp.o
+[183/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_2_cxx.cxx.o
+[184/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-helper-video-ffmpeg.cpp.o
+[185/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-image.cpp.o
+[186/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-audio.cpp.o
+[187/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-graph.cpp.o
+[188/203] Building CXX object tools/server/CMakeFiles/llama-server-impl.dir/server.cpp.o
+[189/203] Building CXX object tools/server/CMakeFiles/llama-server-impl.dir/server-http.cpp.o
+[190/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-tools.cpp.o
+[191/203] Building CXX object tools/server/CMakeFiles/server-context.dir/server-context.cpp.o
+[192/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-subcontext.cpp.o
+[193/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-helper-gen.cpp.o
+[194/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd.cpp.o
+[195/203] Building CXX object tools/server/CMakeFiles/llama-server-impl.dir/server-models.cpp.o
+[196/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-helper.cpp.o
+[197/203] Building CXX object tools/mtmd/CMakeFiles/mtmd.dir/mtmd-model.cpp.o
+[198/203] Linking CXX shared library bin/libmtmd.so.1.1.0
+[199/203] Creating library symlink bin/libmtmd.so.1 bin/libmtmd.so
+[200/203] Linking CXX static library tools/server/libserver-context.a
+[201/203] Linking CXX shared library bin/libllama-server-impl.so
+[202/203] Linking CXX shared library bin/libllama-cli-impl.so
+[203/203] Linking CXX executable bin/llama-cli
+Build exit code: 0 | Build elapsed: 38.993s
+Build lines: 210 | warnings: 0 | errors: 0
+
+=== Phase 5: Binary Verification ===
+total 25084
+drwxrwxr-x  2 ubuntu ubuntu    4096 Dec  6 18:58 .
+drwxrwxr-x 15 ubuntu ubuntu    4096 Dec  6 18:57 ..
+lrwxrwxrwx  1 ubuntu ubuntu      17 Dec  6 18:57 libggml-base.so -> libggml-base.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      21 Dec  6 18:57 libggml-base.so.1 -> libggml-base.so.1.1.1
+-rwxrwxr-x  1 ubuntu ubuntu  880312 Dec  6 18:57 libggml-base.so.1.1.1
+lrwxrwxrwx  1 ubuntu ubuntu      16 Dec  6 18:57 libggml-cpu.so -> libggml-cpu.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      20 Dec  6 18:57 libggml-cpu.so.1 -> libggml-cpu.so.1.1.1
+-rwxrwxr-x  1 ubuntu ubuntu 1072712 Dec  6 18:57 libggml-cpu.so.1.1.1
+lrwxrwxrwx  1 ubuntu ubuntu      12 Dec  6 18:57 libggml.so -> libggml.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      16 Dec  6 18:57 libggml.so.1 -> libggml.so.1.1.1
+-rwxrwxr-x  1 ubuntu ubuntu   78392 Dec  6 18:57 libggml.so.1.1.1
+-rwxrwxr-x  1 ubuntu ubuntu  477600 Dec  6 18:58 libllama-bench-impl.so
+-rwxrwxr-x  1 ubuntu ubuntu  237120 Dec  6 18:58 libllama-cli-impl.so
+lrwxrwxrwx  1 ubuntu ubuntu      20 Dec  6 18:58 libllama-common.so -> libllama-common.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      24 Dec  6 18:58 libllama-common.so.1 -> libllama-common.so.1.1.0
+-rwxrwxr-x  1 ubuntu ubuntu 6147424 Dec  6 18:58 libllama-common.so.1.1.0
+-rwxrwxr-x  1 ubuntu ubuntu  154448 Dec  6 18:58 libllama-quantize-impl.so
+-rwxrwxr-x  1 ubuntu ubuntu 7121392 Dec  6 18:58 libllama-server-impl.so
+lrwxrwxrwx  1 ubuntu ubuntu      13 Dec  6 18:57 libllama.so -> libllama.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      17 Dec  6 18:57 libllama.so.1 -> libllama.so.1.1.0
+-rwxrwxr-x  1 ubuntu ubuntu 5680448 Dec  6 18:57 libllama.so.1.1.0
+lrwxrwxrwx  1 ubuntu ubuntu      12 Dec  6 18:58 libmtmd.so -> libmtmd.so.1
+lrwxrwxrwx  1 ubuntu ubuntu      16 Dec  6 18:58 libmtmd.so.1 -> libmtmd.so.1.1.0
+-rwxrwxr-x  1 ubuntu ubuntu 2801424 Dec  6 18:58 libmtmd.so.1.1.0
+-rwxrwxr-x  1 ubuntu ubuntu   72456 Dec  6 18:58 llama-bench
+-rwxrwxr-x  1 ubuntu ubuntu 1227544 Dec  6 18:58 llama-cli
+-rwxrwxr-x  1 ubuntu ubuntu   72456 Dec  6 18:58 llama-quantize
+--- llama-bench ---
+/home/ubuntu/build-llama/bin/llama-bench: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=0986526a18bd1d3465628cdb8bc02b7f084254ff, for GNU/Linux 3.7.0, not stripped
+cb3966c9f02789180c06446c1ebb43a0ecca634d01d126461f7acefb76d36291  /home/ubuntu/build-llama/bin/llama-bench
+-rwxrwxr-x 1 ubuntu ubuntu 72456 Dec  6 18:58 /home/ubuntu/build-llama/bin/llama-bench
+	linux-vdso.so.1 (0x0000e20c7159e000)
+	libllama-bench-impl.so => /home/ubuntu/build-llama/bin/libllama-bench-impl.so (0x0000e20c714a0000)
+	libstdc++.so.6 => /lib/aarch64-linux-gnu/libstdc++.so.6 (0x0000e20c71210000)
+	libgcc_s.so.1 => /lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000e20c711d0000)
+	libc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x0000e20c71010000)
+	/lib/ld-linux-aarch64.so.1 (0x0000e20c71550000)
+	libllama-common.so.1 => /home/ubuntu/build-llama/bin/libllama-common.so.1 (0x0000e20c70b30000)
+	libllama.so.1 => /home/ubuntu/build-llama/bin/libllama.so.1 (0x0000e20c70690000)
+	libggml.so.1 => /home/ubuntu/build-llama/bin/libggml.so.1 (0x0000e20c70660000)
+	libggml-base.so.1 => /home/ubuntu/build-llama/bin/libggml-base.so.1 (0x0000e20c70580000)
+	libm.so.6 => /lib/aarch64-linux-gnu/libm.so.6 (0x0000e20c704d0000)
+	libggml-cpu.so.1 => /home/ubuntu/build-llama/bin/libggml-cpu.so.1 (0x0000e20c70340000)
+--- llama-cli ---
+/home/ubuntu/build-llama/bin/llama-cli: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (GNU/Linux), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=c997f85d4f25c7b89f419548f8ccd1fc1fedaea2, for GNU/Linux 3.7.0, not stripped
+6631a64e844a950b5679da3e46c78bc4f86d5fd33126bf4d03be41d960eaf231  /home/ubuntu/build-llama/bin/llama-cli
+-rwxrwxr-x 1 ubuntu ubuntu 1227544 Dec  6 18:58 /home/ubuntu/build-llama/bin/llama-cli
+	linux-vdso.so.1 (0x0000f20e9b0ac000)
+	libllama-cli-impl.so => /home/ubuntu/build-llama/bin/libllama-cli-impl.so (0x0000f20e9af20000)
+	libstdc++.so.6 => /lib/aarch64-linux-gnu/libstdc++.so.6 (0x0000f20e9ac90000)
+	libgcc_s.so.1 => /lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000f20e9ac50000)
+	libc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x0000f20e9aa90000)
+	/lib/ld-linux-aarch64.so.1 (0x0000f20e9b070000)
+	libllama-server-impl.so => /home/ubuntu/build-llama/bin/libllama-server-impl.so (0x0000f20e9a470000)
+	libllama-common.so.1 => /home/ubuntu/build-llama/bin/libllama-common.so.1 (0x0000f20e99f90000)
+	libllama.so.1 => /home/ubuntu/build-llama/bin/libllama.so.1 (0x0000f20e99af0000)
+	libm.so.6 => /lib/aarch64-linux-gnu/libm.so.6 (0x0000f20e99a40000)
+	libmtmd.so.1 => /home/ubuntu/build-llama/bin/libmtmd.so.1 (0x0000f20e997d0000)
+	libggml.so.1 => /home/ubuntu/build-llama/bin/libggml.so.1 (0x0000f20e997a0000)
+	libggml-base.so.1 => /home/ubuntu/build-llama/bin/libggml-base.so.1 (0x0000f20e996c0000)
+	libggml-cpu.so.1 => /home/ubuntu/build-llama/bin/libggml-cpu.so.1 (0x0000f20e99530000)
+--- llama-quantize ---
+/home/ubuntu/build-llama/bin/llama-quantize: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=25c406331a47cc6f43896d25d105d4de0bd75c27, for GNU/Linux 3.7.0, not stripped
+3c5983c3d50b3b771f6c46881b20c2a0ebbb200eda003664dd147291acb3c8d5  /home/ubuntu/build-llama/bin/llama-quantize
+-rwxrwxr-x 1 ubuntu ubuntu 72456 Dec  6 18:58 /home/ubuntu/build-llama/bin/llama-quantize
+	linux-vdso.so.1 (0x0000fae1575cc000)
+	libllama-quantize-impl.so => /home/ubuntu/build-llama/bin/libllama-quantize-impl.so (0x0000fae157520000)
+	libstdc++.so.6 => /lib/aarch64-linux-gnu/libstdc++.so.6 (0x0000fae157290000)
+	libgcc_s.so.1 => /lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000fae157250000)
+	libc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x0000fae157090000)
+	/lib/ld-linux-aarch64.so.1 (0x0000fae157590000)
+	libllama-common.so.1 => /home/ubuntu/build-llama/bin/libllama-common.so.1 (0x0000fae156bb0000)
+	libllama.so.1 => /home/ubuntu/build-llama/bin/libllama.so.1 (0x0000fae156710000)
+	libggml-base.so.1 => /home/ubuntu/build-llama/bin/libggml-base.so.1 (0x0000fae156630000)
+	libm.so.6 => /lib/aarch64-linux-gnu/libm.so.6 (0x0000fae156580000)
+	libggml.so.1 => /home/ubuntu/build-llama/bin/libggml.so.1 (0x0000fae156550000)
+	libggml-cpu.so.1 => /home/ubuntu/build-llama/bin/libggml-cpu.so.1 (0x0000fae1563c0000)
+
+=== Binary Version / Device / Help Outputs ===
+--- llama-bench --version ---
+version: 1.1.0-dev (build 12851, commit f6d944f6d)
+built with GNU 13.3.0 for Linux aarch64
+--- llama-bench --list-devices ---
+Available devices:
+  (none)
+--- llama-bench --help | head -n 25 ---
+usage: /home/ubuntu/build-llama/bin/llama-bench [options]
+
+options:
+  -h, --help
+  --version                                   show version and build info
+  --numa <distribute|isolate|numactl>         numa mode (default: disabled)
+  -r, --repetitions <n>                       number of times to repeat each test (default: 5)
+  --prio <-1|0|1|2|3>                         process/thread priority (default: 0)
+  --delay <0...N> (seconds)                   delay between each test (default: 0)
+  -o, --output <csv|json|jsonl|md|sql>        output format printed to stdout (default: md)
+  -oe, --output-err <csv|json|jsonl|md|sql>   output format printed to stderr (default: none)
+  --list-devices                              list available devices and exit
+  -v, --verbose                               verbose output
+  --progress                                  print test progress indicators
+  --no-warmup                                 skip warmup runs before benchmarking
+  -fitt, --fit-target <MiB>                   fit model to device memory with this margin per device in MiB (default: off)
+  -fitc, --fit-ctx <n>                        minimum ctx size for --fit-target (default: 0)
+
+test parameters:
+  -m, --model <filename>                            (default: models/7B/ggml-model-q4_0.gguf)
+  -hf, -hfr, --hf-repo <user>/<model>[:quant]       Hugging Face model repository; quant is optional, case-insensitive
+                                                    default to Q4_K_M, or falls back to the first file in the repo if Q4_K_M doesn't exist.
+                                                    example: ggml-org/GLM-4.7-Flash-GGUF:Q4_K_M
+                                                    (default: unused)
+  -hff, --hf-file <file>                            Hugging Face model file. If specified, it will override the quant in --hf-repo
+--- llama-cli --version ---
+version: 1.1.0-dev (build 12851, commit f6d944f6d)
+built with GNU 13.3.0 for Linux aarch64
+--- llama-cli --list-devices ---
+Available devices:
+  (none)
+--- llama-quantize --version (or head -n 20) ---
+usage: /home/ubuntu/build-llama/bin/llama-quantize [--help] [--allow-requantize] [--leave-output-tensor] [--pure] [--imatrix] [--include-weights]
+       [--exclude-weights] [--output-tensor-type] [--token-embedding-type] [--tensor-type] [--tensor-type-file] [--prune-layers]
+       [--keep-split] [--override-kv] [--dry-run] [--max-buffer-size] [--target-bpw] [--target-size] [--target-exclude] [--state-file]
+       model-f32.gguf [model-quant.gguf] type [nthreads]
+
+  --allow-requantize
+                                      allow requantizing tensors that have already been quantized
+                                      WARNING: this can severely reduce quality compared to quantizing
+                                               from 16bit or 32bit!
+  --leave-output-tensor
+                                      leave output.weight un(re)quantized
+                                      increases model size but may also increase quality, especially when requantizing
+  --pure
+                                      disable k-quant mixtures and quantize all tensors to the same type
+  --imatrix file_name
+                                      use data in file_name as importance matrix for quant optimizations
+  --include-weights tensor_name
+                                      use importance matrix for this/these tensor(s)
+  --exclude-weights tensor_name
+                                      do not use importance matrix for this/these tensor(s)
+  --output-tensor-type ggml_type
+                                      use this ggml_type for the output.weight tensor
+  --token-embedding-type ggml_type
+                                      use this ggml_type for the token embeddings tensor
+  --tensor-type tensor_name=ggml_type
+                                      quantize this tensor to this ggml_type
+                                      this is an advanced option to selectively quantize tensors; may be specified multiple times.
+                                      example: --tensor-type attn_q=q8_0
+  --tensor-type-file tensor_types.txt
+                                      list of tensors to quantize to a specific ggml_type
+                                      this is an advanced option to selectively quantize a long list of tensors.
+                                      the file should use the same format as above, separated by spaces or newlines.
+  --prune-layers L0,L1,L2...
+                                      comma-separated list of layer numbers to prune from the model
+                                      WARNING: this is an advanced option, use with care.
+  --keep-split
+                                      generate quantized model in the same shards as input
+  --override-kv KEY=TYPE:VALUE
+                                      override model metadata by key in the quantized model; may be specified multiple times.
+                                      WARNING: this is an advanced option, use with care.
+  --dry-run
+                                      calculate and show the final quantization size without performing quantization
+                                      example: llama-quantize --dry-run model-f32.gguf Q4_K
+  --max-buffer-size MiB
+                                      max amount of tensor rows kept in memory while quantizing one tensor (default: 8192)
+                                      lower it to quantize models with very large tensors on a machine with little RAM
+
+  --target-bpw n
+                                      target a bits per weight (bpw); must be a number between 0.0 and 16.0, 0 means the smallest possible model
+                                      advanced option to automatically select quantization types to achieve a total bits per weight (bpw) target
+
+  --target-size n
+                                      target a file size; must be 0 or more, 0 means the smallest possible model
+                                      advanced option to automatically select quantization types to achieve a total file size
+                                      allowed units: b, k|kib, m|mib, g|gib, t|tib; defaults to b (bytes) if none is provided
+
+  --state-file [filename]
+                                      file name to use/save; if none is provided, the default name will be used
+
+  --target-exclude type[,type...]
+                                      comma-separated ggml_type (names or ordinals) that automatic quant type selection must ignore
+                                      advanced option for --target-bpw/--target-size; may be specified multiple times
+
+note: --include-weights and --exclude-weights cannot be used together
+      --target-bpw and --target-size cannot be used together
+      --exclude-weights excludes tensor NAMES, while --target-exclude excludes quant TYPES
+
+-----------------------------------------------------------------------------
+ allowed quantization types
+-----------------------------------------------------------------------------
+
+  40  or  Q1_0    :  1.125 bpw quantization
+  41  or  Q2_0    :  2.25 bpw quantization (group 64)
+   2  or  Q4_0    :  4.34G, +0.4685 ppl @ Llama-3-8B
+   3  or  Q4_1    :  4.78G, +0.4511 ppl @ Llama-3-8B
+  38  or  MXFP4_MOE :  MXFP4 MoE
+   8  or  Q5_0    :  5.21G, +0.1316 ppl @ Llama-3-8B
+   9  or  Q5_1    :  5.65G, +0.1062 ppl @ Llama-3-8B
+  19  or  IQ2_XXS :  2.06 bpw quantization
+  20  or  IQ2_XS  :  2.31 bpw quantization
+  28  or  IQ2_S   :  2.5  bpw quantization
+  29  or  IQ2_M   :  2.7  bpw quantization
+  24  or  IQ1_S   :  1.56 bpw quantization
+  31  or  IQ1_M   :  1.75 bpw quantization
+  36  or  TQ1_0   :  1.69 bpw ternarization
+  37  or  TQ2_0   :  2.06 bpw ternarization
+  10  or  Q2_K    :  2.96G, +3.5199 ppl @ Llama-3-8B
+  21  or  Q2_K_S  :  2.96G, +3.1836 ppl @ Llama-3-8B
+  23  or  IQ3_XXS :  3.06 bpw quantization
+  26  or  IQ3_S   :  3.44 bpw quantization
+  27  or  IQ3_M   :  3.66 bpw quantization mix
+  12  or  Q3_K    : alias for Q3_K_M
+  22  or  IQ3_XS  :  3.3 bpw quantization
+  11  or  Q3_K_S  :  3.41G, +1.6321 ppl @ Llama-3-8B
+  12  or  Q3_K_M  :  3.74G, +0.6569 ppl @ Llama-3-8B
+  13  or  Q3_K_L  :  4.03G, +0.5562 ppl @ Llama-3-8B
+  25  or  IQ4_NL  :  4.50 bpw non-linear quantization
+  30  or  IQ4_XS  :  4.25 bpw non-linear quantization
+  15  or  Q4_K    : alias for Q4_K_M
+  14  or  Q4_K_S  :  4.37G, +0.2689 ppl @ Llama-3-8B
+  15  or  Q4_K_M  :  4.58G, +0.1754 ppl @ Llama-3-8B
+  17  or  Q5_K    : alias for Q5_K_M
+  16  or  Q5_K_S  :  5.21G, +0.1049 ppl @ Llama-3-8B
+  17  or  Q5_K_M  :  5.33G, +0.0569 ppl @ Llama-3-8B
+  18  or  Q6_K    :  6.14G, +0.0217 ppl @ Llama-3-8B
+   7  or  Q8_0    :  7.96G, +0.0026 ppl @ Llama-3-8B
+   1  or  F16     : 14.00G, +0.0020 ppl @ Mistral-7B
+  32  or  BF16    : 14.00G, -0.0050 ppl @ Mistral-7B
+   0  or  F32     : 26.00G              @ 7B
+          COPY    : only copy tensors, no quantizing
+usage: /home/ubuntu/build-llama/bin/llama-quantize [--help] [--allow-requantize] [--leave-output-tensor] [--pure] [--imatrix] [--include-weights]
+       [--exclude-weights] [--output-tensor-type] [--token-embedding-type] [--tensor-type] [--tensor-type-file] [--prune-layers]
+       [--keep-split] [--override-kv] [--dry-run] [--max-buffer-size] [--target-bpw] [--target-size] [--target-exclude] [--state-file]
+       model-f32.gguf [model-quant.gguf] type [nthreads]
+
+  --allow-requantize
+                                      allow requantizing tensors that have already been quantized
+                                      WARNING: this can severely reduce quality compared to quantizing
+                                               from 16bit or 32bit!
+  --leave-output-tensor
+                                      leave output.weight un(re)quantized
+                                      increases model size but may also increase quality, especially when requantizing
+  --pure
+                                      disable k-quant mixtures and quantize all tensors to the same type
+  --imatrix file_name
+                                      use data in file_name as importance matrix for quant optimizations
+  --include-weights tensor_name
+                                      use importance matrix for this/these tensor(s)
+  --exclude-weights tensor_name
+                                      do not use importance matrix for this/these tensor(s)
+
+=== Phase 6: convert_hf_to_gguf Python Requirements ===
+--- requirements/requirements-convert_hf_to_gguf.txt ---
+-r ./requirements-convert_legacy_llama.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+## Embedding Gemma requires PyTorch 2.6.0 or later, bumped to 2.11.0 for compatibility
+torch==2.11.0; python_version < "3.15"
+torch==2.15.0; python_version >= "3.15"
+--- convert_hf_to_gguf.py top 60 lines ---
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import sys
+from pathlib import Path
+
+import torch
+
+if 'NO_LOCAL_GGUF' not in os.environ:
+    sys.path.insert(1, str(Path(__file__).parent / 'gguf-py'))
+import gguf
+
+from conversion import (
+    ModelBase,
+    ModelType,
+    get_model_architecture,
+    get_model_class,
+    logger,
+    print_registered_models,
+    _mistral_common_installed,
+    _mistral_import_error_msg,
+)
+
+
+def split_str_to_n_bytes(split_str: str) -> int:
+    if split_str.endswith("K"):
+        n = int(split_str[:-1]) * 1000
+    elif split_str.endswith("M"):
+        n = int(split_str[:-1]) * 1000 * 1000
+    elif split_str.endswith("G"):
+        n = int(split_str[:-1]) * 1000 * 1000 * 1000
+    elif split_str.isnumeric():
+        n = int(split_str)
+    else:
+        raise ValueError(f"Invalid split size: {split_str}, must be a number, optionally followed by K, M, or G")
+
+    if n < 0:
+        raise ValueError(f"Invalid split size: {split_str}, must be positive")
+
+    return n
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Convert a huggingface model to a GGML compatible file")
+    parser.add_argument(
+        "--vocab-only", action="store_true",
+        help="extract only the vocab",
+    )
+    parser.add_argument(
+        "--outfile", type=Path,
+        help="path to write to; default: based on input. {ftype} will be replaced by the outtype.",
+    )
+    parser.add_argument(
+        "--outtype", type=str, choices=["f32", "f16", "bf16", "q8_0", "tq1_0", "tq2_0", "auto"], default="auto",
+
+=== Phase 7: Resource & Timing Summary ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  3.9G   25G  14% /
+272M	/home/ubuntu/llama.cpp
+109M	/home/ubuntu/build-llama
+               total        used        free      shared  buff/cache   available
+Mem:            30Gi       2.4Gi        26Gi       1.1Mi       2.5Gi        28Gi
+Swap:             0B          0B          0B
+Timings: clone=1.224s checkout=3.310s configure=1.271s build=38.993s total=44.902s
+step5_llama_build.log size_bytes=48200
+step5_llama_build.log sha256: d01fcae512c4501ebf86a91d9caddd79128aae05e67645dc8323b55a2e75718c  /home/ubuntu/step5_llama_build.log

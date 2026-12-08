@@ -31,7 +31,9 @@ OS) is planned, not built (`notes/07`).
 
 **The x86-64 original is not included** — it lives upstream; only its
 README is kept here (`docs/upstream-README.md`). The model file
-`qwen3-0.6b-q8_0.asmbin` (614 MiB) is a release asset, not in git.
+`qwen3-0.6b-q8_0.asmbin` (614 MiB) is not committed to git (exceeds GitHub's
+100 MiB limit); generate it locally in ~2 s from HuggingFace `Qwen/Qwen3-0.6B`
+using `scripts/export_weights.py` (see §5).
 
 ## 2. What was built and proven
 
@@ -153,16 +155,41 @@ Requires BuildKit: included in Docker Desktop; Homebrew `brew install
 docker-buildx`; Debian/Ubuntu `apt install docker-buildx-plugin` (check:
 `docker buildx version`).
 
-```bash
-# 1. the model (614 MiB, not in git): qwen3-0.6b-q8_0.asmbin in models/
-#    sha256 14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796
-mkdir -p models && cp /path/to/qwen3-0.6b-q8_0.asmbin models/
+### Generating `qwen3-0.6b-q8_0.asmbin`
 
-# 2. build, from the repository root (.dockerignore ships only aarch64/ to
+The `.asmbin` weight file (`643,469,504` B / `613.66 MiB`) is generated locally
+from the official Apache-2.0 [Qwen/Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B)
+weights (pinned revision `c1899de289a04d12100db370d81485cdf75e47ca`).
+`scripts/export_weights.py` requires only `python3` and `numpy` (no PyTorch):
+
+```bash
+# 1. Download the 3 required HuggingFace files into models/qwen3-0.6b-bf16/
+mkdir -p models/qwen3-0.6b-bf16
+BASE_URL="https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca"
+curl -fL "$BASE_URL/config.json"       -o models/qwen3-0.6b-bf16/config.json
+curl -fL "$BASE_URL/tokenizer.json"    -o models/qwen3-0.6b-bf16/tokenizer.json
+curl -fL "$BASE_URL/model.safetensors" -o models/qwen3-0.6b-bf16/model.safetensors
+
+# 2. Export v2 FP16-scale Q8_0 .asmbin (~2 s, requires numpy only)
+python3 scripts/export_weights.py \
+    --model-dir models/qwen3-0.6b-bf16 \
+    --out models/qwen3-0.6b-q8_0.asmbin \
+    --max-seq-len 4096 \
+    --scale-dtype fp16
+
+# 3. Verify canonical SHA-256
+#    Expected: 14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796
+sha256sum models/qwen3-0.6b-q8_0.asmbin
+```
+
+### Build and run in Docker
+
+```bash
+# 1. build, from the repository root (.dockerignore ships only aarch64/ to
 #    the builder; with the sources elsewhere add --build-arg SRC=<dir>)
 docker build --platform linux/arm64 -t llm-asm-a64 -f infra/Dockerfile .
 
-# 3. run
+# 2. run
 docker run --rm --platform linux/arm64 -v "$PWD/models:/m:ro" llm-asm-a64 \
     -m /m/qwen3-0.6b-q8_0.asmbin -p "Hi" -n 32 -t 4 --print-tokens
 ```

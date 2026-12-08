@@ -1,0 +1,4 @@
+HEAD=f6d944f6d5d3fd08e21414811d592a68d1f2c558
+AuthorDate=2026-11-29T18:54:32+00:00
+CommitDate=2026-11-29T19:54:32+01:00
+Subject=mtmd: fix qwen3omni deepstack allow audio and video (#33041)

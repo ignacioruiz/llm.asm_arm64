@@ -1,0 +1,1192 @@
+============================================================
+STEP 6 (Cobalt 100 Stage 3): Export Paired Qwen/Qwen3-0.6B Models & Stage /mnt/huge
+Start UTC: 2026-12-08T17:44:46Z
+============================================================
+
+=== [0] Preflight & Environment Snapshot ===
+Linux llmrem 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Python 3.12.3
+Architecture:                            aarch64
+CPU(s):                                  16
+On-line CPU(s) list:                     0-15
+Model name:                              Neoverse-N2
+Thread(s) per core:                      1
+Core(s) per socket:                      16
+Socket(s):                               1
+Flags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16
+L1d cache:                               1 MiB (16 instances)
+L2 cache:                                16 MiB (16 instances)
+L3 cache:                                128 MiB (1 instance)
+NUMA node0 CPU(s):                       0-15
+Repo HEAD (llm.asm_arm64): e254bc4c96b3439f1af5c98e581ddc38bd338dc2
+Repo git status (before):
+llama.cpp HEAD: f6d944f6d5d3fd08e21414811d592a68d1f2c558
+THP enabled: always [madvise] never
+THP shmem_enabled: always within_size advise [never] deny force
+Initial df -h /:
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  3.8G   25G  14% /
+Initial free -h:
+               total        used        free      shared  buff/cache   available
+Mem:            62Gi       1.1Gi        59Gi       4.0Mi       2.6Gi        61Gi
+Swap:             0B          0B          0B
+Existing binaries:
+total 25156
+drwxrwxr-x  2 azuser azuser    4096 Dec  8 17:41 .
+drwxrwxr-x 15 azuser azuser    4096 Dec  8 17:40 ..
+lrwxrwxrwx  1 azuser azuser      17 Dec  8 17:40 libggml-base.so -> libggml-base.so.1
+lrwxrwxrwx  1 azuser azuser      21 Dec  8 17:40 libggml-base.so.1 -> libggml-base.so.1.1.1
+-rwxrwxr-x  1 azuser azuser  880312 Dec  8 17:40 libggml-base.so.1.1.1
+lrwxrwxrwx  1 azuser azuser      16 Dec  8 17:40 libggml-cpu.so -> libggml-cpu.so.1
+lrwxrwxrwx  1 azuser azuser      20 Dec  8 17:40 libggml-cpu.so.1 -> libggml-cpu.so.1.1.1
+-rwxrwxr-x  1 azuser azuser 1138368 Dec  8 17:40 libggml-cpu.so.1.1.1
+lrwxrwxrwx  1 azuser azuser      12 Dec  8 17:40 libggml.so -> libggml.so.1
+lrwxrwxrwx  1 azuser azuser      16 Dec  8 17:40 libggml.so.1 -> libggml.so.1.1.1
+-rwxrwxr-x  1 azuser azuser   78392 Dec  8 17:40 libggml.so.1.1.1
+-rwxrwxr-x  1 azuser azuser  477600 Dec  8 17:40 libllama-bench-impl.so
+-rwxrwxr-x  1 azuser azuser  237120 Dec  8 17:41 libllama-cli-impl.so
+lrwxrwxrwx  1 azuser azuser      20 Dec  8 17:40 libllama-common.so -> libllama-common.so.1
+lrwxrwxrwx  1 azuser azuser      24 Dec  8 17:40 libllama-common.so.1 -> libllama-common.so.1.1.0
+-rwxrwxr-x  1 azuser azuser 6147424 Dec  8 17:40 libllama-common.so.1.1.0
+-rwxrwxr-x  1 azuser azuser  154448 Dec  8 17:40 libllama-quantize-impl.so
+-rwxrwxr-x  1 azuser azuser 7122128 Dec  8 17:41 libllama-server-impl.so
+lrwxrwxrwx  1 azuser azuser      13 Dec  8 17:40 libllama.so -> libllama.so.1
+lrwxrwxrwx  1 azuser azuser      17 Dec  8 17:40 libllama.so.1 -> libllama.so.1.1.0
+-rwxrwxr-x  1 azuser azuser 5680448 Dec  8 17:40 libllama.so.1.1.0
+lrwxrwxrwx  1 azuser azuser      12 Dec  8 17:41 libmtmd.so -> libmtmd.so.1
+lrwxrwxrwx  1 azuser azuser      16 Dec  8 17:41 libmtmd.so.1 -> libmtmd.so.1.1.0
+-rwxrwxr-x  1 azuser azuser 2801424 Dec  8 17:41 libmtmd.so.1.1.0
+-rwxrwxr-x  1 azuser azuser   72456 Dec  8 17:40 llama-bench
+-rwxrwxr-x  1 azuser azuser 1227544 Dec  8 17:41 llama-cli
+-rwxrwxr-x  1 azuser azuser   72456 Dec  8 17:40 llama-quantize
+total 288
+drwxrwxr-x 2 azuser azuser  4096 Dec  8 17:07 .
+drwxr-xr-x 5 azuser azuser  4096 Dec  8 17:07 ..
+-rw-rw-r-- 1 azuser azuser    12 Dec  8 17:07 .flags
+-rwxrwxr-x 1 azuser azuser 29120 Dec  8 17:07 asm-llm
+-rw-rw-r-- 1 azuser azuser 32856 Dec  8 17:07 main.o
+-rw-rw-r-- 1 azuser azuser 17976 Dec  8 17:07 math.o
+-rw-rw-r-- 1 azuser azuser 19664 Dec  8 17:07 matmul.o
+-rw-rw-r-- 1 azuser azuser 10696 Dec  8 17:07 matmul_i8mm.o
+-rw-rw-r-- 1 azuser azuser  4424 Dec  8 17:07 pretok.o
+-rw-rw-r-- 1 azuser azuser  9920 Dec  8 17:07 strutil.o
+-rw-rw-r-- 1 azuser azuser 12816 Dec  8 17:07 sys_linux.o
+-rwxrwxr-x 1 azuser azuser 12672 Dec  8 17:07 test_math
+-rw-rw-r-- 1 azuser azuser 12472 Dec  8 17:07 test_math.o
+-rwxrwxr-x 1 azuser azuser  6712 Dec  8 17:07 test_stage1a
+-rw-rw-r-- 1 azuser azuser 12944 Dec  8 17:07 test_stage1a.o
+-rw-rw-r-- 1 azuser azuser 16304 Dec  8 17:07 threads.o
+-rw-rw-r-- 1 azuser azuser 10928 Dec  8 17:07 tokenizer.o
+-rw-rw-r-- 1 azuser azuser  8856 Dec  8 17:07 tp_hal_linux.o
+-rw-rw-r-- 1 azuser azuser 21840 Dec  8 17:07 transformer.o
+
+=== [1] Python venv (/home/azuser/venv-gguf) ===
+Requirement already satisfied: pip in ./venv-gguf/lib/python3.12/site-packages (24.0)
+Collecting pip
+  Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 24.0
+    Uninstalling pip-24.0:
+      Successfully uninstalled pip-24.0
+Successfully installed pip-26.3
+Installing CPU-only torch==2.11.0...
+Looking in indexes: https://download.pytorch.org/whl/cpu
+Collecting torch==2.11.0
+  Downloading torch-2.11.0%2Bcpu-cp312-cp312-manylinux_2_28_aarch64.whl.metadata (29 kB)
+Collecting filelock (from torch==2.11.0)
+  Downloading filelock-4.2.4-py3-none-any.whl.metadata (2.0 kB)
+Collecting typing-extensions>=4.10.0 (from torch==2.11.0)
+  Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting setuptools<82 (from torch==2.11.0)
+  Downloading setuptools-78.1.0-py3-none-any.whl.metadata (6.6 kB)
+Collecting sympy>=1.13.3 (from torch==2.11.0)
+  Downloading sympy-1.14.0-py3-none-any.whl.metadata (12 kB)
+Collecting networkx>=2.5.1 (from torch==2.11.0)
+  Downloading networkx-3.7-py3-none-any.whl.metadata (6.7 kB)
+Collecting jinja2 (from torch==2.11.0)
+  Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+Collecting fsspec>=0.8.5 (from torch==2.11.0)
+  Downloading fsspec-2026.9.0-py3-none-any.whl.metadata (10 kB)
+Collecting mpmath<1.4,>=1.1.0 (from sympy>=1.13.3->torch==2.11.0)
+  Downloading mpmath-1.3.0-py3-none-any.whl.metadata (8.6 kB)
+Collecting MarkupSafe>=2.0 (from jinja2->torch==2.11.0)
+  Downloading markupsafe-3.0.3-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (2.7 kB)
+Downloading torch-2.11.0%2Bcpu-cp312-cp312-manylinux_2_28_aarch64.whl (148.1 MB)
+Downloading setuptools-78.1.0-py3-none-any.whl (1.3 MB)
+Downloading fsspec-2026.9.0-py3-none-any.whl (221 kB)
+Downloading networkx-3.7-py3-none-any.whl (2.1 MB)
+Downloading sympy-1.14.0-py3-none-any.whl (6.3 MB)
+Downloading mpmath-1.3.0-py3-none-any.whl (536 kB)
+Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Downloading filelock-4.2.4-py3-none-any.whl (162 kB)
+Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
+Downloading markupsafe-3.0.3-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (24 kB)
+Installing collected packages: mpmath, typing-extensions, sympy, setuptools, networkx, MarkupSafe, fsspec, filelock, jinja2, torch
+Successfully installed MarkupSafe-3.0.3 filelock-4.2.4 fsspec-2026.9.0 jinja2-3.1.6 mpmath-1.3.0 networkx-3.7 setuptools-78.1.0 sympy-1.14.0 torch-2.11.0+cpu typing-extensions-4.16.0
+Installing numpy, transformers, sentencepiece, protobuf, safetensors, pyyaml, huggingface_hub...
+Collecting numpy~=2.2.6
+  Downloading numpy-2.2.6-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (63 kB)
+Collecting transformers==4.57.6
+  Downloading transformers-4.57.6-py3-none-any.whl.metadata (43 kB)
+Collecting sentencepiece<0.3.0,>=0.1.98
+  Downloading sentencepiece-0.2.3-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl.metadata (34 kB)
+Collecting protobuf<5.0.0,>=4.21.0
+  Downloading protobuf-4.25.9-cp37-abi3-manylinux2014_aarch64.whl.metadata (541 bytes)
+Collecting safetensors
+  Downloading safetensors-0.8.0-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (4.2 kB)
+Collecting pyyaml
+  Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (2.3 kB)
+Collecting huggingface_hub
+  Downloading huggingface_hub-2.6.0-py3-none-any.whl.metadata (16 kB)
+Requirement already satisfied: filelock in ./venv-gguf/lib/python3.12/site-packages (from transformers==4.57.6) (4.2.4)
+  Downloading huggingface_hub-0.36.2-py3-none-any.whl.metadata (15 kB)
+Collecting packaging>=20.0 (from transformers==4.57.6)
+  Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting regex!=2019.12.17 (from transformers==4.57.6)
+  Downloading regex-2026.12.6-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (42 kB)
+Collecting requests (from transformers==4.57.6)
+  Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Collecting tokenizers<=0.23.0,>=0.22.0 (from transformers==4.57.6)
+  Downloading tokenizers-0.22.2-cp39-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (7.3 kB)
+Collecting tqdm>=4.27 (from transformers==4.57.6)
+  Downloading tqdm-4.70.1-py3-none-any.whl.metadata (57 kB)
+Requirement already satisfied: fsspec>=2023.5.0 in ./venv-gguf/lib/python3.12/site-packages (from huggingface_hub) (2026.9.0)
+Collecting hf-xet<2.0.0,>=1.1.3 (from huggingface_hub)
+  Downloading hf_xet-1.8.2-cp38-abi3-manylinux_2_28_aarch64.whl.metadata (4.9 kB)
+Requirement already satisfied: typing-extensions>=3.7.4.3 in ./venv-gguf/lib/python3.12/site-packages (from huggingface_hub) (4.16.0)
+Collecting charset_normalizer<4,>=2 (from requests->transformers==4.57.6)
+  Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (43 kB)
+Collecting idna<4,>=2.5 (from requests->transformers==4.57.6)
+  Downloading idna-3.21-py3-none-any.whl.metadata (7.2 kB)
+Collecting urllib3<3,>=1.26 (from requests->transformers==4.57.6)
+  Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+Collecting certifi>=2023.5.7 (from requests->transformers==4.57.6)
+  Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+Downloading transformers-4.57.6-py3-none-any.whl (12.0 MB)
+Downloading numpy-2.2.6-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (14.0 MB)
+Downloading sentencepiece-0.2.3-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (1.6 MB)
+Downloading protobuf-4.25.9-cp37-abi3-manylinux2014_aarch64.whl (294 kB)
+Downloading huggingface_hub-0.36.2-py3-none-any.whl (566 kB)
+Downloading hf_xet-1.8.2-cp38-abi3-manylinux_2_28_aarch64.whl (4.2 MB)
+Downloading tokenizers-0.22.2-cp39-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (3.3 MB)
+Downloading safetensors-0.8.0-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (502 kB)
+Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (814 kB)
+Downloading packaging-26.4-py3-none-any.whl (140 kB)
+Downloading regex-2026.12.6-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (817 kB)
+Downloading tqdm-4.70.1-py3-none-any.whl (80 kB)
+Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (239 kB)
+Downloading idna-3.21-py3-none-any.whl (69 kB)
+Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+Installing collected packages: urllib3, tqdm, sentencepiece, safetensors, regex, pyyaml, protobuf, packaging, numpy, idna, hf-xet, charset_normalizer, certifi, requests, huggingface_hub, tokenizers, transformers
+Successfully installed certifi-2026.11.20 charset_normalizer-3.5.3 hf-xet-1.8.2 huggingface_hub-0.36.2 idna-3.21 numpy-2.2.6 packaging-26.4 protobuf-4.25.9 pyyaml-6.0.4 regex-2026.12.6 requests-2.34.2 safetensors-0.8.0 sentencepiece-0.2.3 tokenizers-0.22.2 tqdm-4.70.1 transformers-4.57.6 urllib3-2.8.0
+Installing local /home/azuser/llama.cpp/gguf-py...
+Processing ./llama.cpp/gguf-py
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: numpy>=2.2.6 in ./venv-gguf/lib/python3.12/site-packages (from gguf==0.19.0) (2.2.6)
+Requirement already satisfied: pyyaml>=5.1 in ./venv-gguf/lib/python3.12/site-packages (from gguf==0.19.0) (6.0.4)
+Requirement already satisfied: requests>=2.25 in ./venv-gguf/lib/python3.12/site-packages (from gguf==0.19.0) (2.34.2)
+Requirement already satisfied: tqdm>=4.27 in ./venv-gguf/lib/python3.12/site-packages (from gguf==0.19.0) (4.70.1)
+Requirement already satisfied: charset_normalizer<4,>=2 in ./venv-gguf/lib/python3.12/site-packages (from requests>=2.25->gguf==0.19.0) (3.5.3)
+Requirement already satisfied: idna<4,>=2.5 in ./venv-gguf/lib/python3.12/site-packages (from requests>=2.25->gguf==0.19.0) (3.21)
+Requirement already satisfied: urllib3<3,>=1.26 in ./venv-gguf/lib/python3.12/site-packages (from requests>=2.25->gguf==0.19.0) (2.8.0)
+Requirement already satisfied: certifi>=2023.5.7 in ./venv-gguf/lib/python3.12/site-packages (from requests>=2.25->gguf==0.19.0) (2026.11.20)
+Building wheels for collected packages: gguf
+  Building wheel for gguf (pyproject.toml): started
+  Building wheel for gguf (pyproject.toml): finished with status 'done'
+  Created wheel for gguf: filename=gguf-0.19.0-py3-none-any.whl size=153559 sha256=768b4e0f77c9810d99a75856f80484ba2903df60878ff270959a6dfcbc567a31
+  Stored in directory: /tmp/pip-ephem-wheel-cache-ha27prbi/wheels/f9/dc/fd/ec036b253f632ca354f006c29be71e12cd1747b742fbd52350
+Successfully built gguf
+Installing collected packages: gguf
+Successfully installed gguf-0.19.0
+--- venv-gguf installed package versions ---
+python: 3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]
+torch: 2.11.0+cpu
+numpy: 2.2.6
+transformers: 4.57.6
+safetensors: 0.8.0
+gguf: 0.19.0
+sentencepiece: 0.2.3
+protobuf: 4.25.9
+pyyaml: 6.0.4
+huggingface_hub: 0.36.2
+torch.cuda.is_available: False
+
+=== [2] Download Qwen/Qwen3-0.6B (pinned revision c1899de289a04d12100db370d81485cdf75e47ca) ===
+Downloading config.json from https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/config.json...
+Downloading generation_config.json from https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/generation_config.json...
+Downloading tokenizer.json from https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/tokenizer.json...
+Downloading tokenizer_config.json from https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/tokenizer_config.json...
+Downloading vocab.json from https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/vocab.json...
+Downloading merges.txt from https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/merges.txt...
+Downloading model.safetensors from https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/model.safetensors...
+--- Downloaded HF files (size & sha256) ---
+         726  /home/azuser/models/qwen3-0.6b-bf16/config.json
+         239  /home/azuser/models/qwen3-0.6b-bf16/generation_config.json
+     1671853  /home/azuser/models/qwen3-0.6b-bf16/merges.txt
+  1503300328  /home/azuser/models/qwen3-0.6b-bf16/model.safetensors
+    11422654  /home/azuser/models/qwen3-0.6b-bf16/tokenizer.json
+        9732  /home/azuser/models/qwen3-0.6b-bf16/tokenizer_config.json
+     2776833  /home/azuser/models/qwen3-0.6b-bf16/vocab.json
+660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd  /home/azuser/models/qwen3-0.6b-bf16/config.json
+2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2  /home/azuser/models/qwen3-0.6b-bf16/generation_config.json
+8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5  /home/azuser/models/qwen3-0.6b-bf16/merges.txt
+f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b  /home/azuser/models/qwen3-0.6b-bf16/model.safetensors
+aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4  /home/azuser/models/qwen3-0.6b-bf16/tokenizer.json
+d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101  /home/azuser/models/qwen3-0.6b-bf16/tokenizer_config.json
+ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  /home/azuser/models/qwen3-0.6b-bf16/vocab.json
+PASS: model.safetensors SHA-256 verified (f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b)
+
+=== [3] Export qwen3-0.6b-q8_0.asmbin (v2 FP16 scales) ===
+Tokenizer: 151387 merges in 524288 slots (load=0.289, avg_probe=1.20, max_probe=13), tok_bytes=976,309 B
+Verified embed_tokens == lm_head exact (max_diff=0.0)
+Quantizing embed_tokens (151936, 1024) -> Q8_0 (scale_dtype=fp16, v2)...
+  Exported layer 7/28 (stride=16,720,896 B)
+  Exported layer 14/28 (stride=16,720,896 B)
+  Exported layer 21/28 (stride=16,720,896 B)
+  Exported layer 28/28 (stride=16,720,896 B)
+
+Export complete: /home/azuser/models/qwen3-0.6b-q8_0.asmbin
+  Format       : .asmbin v2 (scale_dtype=fp16, flags=0x7)
+  Total size   : 643,469,504 bytes (613.66 MiB)
+  off_tokenizer: 128
+  off_embed    : 9,973,952
+  off_layers   : 175,280,320 (stride=16,720,896 x 28)
+  off_final_nrm: 643,465,408
+  Elapsed      : 2.66 s
+export_weights.py wall time: 2748 ms
+asmbin size  : 643469504 bytes
+asmbin sha256: 14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796
+PASS: asmbin size and canonical SHA-256 verified!
+
+=== [4] Convert & Quantize qwen3-0.6b-q8_0.gguf (Q8_0) ===
+INFO:hf-to-gguf:Loading model: qwen3-0.6b-bf16
+INFO:hf-to-gguf:Model architecture: Qwen3ForCausalLM
+INFO:hf-to-gguf:gguf: indexing model part 'model.safetensors'
+INFO:gguf.gguf_writer:gguf: This GGUF file is for Little Endian only
+INFO:hf-to-gguf:Exporting model...
+INFO:hf-to-gguf:output.weight,             torch.bfloat16 --> F16, shape = {1024, 151936}
+INFO:hf-to-gguf:token_embd.weight,         torch.bfloat16 --> F16, shape = {1024, 151936}
+INFO:hf-to-gguf:blk.0.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.0.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.0.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.0.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.0.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.0.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.0.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.0.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.0.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.0.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.1.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.1.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.1.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.1.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.1.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.1.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.1.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.1.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.1.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.1.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.10.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.10.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.10.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.10.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.10.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.10.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.10.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.10.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.10.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.10.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.11.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.11.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.11.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.11.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.11.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.11.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.11.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.11.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.11.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.11.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.12.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.12.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.12.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.12.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.12.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.12.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.12.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.12.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.12.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.12.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.13.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.13.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.13.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.13.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.13.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.13.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.13.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.13.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.13.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.13.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.14.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.14.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.14.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.14.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.14.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.14.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.14.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.14.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.14.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.14.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.15.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.15.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.15.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.15.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.15.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.15.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.15.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.15.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.15.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.15.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.16.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.16.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.16.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.16.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.16.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.16.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.16.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.16.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.16.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.16.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.16.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.17.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.17.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.17.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.17.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.17.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.17.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.17.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.17.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.17.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.17.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.17.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.18.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.18.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.18.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.18.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.18.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.18.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.18.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.18.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.18.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.18.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.18.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.19.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.19.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.19.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.19.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.19.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.19.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.19.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.19.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.19.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.19.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.19.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.2.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.2.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.2.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.2.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.2.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.2.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.2.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.2.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.2.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.2.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.20.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.20.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.20.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.20.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.20.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.20.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.20.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.20.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.20.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.20.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.20.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.21.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.21.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.21.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.21.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.21.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.21.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.21.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.21.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.21.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.21.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.21.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.22.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.22.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.22.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.22.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.22.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.22.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.22.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.22.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.22.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.22.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.22.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.23.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.23.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.23.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.23.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.23.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.23.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.23.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.23.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.23.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.23.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.23.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.24.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.24.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.24.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.24.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.24.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.24.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.24.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.24.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.24.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.24.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.24.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.25.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.25.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.25.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.25.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.25.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.25.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.25.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.25.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.25.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.25.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.25.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.26.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.26.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.26.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.26.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.26.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.26.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.26.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.26.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.26.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.26.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.26.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.27.attn_norm.weight,   torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.27.ffn_down.weight,    torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.27.ffn_gate.weight,    torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.27.ffn_up.weight,      torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.27.ffn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.27.attn_k_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.27.attn_k.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.27.attn_output.weight, torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.27.attn_q_norm.weight, torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.27.attn_q.weight,      torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.27.attn_v.weight,      torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.3.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.3.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.3.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.3.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.3.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.3.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.3.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.3.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.3.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.3.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.4.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.4.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.4.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.4.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.4.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.4.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.4.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.4.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.4.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.4.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.5.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.5.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.5.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.5.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.5.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.5.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.5.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.5.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.5.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.5.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.6.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.6.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.6.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.6.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.6.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.6.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.6.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.6.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.6.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.6.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.7.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.7.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.7.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.7.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.7.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.7.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.7.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.7.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.7.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.7.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.8.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.8.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.8.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.8.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.8.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.8.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.8.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.8.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.8.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.8.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.9.attn_norm.weight,    torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.9.ffn_down.weight,     torch.bfloat16 --> F16, shape = {3072, 1024}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight,     torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.9.ffn_up.weight,       torch.bfloat16 --> F16, shape = {1024, 3072}
+INFO:hf-to-gguf:blk.9.ffn_norm.weight,     torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:blk.9.attn_k_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.9.attn_k.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:blk.9.attn_output.weight,  torch.bfloat16 --> F16, shape = {2048, 1024}
+INFO:hf-to-gguf:blk.9.attn_q_norm.weight,  torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.9.attn_q.weight,       torch.bfloat16 --> F16, shape = {1024, 2048}
+INFO:hf-to-gguf:blk.9.attn_v.weight,       torch.bfloat16 --> F16, shape = {1024, 1024}
+INFO:hf-to-gguf:output_norm.weight,        torch.bfloat16 --> F32, shape = {1024}
+INFO:hf-to-gguf:Set meta model
+INFO:hf-to-gguf:Set model parameters
+INFO:hf-to-gguf:gguf: context length = 40960
+INFO:hf-to-gguf:gguf: embedding length = 1024
+INFO:hf-to-gguf:gguf: feed forward length = 3072
+INFO:hf-to-gguf:gguf: head count = 16
+INFO:hf-to-gguf:gguf: key-value head count = 8
+INFO:hf-to-gguf:gguf: rope theta = 1000000
+INFO:hf-to-gguf:gguf: rms norm epsilon = 1e-06
+INFO:hf-to-gguf:gguf: file type = 1
+INFO:hf-to-gguf:Set model quantization version
+INFO:hf-to-gguf:Set model tokenizer
+INFO:gguf.vocab:Adding 151387 merge(s).
+INFO:gguf.vocab:Setting special token type eos to 151645
+INFO:gguf.vocab:Setting special token type pad to 151643
+INFO:gguf.vocab:Setting special token type bos to 151643
+INFO:gguf.vocab:Setting add_bos_token to False
+INFO:gguf.vocab:Setting add_eos_token to False
+INFO:gguf.vocab:Setting chat_template to {%- if tools %}
+    {{- '<|im_start|>system\n' }}
+    {%- if messages[0].role == 'system' %}
+        {{- messages[0].content + '\n\n' }}
+    {%- endif %}
+    {{- "# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>" }}
+    {%- for tool in tools %}
+        {{- "\n" }}
+        {{- tool | tojson }}
+    {%- endfor %}
+    {{- "\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call><|im_end|>\n" }}
+{%- else %}
+    {%- if messages[0].role == 'system' %}
+        {{- '<|im_start|>system\n' + messages[0].content + '<|im_end|>\n' }}
+    {%- endif %}
+{%- endif %}
+{%- set ns = namespace(multi_step_tool=true, last_query_index=messages|length - 1) %}
+{%- for message in messages[::-1] %}
+    {%- set index = (messages|length - 1) - loop.index0 %}
+    {%- if ns.multi_step_tool and message.role == "user" and message.content is string and not(message.content.startswith('<tool_response>') and message.content.endswith('</tool_response>')) %}
+        {%- set ns.multi_step_tool = false %}
+        {%- set ns.last_query_index = index %}
+    {%- endif %}
+{%- endfor %}
+{%- for message in messages %}
+    {%- if message.content is string %}
+        {%- set content = message.content %}
+    {%- else %}
+        {%- set content = '' %}
+    {%- endif %}
+    {%- if (message.role == "user") or (message.role == "system" and not loop.first) %}
+        {{- '<|im_start|>' + message.role + '\n' + content + '<|im_end|>' + '\n' }}
+    {%- elif message.role == "assistant" %}
+        {%- set reasoning_content = '' %}
+        {%- if message.reasoning_content is string %}
+            {%- set reasoning_content = message.reasoning_content %}
+        {%- else %}
+            {%- if '</think>' in content %}
+                {%- set reasoning_content = content.split('</think>')[0].rstrip('\n').split('<think>')[-1].lstrip('\n') %}
+                {%- set content = content.split('</think>')[-1].lstrip('\n') %}
+            {%- endif %}
+        {%- endif %}
+        {%- if loop.index0 > ns.last_query_index %}
+            {%- if loop.last or (not loop.last and reasoning_content) %}
+                {{- '<|im_start|>' + message.role + '\n<think>\n' + reasoning_content.strip('\n') + '\n</think>\n\n' + content.lstrip('\n') }}
+            {%- else %}
+                {{- '<|im_start|>' + message.role + '\n' + content }}
+            {%- endif %}
+        {%- else %}
+            {{- '<|im_start|>' + message.role + '\n' + content }}
+        {%- endif %}
+        {%- if message.tool_calls %}
+            {%- for tool_call in message.tool_calls %}
+                {%- if (loop.first and content) or (not loop.first) %}
+                    {{- '\n' }}
+                {%- endif %}
+                {%- if tool_call.function %}
+                    {%- set tool_call = tool_call.function %}
+                {%- endif %}
+                {{- '<tool_call>\n{"name": "' }}
+                {{- tool_call.name }}
+                {{- '", "arguments": ' }}
+                {%- if tool_call.arguments is string %}
+                    {{- tool_call.arguments }}
+                {%- else %}
+                    {{- tool_call.arguments | tojson }}
+                {%- endif %}
+                {{- '}\n</tool_call>' }}
+            {%- endfor %}
+        {%- endif %}
+        {{- '<|im_end|>\n' }}
+    {%- elif message.role == "tool" %}
+        {%- if loop.first or (messages[loop.index0 - 1].role != "tool") %}
+            {{- '<|im_start|>user' }}
+        {%- endif %}
+        {{- '\n<tool_response>\n' }}
+        {{- content }}
+        {{- '\n</tool_response>' }}
+        {%- if loop.last or (messages[loop.index0 + 1].role != "tool") %}
+            {{- '<|im_end|>\n' }}
+        {%- endif %}
+    {%- endif %}
+{%- endfor %}
+{%- if add_generation_prompt %}
+    {{- '<|im_start|>assistant\n' }}
+    {%- if enable_thinking is defined and enable_thinking is false %}
+        {{- '<think>\n\n</think>\n\n' }}
+    {%- endif %}
+{%- endif %}
+INFO:gguf.vocab:Setting normalizer_nfc to True
+INFO:gguf.vocab:Setting clean_spaces to False
+INFO:gguf.gguf_writer:Writing the following files:
+INFO:gguf.gguf_writer:/home/azuser/models/qwen3-0.6b-f16.gguf: n_tensors = 311, total_size = 1.5G
+Writing:   0%|          | 0.00/1.50G [00:00<?, ?byte/s]Writing:  21%|██        | 311M/1.50G [00:00<00:01, 685Mbyte/s]Writing:  41%|████▏     | 622M/1.50G [00:00<00:01, 684Mbyte/s]Writing:  46%|████▌     | 692M/1.50G [00:01<00:01, 670Mbyte/s]Writing:  51%|█████     | 761M/1.50G [00:01<00:01, 662Mbyte/s]Writing:  55%|█████▌    | 830M/1.50G [00:01<00:01, 655Mbyte/s]Writing:  60%|█████▉    | 895M/1.50G [00:01<00:00, 648Mbyte/s]Writing:  64%|██████▍   | 962M/1.50G [00:01<00:00, 642Mbyte/s]Writing:  68%|██████▊   | 1.03G/1.50G [00:01<00:00, 638Mbyte/s]Writing:  73%|███████▎  | 1.09G/1.50G [00:01<00:00, 636Mbyte/s]Writing:  77%|███████▋  | 1.16G/1.50G [00:02<00:02, 167Mbyte/s]Writing:  81%|████████  | 1.22G/1.50G [00:02<00:01, 210Mbyte/s]Writing:  85%|████████▍ | 1.27G/1.50G [00:04<00:02, 82.7Mbyte/s]Writing:  89%|████████▉ | 1.34G/1.50G [00:04<00:01, 113Mbyte/s] Writing:  92%|█████████▏| 1.39G/1.50G [00:06<00:01, 65.3Mbyte/s]Writing:  97%|█████████▋| 1.45G/1.50G [00:06<00:00, 90.3Mbyte/s]Writing: 100%|██████████| 1.50G/1.50G [00:06<00:00, 223Mbyte/s] 
+INFO:hf-to-gguf:Model successfully exported to /home/azuser/models/qwen3-0.6b-f16.gguf
+convert_hf_to_gguf.py wall time: 12919 ms
+f16.gguf size  : 1509347264 bytes
+f16.gguf sha256: dea304e82ec55541db903f98a87e95d51b427e89049d9a295dff1f95f2c61dbd
+version: 1.1.0-dev (build 12851, commit f6d944f6d)
+built with GNU 13.3.0 for Linux aarch64
+llama_quantize: quantizing '/home/azuser/models/qwen3-0.6b-f16.gguf' to '/home/azuser/models/qwen3-0.6b-q8_0.gguf' as Q8_0
+llama_model_loader: loaded meta data with 33 key-value pairs and 311 tensors from /home/azuser/models/qwen3-0.6b-f16.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen3
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 20
+llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+llama_model_loader: - kv   4:                      general.sampling.temp f32              = 0.600000
+llama_model_loader: - kv   5:                               general.name str              = Qwen3 0.6b Bf16
+llama_model_loader: - kv   6:                           general.basename str              = qwen3
+llama_model_loader: - kv   7:                         general.size_label str              = 0.6B
+llama_model_loader: - kv   8:                          qwen3.block_count u32              = 28
+llama_model_loader: - kv   9:                       qwen3.context_length u32              = 40960
+llama_model_loader: - kv  10:                     qwen3.embedding_length u32              = 1024
+llama_model_loader: - kv  11:                  qwen3.feed_forward_length u32              = 3072
+llama_model_loader: - kv  12:                 qwen3.attention.head_count u32              = 16
+llama_model_loader: - kv  13:              qwen3.attention.head_count_kv u32              = 8
+llama_model_loader: - kv  14:                       qwen3.rope.freq_base f32              = 1000000.000000
+llama_model_loader: - kv  15:     qwen3.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  16:                 qwen3.attention.key_length u32              = 128
+llama_model_loader: - kv  17:               qwen3.attention.value_length u32              = 128
+llama_model_loader: - kv  18:                          general.file_type u32              = 1
+llama_model_loader: - kv  19:               general.quantization_version u32              = 2
+llama_model_loader: - kv  20:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  21:                         tokenizer.ggml.pre str              = qwen2
+llama_model_loader: - kv  22:                      tokenizer.ggml.tokens arr[str,151936]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  23:                  tokenizer.ggml.token_type arr[i32,151936]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  24:                      tokenizer.ggml.merges arr[str,151387]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  25:                tokenizer.ggml.eos_token_id u32              = 151645
+llama_model_loader: - kv  26:            tokenizer.ggml.padding_token_id u32              = 151643
+llama_model_loader: - kv  27:                tokenizer.ggml.bos_token_id u32              = 151643
+llama_model_loader: - kv  28:               tokenizer.ggml.add_bos_token bool             = false
+llama_model_loader: - kv  29:               tokenizer.ggml.add_eos_token bool             = false
+llama_model_loader: - kv  30:                    tokenizer.chat_template str              = {%- if tools %}\n    {{- '<|im_start|>...
+llama_model_loader: - kv  31:              tokenizer.ggml.normalizer.nfc bool             = true
+llama_model_loader: - kv  32:                tokenizer.ggml.clean_spaces bool             = false
+llama_model_loader: - type  f32:  113 tensors
+llama_model_loader: - type  f16:  198 tensors
+
+[   1/ 311] output.weight                        - [  1024, 151936,      1,      1], type =    f16, converting to    q8_0 size = 296.75 MiB -> 157.65 MiB
+[   2/ 311] output_norm.weight                   - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[   3/ 311] token_embd.weight                    - [  1024, 151936,      1,      1], type =    f16, converting to    q8_0 size = 296.75 MiB -> 157.65 MiB
+[   4/ 311] blk.0.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[   5/ 311] blk.0.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[   6/ 311] blk.0.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[   7/ 311] blk.0.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[   8/ 311] blk.0.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[   9/ 311] blk.0.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  10/ 311] blk.0.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  11/ 311] blk.0.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  12/ 311] blk.0.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  13/ 311] blk.0.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  14/ 311] blk.0.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  15/ 311] blk.1.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  16/ 311] blk.1.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  17/ 311] blk.1.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  18/ 311] blk.1.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  19/ 311] blk.1.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  20/ 311] blk.1.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  21/ 311] blk.1.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  22/ 311] blk.1.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  23/ 311] blk.1.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  24/ 311] blk.1.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  25/ 311] blk.1.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  26/ 311] blk.2.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  27/ 311] blk.2.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  28/ 311] blk.2.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  29/ 311] blk.2.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  30/ 311] blk.2.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  31/ 311] blk.2.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  32/ 311] blk.2.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  33/ 311] blk.2.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  34/ 311] blk.2.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  35/ 311] blk.2.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  36/ 311] blk.2.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  37/ 311] blk.3.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  38/ 311] blk.3.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  39/ 311] blk.3.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  40/ 311] blk.3.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  41/ 311] blk.3.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  42/ 311] blk.3.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  43/ 311] blk.3.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  44/ 311] blk.3.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  45/ 311] blk.3.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  46/ 311] blk.3.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  47/ 311] blk.3.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  48/ 311] blk.4.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  49/ 311] blk.4.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  50/ 311] blk.4.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  51/ 311] blk.4.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  52/ 311] blk.4.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  53/ 311] blk.4.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  54/ 311] blk.4.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  55/ 311] blk.4.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  56/ 311] blk.4.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  57/ 311] blk.4.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  58/ 311] blk.4.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  59/ 311] blk.5.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  60/ 311] blk.5.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  61/ 311] blk.5.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  62/ 311] blk.5.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  63/ 311] blk.5.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  64/ 311] blk.5.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  65/ 311] blk.5.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  66/ 311] blk.5.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  67/ 311] blk.5.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  68/ 311] blk.5.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  69/ 311] blk.5.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  70/ 311] blk.6.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  71/ 311] blk.6.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  72/ 311] blk.6.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  73/ 311] blk.6.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  74/ 311] blk.6.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  75/ 311] blk.6.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  76/ 311] blk.6.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  77/ 311] blk.6.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  78/ 311] blk.6.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  79/ 311] blk.6.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  80/ 311] blk.6.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  81/ 311] blk.7.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  82/ 311] blk.7.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  83/ 311] blk.7.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  84/ 311] blk.7.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  85/ 311] blk.7.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  86/ 311] blk.7.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  87/ 311] blk.7.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  88/ 311] blk.7.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  89/ 311] blk.7.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  90/ 311] blk.7.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  91/ 311] blk.7.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[  92/ 311] blk.8.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  93/ 311] blk.8.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  94/ 311] blk.8.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  95/ 311] blk.8.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  96/ 311] blk.8.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[  97/ 311] blk.8.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[  98/ 311] blk.8.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[  99/ 311] blk.8.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 100/ 311] blk.8.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 101/ 311] blk.8.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 102/ 311] blk.8.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 103/ 311] blk.9.attn_k.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 104/ 311] blk.9.attn_k_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 105/ 311] blk.9.attn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 106/ 311] blk.9.attn_output.weight             - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 107/ 311] blk.9.attn_q.weight                  - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 108/ 311] blk.9.attn_q_norm.weight             - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 109/ 311] blk.9.attn_v.weight                  - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 110/ 311] blk.9.ffn_down.weight                - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 111/ 311] blk.9.ffn_gate.weight                - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 112/ 311] blk.9.ffn_norm.weight                - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 113/ 311] blk.9.ffn_up.weight                  - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 114/ 311] blk.10.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 115/ 311] blk.10.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 116/ 311] blk.10.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 117/ 311] blk.10.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 118/ 311] blk.10.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 119/ 311] blk.10.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 120/ 311] blk.10.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 121/ 311] blk.10.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 122/ 311] blk.10.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 123/ 311] blk.10.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 124/ 311] blk.10.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 125/ 311] blk.11.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 126/ 311] blk.11.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 127/ 311] blk.11.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 128/ 311] blk.11.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 129/ 311] blk.11.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 130/ 311] blk.11.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 131/ 311] blk.11.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 132/ 311] blk.11.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 133/ 311] blk.11.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 134/ 311] blk.11.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 135/ 311] blk.11.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 136/ 311] blk.12.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 137/ 311] blk.12.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 138/ 311] blk.12.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 139/ 311] blk.12.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 140/ 311] blk.12.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 141/ 311] blk.12.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 142/ 311] blk.12.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 143/ 311] blk.12.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 144/ 311] blk.12.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 145/ 311] blk.12.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 146/ 311] blk.12.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 147/ 311] blk.13.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 148/ 311] blk.13.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 149/ 311] blk.13.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 150/ 311] blk.13.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 151/ 311] blk.13.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 152/ 311] blk.13.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 153/ 311] blk.13.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 154/ 311] blk.13.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 155/ 311] blk.13.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 156/ 311] blk.13.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 157/ 311] blk.13.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 158/ 311] blk.14.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 159/ 311] blk.14.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 160/ 311] blk.14.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 161/ 311] blk.14.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 162/ 311] blk.14.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 163/ 311] blk.14.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 164/ 311] blk.14.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 165/ 311] blk.14.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 166/ 311] blk.14.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 167/ 311] blk.14.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 168/ 311] blk.14.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 169/ 311] blk.15.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 170/ 311] blk.15.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 171/ 311] blk.15.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 172/ 311] blk.15.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 173/ 311] blk.15.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 174/ 311] blk.15.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 175/ 311] blk.15.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 176/ 311] blk.15.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 177/ 311] blk.15.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 178/ 311] blk.15.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 179/ 311] blk.15.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 180/ 311] blk.16.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 181/ 311] blk.16.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 182/ 311] blk.16.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 183/ 311] blk.16.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 184/ 311] blk.16.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 185/ 311] blk.16.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 186/ 311] blk.16.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 187/ 311] blk.16.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 188/ 311] blk.16.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 189/ 311] blk.16.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 190/ 311] blk.16.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 191/ 311] blk.17.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 192/ 311] blk.17.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 193/ 311] blk.17.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 194/ 311] blk.17.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 195/ 311] blk.17.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 196/ 311] blk.17.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 197/ 311] blk.17.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 198/ 311] blk.17.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 199/ 311] blk.17.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 200/ 311] blk.17.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 201/ 311] blk.17.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 202/ 311] blk.18.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 203/ 311] blk.18.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 204/ 311] blk.18.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 205/ 311] blk.18.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 206/ 311] blk.18.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 207/ 311] blk.18.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 208/ 311] blk.18.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 209/ 311] blk.18.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 210/ 311] blk.18.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 211/ 311] blk.18.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 212/ 311] blk.18.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 213/ 311] blk.19.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 214/ 311] blk.19.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 215/ 311] blk.19.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 216/ 311] blk.19.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 217/ 311] blk.19.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 218/ 311] blk.19.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 219/ 311] blk.19.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 220/ 311] blk.19.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 221/ 311] blk.19.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 222/ 311] blk.19.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 223/ 311] blk.19.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 224/ 311] blk.20.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 225/ 311] blk.20.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 226/ 311] blk.20.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 227/ 311] blk.20.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 228/ 311] blk.20.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 229/ 311] blk.20.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 230/ 311] blk.20.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 231/ 311] blk.20.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 232/ 311] blk.20.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 233/ 311] blk.20.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 234/ 311] blk.20.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 235/ 311] blk.21.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 236/ 311] blk.21.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 237/ 311] blk.21.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 238/ 311] blk.21.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 239/ 311] blk.21.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 240/ 311] blk.21.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 241/ 311] blk.21.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 242/ 311] blk.21.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 243/ 311] blk.21.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 244/ 311] blk.21.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 245/ 311] blk.21.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 246/ 311] blk.22.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 247/ 311] blk.22.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 248/ 311] blk.22.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 249/ 311] blk.22.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 250/ 311] blk.22.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 251/ 311] blk.22.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 252/ 311] blk.22.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 253/ 311] blk.22.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 254/ 311] blk.22.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 255/ 311] blk.22.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 256/ 311] blk.22.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 257/ 311] blk.23.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 258/ 311] blk.23.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 259/ 311] blk.23.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 260/ 311] blk.23.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 261/ 311] blk.23.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 262/ 311] blk.23.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 263/ 311] blk.23.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 264/ 311] blk.23.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 265/ 311] blk.23.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 266/ 311] blk.23.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 267/ 311] blk.23.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 268/ 311] blk.24.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 269/ 311] blk.24.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 270/ 311] blk.24.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 271/ 311] blk.24.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 272/ 311] blk.24.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 273/ 311] blk.24.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 274/ 311] blk.24.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 275/ 311] blk.24.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 276/ 311] blk.24.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 277/ 311] blk.24.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 278/ 311] blk.24.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 279/ 311] blk.25.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 280/ 311] blk.25.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 281/ 311] blk.25.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 282/ 311] blk.25.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 283/ 311] blk.25.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 284/ 311] blk.25.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 285/ 311] blk.25.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 286/ 311] blk.25.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 287/ 311] blk.25.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 288/ 311] blk.25.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 289/ 311] blk.25.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 290/ 311] blk.26.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 291/ 311] blk.26.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 292/ 311] blk.26.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 293/ 311] blk.26.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 294/ 311] blk.26.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 295/ 311] blk.26.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 296/ 311] blk.26.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 297/ 311] blk.26.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 298/ 311] blk.26.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 299/ 311] blk.26.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 300/ 311] blk.26.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 301/ 311] blk.27.attn_k.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 302/ 311] blk.27.attn_k_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 303/ 311] blk.27.attn_norm.weight              - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 304/ 311] blk.27.attn_output.weight            - [  2048,   1024,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 305/ 311] blk.27.attn_q.weight                 - [  1024,   2048,      1,      1], type =    f16, converting to    q8_0 size = 4.00 MiB -> 2.12 MiB
+[ 306/ 311] blk.27.attn_q_norm.weight            - [   128,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 307/ 311] blk.27.attn_v.weight                 - [  1024,   1024,      1,      1], type =    f16, converting to    q8_0 size = 2.00 MiB -> 1.06 MiB
+[ 308/ 311] blk.27.ffn_down.weight               - [  3072,   1024,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 309/ 311] blk.27.ffn_gate.weight               - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+[ 310/ 311] blk.27.ffn_norm.weight               - [  1024,      1,      1,      1], type =    f32, size = 0.00 MiB
+[ 311/ 311] blk.27.ffn_up.weight                 - [  1024,   3072,      1,      1], type =    f16, converting to    q8_0 size = 6.00 MiB -> 3.19 MiB
+llama_model_quantize_impl: model size  =  1433.75 MiB (16.0014 BPW)
+llama_model_quantize_impl: quant size  =   761.80 MiB ( 8.5020 BPW)
+
+llama_quantize: quantize time =  1058.85 ms
+llama_quantize:    total time =  1058.85 ms
+llama-quantize wall time: 1068 ms
+q8_0.gguf size  : 804753344 bytes
+q8_0.gguf sha256: 275a08044e591050642c97c46d817f50f75fd345044fa4da1c851ada8ec20ae2
+Graviton5 GGUF size  : 804753344 bytes
+Graviton5 GGUF sha256: 275a08044e591050642c97c46d817f50f75fd345044fa4da1c851ada8ec20ae2
+MATCH: q8_0.gguf SHA-256 is byte-identical to Graviton5!
+
+=== [5] Mount /mnt/huge tmpfs (size=4G,huge=always) & Stage via dd bs=2M ===
+--- /proc/meminfo BEFORE mount & dd ---
+MemTotal:       65694136 kB
+MemFree:        56271884 kB
+MemAvailable:   64147096 kB
+Shmem:              4148 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:   1918976 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+Mounted /mnt/huge:
+TARGET    SOURCE FSTYPE OPTIONS
+/mnt/huge tmpfs  tmpfs  rw,relatime,size=4194304k,inode64,huge=always
+Copying paired models to /mnt/huge with dd bs=2M conv=fsync...
+306+1 records in
+306+1 records out
+643469504 bytes (643 MB, 614 MiB) copied, 0.0932507 s, 6.9 GB/s
+383+1 records in
+383+1 records out
+804753344 bytes (805 MB, 767 MiB) copied, 0.118344 s, 6.8 GB/s
+--- Checksum & byte parity verification (/home/azuser/models vs /mnt/huge) ---
+14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796  /home/azuser/models/qwen3-0.6b-q8_0.asmbin
+14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796  /mnt/huge/qwen3-0.6b-q8_0.asmbin
+275a08044e591050642c97c46d817f50f75fd345044fa4da1c851ada8ec20ae2  /home/azuser/models/qwen3-0.6b-q8_0.gguf
+275a08044e591050642c97c46d817f50f75fd345044fa4da1c851ada8ec20ae2  /mnt/huge/qwen3-0.6b-q8_0.gguf
+PASS: asmbin byte-identical on /mnt/huge
+PASS: gguf byte-identical on /mnt/huge
+--- findmnt & ls -la /mnt/huge ---
+TARGET    SOURCE FSTYPE OPTIONS
+/mnt/huge tmpfs  tmpfs  rw,relatime,size=4194304k,inode64,huge=always
+total 1415172
+drwxrwxrwt 2 root root        80 Dec  8 17:46 .
+drwxr-xr-x 3 root root      4096 Dec  8 17:46 ..
+-rw-r--r-- 1 root root 643469504 Dec  8 17:46 qwen3-0.6b-q8_0.asmbin
+-rw-r--r-- 1 root root 804753344 Dec  8 17:46 qwen3-0.6b-q8_0.gguf
+--- /proc/meminfo AFTER dd ---
+MemTotal:       65694136 kB
+MemFree:        54886816 kB
+MemAvailable:   62762252 kB
+Shmem:           1419316 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:   1918976 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+--- /proc/meminfo Shmem / HugePages Delta ---
+  Shmem          : before=    4,148 kB  after=1,419,316 kB  delta=+1,415,168 kB (+1382.00 MiB)
+  ShmemHugePages : before=        0 kB  after=1,415,168 kB  delta=+1,415,168 kB (+1382.00 MiB)
+  ShmemPmdMapped : before=        0 kB  after=        0 kB  delta=        +0 kB (+0.00 MiB)
+  AnonHugePages  : before=        0 kB  after=        0 kB  delta=        +0 kB (+0.00 MiB)
+
+=== [6] Smoke Tests (t=4, -n 8, "The capital of France is") ===
+-rwxrwxr-x 1 azuser azuser 29120 Dec  8 17:07 /home/azuser/llm.asm_arm64/aarch64/build/asm-llm
+--- asm-llm smoke [exact]: /home/azuser/llm.asm_arm64/aarch64/build/asm-llm -m /mnt/huge/qwen3-0.6b-q8_0.asmbin -t 4 -n 8 -p The capital of France is --print-tokens ---
+exit_code: 0
+[stdout]:
+The capital of France is **Paris**
+
+[stderr]:
+PROMPT_TOKENS:151644,872,198,785,6722,315,9625,374,151645,198,151644,77091,198,151667,271,151668,271
+GEN_TOKENS:785,6722,315,9625,374,3070,59604,334
+[asm-llm] prefill: 17 tok in 233.01 ms (72.96 tok/s)
+[asm-llm] decode : 8 tok in 125.58 ms (55.74 tok/s, threads=4)
+--- asm-llm smoke [fast]: /home/azuser/llm.asm_arm64/aarch64/build/asm-llm -m /mnt/huge/qwen3-0.6b-q8_0.asmbin -t 4 -n 8 -p The capital of France is --fast --print-tokens ---
+exit_code: 0
+[stdout]:
+The capital of France is **Paris**
+
+[stderr]:
+[asm-llm] --fast: q8il interleaved weights + 4x4 prefill (NOT bit-exact with x86)
+PROMPT_TOKENS:151644,872,198,785,6722,315,9625,374,151645,198,151644,77091,198,151667,271,151668,271
+GEN_TOKENS:785,6722,315,9625,374,3070,59604,334
+[asm-llm] prefill: 17 tok in 54.57 ms (311.52 tok/s)
+[asm-llm] decode : 8 tok in 69.56 ms (100.64 tok/s, threads=4)
+--- asm-llm smoke [fast_no_i8mm]: /home/azuser/llm.asm_arm64/aarch64/build/asm-llm -m /mnt/huge/qwen3-0.6b-q8_0.asmbin -t 4 -n 8 -p The capital of France is --fast --no-i8mm --print-tokens ---
+exit_code: 0
+[stdout]:
+The capital of France is **Paris**
+
+[stderr]:
+[asm-llm] --fast: q8il interleaved weights + 4x4 prefill (NOT bit-exact with x86)
+PROMPT_TOKENS:151644,872,198,785,6722,315,9625,374,151645,198,151644,77091,198,151667,271,151668,271
+GEN_TOKENS:785,6722,315,9625,374,3070,59604,334
+[asm-llm] prefill: 17 tok in 69.35 ms (245.12 tok/s)
+[asm-llm] decode : 8 tok in 65.66 ms (106.61 tok/s, threads=4)
+--- Smoke Parity Check (exact vs --fast vs --fast --no-i8mm) ---
+exact       : GEN_TOKENS:785,6722,315,9625,374,3070,59604,334
+fast        : GEN_TOKENS:785,6722,315,9625,374,3070,59604,334
+fast_no_i8mm: GEN_TOKENS:785,6722,315,9625,374,3070,59604,334
+PASS: all three variants stdout byte-identical and GEN_TOKENS == GEN_TOKENS:785,6722,315,9625,374,3070,59604,334
+--- llama-bench smoke test ---
+Command: /home/azuser/build-llama/bin/llama-bench -m /mnt/huge/qwen3-0.6b-q8_0.gguf -p 16 -n 8 -r 1 -t 4
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| qwen3 0.6B Q8_0                | 761.80 MiB |   751.63 M | CPU        |       4 |            pp16 |        418.28 ± 0.00 |
+| qwen3 0.6B Q8_0                | 761.80 MiB |   751.63 M | CPU        |       4 |             tg8 |         95.55 ± 0.00 |
+
+build: f6d944f6d (12851)
+
+=== [7] Status & Disk / Memory Summary ===
+git -C /home/azuser/llm.asm_arm64 status --short:
+<EMPTY - CLEAN>
+--- df -h / /mnt/huge ---
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  9.1G   19G  33% /
+tmpfs           4.0G  1.4G  2.7G  34% /mnt/huge
+--- du -sh /home/azuser/models /home/azuser/venv-gguf ---
+4.2G	/home/azuser/models
+973M	/home/azuser/venv-gguf
+--- free -h ---
+               total        used        free      shared  buff/cache   available
+Mem:            62Gi       3.9Gi        51Gi       1.4Gi       9.5Gi        58Gi
+Swap:             0B          0B          0B
+End UTC: 2026-12-08T17:46:31Z

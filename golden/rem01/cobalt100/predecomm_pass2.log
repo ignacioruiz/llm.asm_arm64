@@ -1,0 +1,627 @@
+========================================================================
+Cobalt 100 Stage 5 — Pre-Decommission Pass 2 & Diagnostics
+========================================================================
+UTC Start: 2026-12-08T18:15:38Z
+
+=== [Objective 1] 180 s Cooldown (notes/05 §3.7) & Pre-flight ===
+Pass 1 end: 2026-12-08T18:11:27Z | Now: 2026-12-08T18:15:38Z | Elapsed: 251s | Sleeping: 0s
+Cooldown complete UTC: 2026-12-08T18:15:38Z
+--- uptime & loadavg ---
+ 18:15:38 up  1:34,  2 users,  load average: 0.35, 2.07, 2.31
+0.35 2.07 2.31 1/271 20185
+
+--- /proc/meminfo (Shmem|Huge|AnonHugePages|MemAvailable|MemTotal|MemFree) ---
+MemTotal:       65694136 kB
+MemFree:        55154940 kB
+MemAvailable:   63067440 kB
+Shmem:           1419308 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+ShmemHugePages_kB=1415168
+PASS: ShmemHugePages == 1415168 kB
+
+--- /mnt/huge mount & model files ---
+TARGET    SOURCE FSTYPE OPTIONS
+/mnt/huge tmpfs  tmpfs  rw,relatime,size=4194304k,inode64,huge=always
+-rw-r--r-- 1 root root 614M Dec  8 17:46 /mnt/huge/qwen3-0.6b-q8_0.asmbin
+-rw-r--r-- 1 root root 768M Dec  8 17:46 /mnt/huge/qwen3-0.6b-q8_0.gguf
+
+--- Pass 1 directory check (/home/azuser/g5_cobalt100 untouched) ---
+total 124
+drwxrwxr-x  2 azuser azuser 4096 Dec  8 18:11 .
+drwxr-x--- 10 azuser azuser 4096 Dec  8 18:15 ..
+-rw-rw-r--  1 azuser azuser   83 Dec  8 17:51 bwprobe.csv
+-rw-rw-r--  1 azuser azuser 4172 Dec  8 18:11 fingerprint.json
+-rw-rw-r--  1 azuser azuser 2399 Dec  8 17:51 fingerprint.txt
+-rw-rw-r--  1 azuser azuser 4111 Dec  8 18:11 llama_bench.csv
+-rw-rw-r--  1 azuser azuser 2058 Dec  8 18:10 llama_pp.csv
+-rw-rw-r--  1 azuser azuser 2053 Dec  8 18:11 llama_tg.csv
+-rw-rw-r--  1 azuser azuser 2359 Dec  8 17:51 lscpu.txt
+-rw-rw-r--  1 azuser azuser 1670 Dec  8 18:11 prof_exact_t1.csv
+-rw-rw-r--  1 azuser azuser 3521 Dec  8 18:11 prof_exact_t1.txt
+-rw-rw-r--  1 azuser azuser 1646 Dec  8 18:11 prof_exact_t16.csv
+-rw-rw-r--  1 azuser azuser 3484 Dec  8 18:11 prof_exact_t16.txt
+-rw-rw-r--  1 azuser azuser 1655 Dec  8 18:11 prof_exact_t4.csv
+-rw-rw-r--  1 azuser azuser 3498 Dec  8 18:11 prof_exact_t4.txt
+-rw-rw-r--  1 azuser azuser 1727 Dec  8 18:11 prof_fast_no_i8mm_t16.csv
+-rw-rw-r--  1 azuser azuser 3579 Dec  8 18:11 prof_fast_no_i8mm_t16.txt
+-rw-rw-r--  1 azuser azuser 1742 Dec  8 18:11 prof_fast_no_i8mm_t4.csv
+-rw-rw-r--  1 azuser azuser 3602 Dec  8 18:11 prof_fast_no_i8mm_t4.txt
+-rw-rw-r--  1 azuser azuser 1746 Dec  8 18:11 prof_fast_t1.csv
+-rw-rw-r--  1 azuser azuser 3596 Dec  8 18:11 prof_fast_t1.txt
+-rw-rw-r--  1 azuser azuser 1727 Dec  8 18:11 prof_fast_t16.csv
+-rw-rw-r--  1 azuser azuser 3569 Dec  8 18:11 prof_fast_t16.txt
+-rw-rw-r--  1 azuser azuser 1738 Dec  8 18:11 prof_fast_t4.csv
+-rw-rw-r--  1 azuser azuser 3587 Dec  8 18:11 prof_fast_t4.txt
+-rw-rw-r--  1 azuser azuser 7718 Dec  8 18:07 raw_runs.csv
+-rw-rw-r--  1 azuser azuser 2379 Dec  8 18:11 report.md
+-rw-rw-r--  1 azuser azuser 1325 Dec  8 18:11 summary.csv
+cbe7c03870ad90253c7640327464a2c9f3ef99bdedc9be879e817bc4dbba5aaf  /home/azuser/g5_cobalt100/summary.csv
+bc6b191758782c75cecd9b5ad7fc3a692824b61ef0c22e2ab7c9c3d493d3a7bf  /home/azuser/g5_cobalt100/report.md
+ba4a15683103df50cf8e744f343976a684f728ae6ff54d0893984ac3febff593  /home/azuser/g5_cobalt100/raw_runs.csv
+
+--- Repo & llama binaries check ---
+e254bc4c96b3439f1af5c98e581ddc38bd338dc2
+git_status_pre=''
+-rwxrwxr-x 1 azuser azuser  71K Dec  8 17:40 /home/azuser/build-llama/bin/llama-bench
+-rwxrwxr-x 1 azuser azuser 1.2M Dec  8 17:41 /home/azuser/build-llama/bin/llama-cli
+Created /home/azuser/g5_predecomm
+
+=== [Objective 2 / Task 1] Pass 2 Paired Gate-5 Matrix (notes/05 §3.7) ===
+=== [1/5] Capturing platform & CPU family fingerprint ===
+  -> Detected family: azure-cobalt100
+  -> Saved: /home/azuser/g5_cobalt100_pass2/fingerprint.txt, /home/azuser/g5_cobalt100_pass2/fingerprint.json, /home/azuser/g5_cobalt100_pass2/lscpu.txt
+=== [2/5] Building default & THP=1 asm-llm binaries ===
+=== [3/5] Running asm-llm variants (FAMILY='azure-cobalt100', THREADS='1 2 4 8 16', N_TOK=64, EFF_PROMPT=512, REPS=7) ===
+  -> threads=1: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=2: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=4: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=8: exact, --fast, --fast --no-i8mm, THP=1 --fast
+  -> threads=16: exact, --fast, --fast --no-i8mm, THP=1 --fast
+=== [4/5] Running llama-bench (threads=1,2,4,8,16, p=512, n=64, reps=7) ===
+=== [5/5] Aggregating CSV & Markdown report ===
+
+--- Summary CSV ---
+family,variant,threads,prefill_med_tok_s,decode_med_tok_s,decode_bw_floor_pct,det_ok
+azure-cobalt100,exact,1,18.60,14.76,41.8%,1
+azure-cobalt100,exact,2,36.96,28.97,8.3%,1
+azure-cobalt100,exact,4,70.94,55.20,15.8%,1
+azure-cobalt100,exact,8,128.89,100.78,28.9%,1
+azure-cobalt100,exact,16,216.64,174.03,49.9%,1
+azure-cobalt100,fast,1,93.82,30.67,86.8%,1
+azure-cobalt100,fast,2,159.86,55.87,16.0%,1
+azure-cobalt100,fast,4,283.57,101.41,29.1%,1
+azure-cobalt100,fast,8,442.28,169.46,48.6%,1
+azure-cobalt100,fast,16,620.03,253.65,72.7%,1
+azure-cobalt100,fast_no_i8mm,1,68.26,30.20,85.5%,1
+azure-cobalt100,fast_no_i8mm,2,123.59,55.47,15.9%,1
+azure-cobalt100,fast_no_i8mm,4,222.90,100.17,28.7%,1
+azure-cobalt100,fast_no_i8mm,8,373.61,166.34,47.7%,1
+azure-cobalt100,fast_no_i8mm,16,555.30,251.31,72.1%,1
+azure-cobalt100,thp_fast,1,88.99,29.89,84.6%,1
+azure-cobalt100,thp_fast,2,159.04,56.29,16.1%,1
+azure-cobalt100,thp_fast,4,282.53,102.78,29.5%,1
+azure-cobalt100,thp_fast,8,458.27,175.49,50.3%,1
+azure-cobalt100,thp_fast,16,651.69,270.27,77.5%,1
+azure-cobalt100,llama_bench,1,41.97,29.25,82.8%,NA
+azure-cobalt100,llama_bench,2,83.79,53.39,15.3%,NA
+azure-cobalt100,llama_bench,4,167.38,92.47,26.5%,NA
+azure-cobalt100,llama_bench,8,289.12,150.83,43.3%,NA
+azure-cobalt100,llama_bench,16,565.01,219.55,63.0%,NA
+
+# Gate-5 Benchmark Report — `azure-cobalt100`
+
+## Platform Fingerprint
+| Field | Value |
+|---|---|
+| **Family / Cloud** | `azure-cobalt100` (`azure`) |
+| **Timestamp (UTC)** | `2026-12-08T18:15:43Z` |
+| **OS / Kernel** | Ubuntu 24.04.5 LTS — `Linux llmrem 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64` |
+| **Page Size / THP** | `4096 B` / `always [madvise] never` |
+| **CPU / MIDR** | `Neoverse-N2` (`0x00000000410fd490`, `nproc=16`, `aff=16`) |
+| **Caches** | L1d `None`, L2 `None` (sysfs `1024K`), L3 `None` |
+| **HWCAP / ISA** | `0xeeffffff` / `0x73f7` (`dotprod=True`, `lse=True`, **`i8mm=True`**, `sve2=True`) |
+| **NUMA / Cgroup** | nodes=`0` (count=`1`, auto-interleave=`False`) / cgroup `v2` (`cpu.max=None`) |
+| **BW Probe (2 GB)** | status=`ok`, medians(GB/s)=`{'1': 22.38, '16': 220.9}`, est_weights=`0.633496 GB` |
+| **Repo / Binaries** | `e254bc4` (dirty=`False`), `asm-llm=29120 B`, `thp=29232 B` |
+| **Model (.asmbin)** | `v2` `fp16` (`dim=1024`, `layers=28`, `sha256=14dc92c18dfd4182…`) |
+| **Model Mount** | `/mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always` |
+| **llama-bench** | `f6d944f6d` |
+
+## Decode Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama | fast %BW |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 14.76 | 30.67 | 30.20 | 29.89 | 1.02x | 29.25 | 1.05x | 86.8% |
+| 2 | 28.97 | 55.87 | 55.47 | 56.29 | 1.01x | 53.39 | 1.05x | 16.0% |
+| 4 | 55.20 | 101.41 | 100.17 | 102.78 | 1.01x | 92.47 | 1.10x | 29.1% |
+| 8 | 100.78 | 169.46 | 166.34 | 175.49 | 1.02x | 150.83 | 1.12x | 48.6% |
+| 16 | 174.03 | 253.65 | 251.31 | 270.27 | 1.01x | 219.55 | 1.16x | 72.7% |
+
+## Prefill Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 18.60 | 93.82 | 68.26 | 88.99 | 1.37x | 41.97 | 2.24x |
+| 2 | 36.96 | 159.86 | 123.59 | 159.04 | 1.29x | 83.79 | 1.91x |
+| 4 | 70.94 | 283.57 | 222.90 | 282.53 | 1.27x | 167.38 | 1.69x |
+| 8 | 128.89 | 442.28 | 373.61 | 458.27 | 1.18x | 289.12 | 1.53x |
+| 16 | 216.64 | 620.03 | 555.30 | 651.69 | 1.12x | 565.01 | 1.10x |
+
+## Determinism & Parity Guard
+- PASS: fast == fast_no_i8mm == thp_fast identical across all reps/threads (sha=f3f8c124e17e)
+
+Outputs saved to /home/azuser/g5_cobalt100_pass2/:
+  - fingerprint.txt  (human-readable platform/family capture)
+  - fingerprint.json (machine-readable metadata for cross-family diffs)
+  - lscpu.txt        (raw lscpu dump)
+  - bwprobe.csv      (2 GiB sequential read bandwidth probe)
+  - raw_runs.csv     (per-rep prefill/decode tok/s + GEN_TOKENS sha256)
+  - summary.csv      (median tok/s tagged with family=azure-cobalt100)
+  - report.md        (combined Markdown report)
+TASK1_PASS2_RC=0 TASK1_PASS2_WALL_SEC=1182.703
+
+=== [Objective 3 / Task 2] Secondary llama-cli Decode Check (notes/05 §4) ===
+--- llama-cli --help (filtered relevant flags) ---
+-t,    --threads N                      number of CPU threads to use during generation (default: -1)
+-tb,   --threads-batch N                number of threads to use during batch and prompt processing (default:
+                                        same as --threads)
+--perf, --no-perf                       whether to enable internal libllama performance timings (default:
+--numa TYPE                             attempt optimizations that help on some NUMA systems
+                                        - isolate: only spawn threads on CPUs on the node that execution
+-ngl,  --gpu-layers, --n-gpu-layers N   max. number of layers to store in VRAM, either an exact number,
+-v,    --verbose, --log-verbose         Set verbosity level to infinity (i.e. log all messages, useful for
+-lv,   --verbosity, --log-verbosity N   Set the verbosity threshold. Messages with a higher verbosity will be
+                                        penalties;dry;top_n_sigma;top_k;typ_p;top_p;min_p;xtc;temperature)
+--temp, --temperature N                 temperature (default: 0.80)
+--dynatemp-range N                      dynamic temperature range (default: 0.00, 0.0 = disabled)
+--dynatemp-exp N                        dynamic temperature exponent (default: 1.00)
+--spec-draft-threads, -td, --threads-draft N
+                                        number of threads to use during generation (default: same as
+                                        --threads)
+--spec-draft-threads-batch, -tbd, --threads-batch-draft N
+                                        number of threads to use during batch and prompt processing (default:
+                                        same as --threads-draft)
+--spec-draft-ngl, -ngld, --gpu-layers-draft, --n-gpu-layers-draft N
+--verbose-prompt                        print a verbose prompt before generation (default: false)
+                                        template)
+--show-timings, --no-show-timings       whether to show timing information after each response (default: true)
+-st,   --single-turn                    run conversation for a single turn only, then exit when done
+--warmup, --no-warmup                   whether to perform warmup with an empty run (default: enabled)
+--chat-template-kwargs STRING           sets additional params for the json template parser, must be a valid
+--jinja, --no-jinja                     whether to use jinja template engine for chat (default: enabled)
+                                        'auto' (detect from template))
+--reasoning-effort LEVEL                reasoning effort level given to the chat template: 'default' to keep
+                                        the template default,
+                                        compatible with certain templates having 'supports_preserve_reasoning'
+--chat-template JINJA_TEMPLATE          set custom jinja chat template (default: template taken from model's
+                                        if suffix/prefix are specified, template will be disabled
+                                        only commonly used templates are accepted (unless --jinja is set
+                                        list of built-in templates:
+--chat-template-file JINJA_TEMPLATE_FILE
+                                        set custom jinja chat template file (default: template taken from
+                                        if suffix/prefix are specified, template will be disabled
+                                        only commonly used templates are accepted (unless --jinja is set
+                                        list of built-in templates:
+                                        force a pure content parser, even if a Jinja template is specified;
+--simple-io                             use basic IO for better compatibility in subprocesses and limited
+Probe (default) flags=['--single-turn', '--simple-io'] rc=0 wall=2.811s parsed={'source': 'ui_footer', 'prompt_tps': 395.5, 'eval_tps': 86.7}
+Probe (perf) flags=['--single-turn', '--simple-io', '--perf'] rc=0 wall=2.803s parsed={'source': 'ui_footer', 'prompt_tps': 395.7, 'eval_tps': 87.9}
+Chosen llama-cli mode=default flags=['--single-turn', '--simple-io']
+--- Probe output tail (last 12 lines) ---
+  
+  
+  > Write a detailed step by step recipe for baking sourdough bread, including exact measurements and timings
+  
+  [Start thinking]
+  
+  Okay, the user wants a detailed step-by-step recipe for baking sour
+  
+  [ Prompt: 395.5 t/s | Generation: 86.7 t/s ]
+  
+  
+  Exiting...
+[llama-cli] t=1: running 1 warmup + 3 measured reps (n=64)...
+  warmup wall=5.296s parsed={'source': 'ui_footer', 'prompt_tps': 103.9, 'eval_tps': 27.8}
+  rep=1 wall=5.317s src=ui_footer prompt=103.80 gen=27.60
+  rep=2 wall=5.323s src=ui_footer prompt=103.90 gen=27.40
+  rep=3 wall=5.105s src=ui_footer prompt=103.90 gen=27.70
+[llama-cli] t=2: running 1 warmup + 3 measured reps (n=64)...
+  warmup wall=4.409s parsed={'source': 'ui_footer', 'prompt_tps': 201.8, 'eval_tps': 48.3}
+  rep=1 wall=3.977s src=ui_footer prompt=202.90 gen=49.30
+  rep=2 wall=4.015s src=ui_footer prompt=202.00 gen=47.70
+  rep=3 wall=3.975s src=ui_footer prompt=204.30 gen=49.20
+[llama-cli] t=4: running 1 warmup + 3 measured reps (n=64)...
+  warmup wall=3.379s parsed={'source': 'ui_footer', 'prompt_tps': 394.1, 'eval_tps': 84.3}
+  rep=1 wall=3.377s src=ui_footer prompt=392.70 gen=84.20
+  rep=2 wall=3.375s src=ui_footer prompt=393.30 gen=84.80
+  rep=3 wall=3.387s src=ui_footer prompt=392.40 gen=83.70
+[llama-cli] t=8: running 1 warmup + 3 measured reps (n=64)...
+  warmup wall=3.068s parsed={'source': 'ui_footer', 'prompt_tps': 719.9, 'eval_tps': 134.7}
+  rep=1 wall=3.068s src=ui_footer prompt=719.80 gen=135.70
+  rep=2 wall=3.073s src=ui_footer prompt=720.30 gen=132.80
+  rep=3 wall=3.077s src=ui_footer prompt=715.40 gen=131.20
+[llama-cli] t=16: running 1 warmup + 3 measured reps (n=64)...
+  warmup wall=2.941s parsed={'source': 'ui_footer', 'prompt_tps': 1167.0, 'eval_tps': 179.4}
+  rep=1 wall=2.939s src=ui_footer prompt=1176.30 gen=181.40
+  rep=2 wall=2.927s src=ui_footer prompt=1220.90 gen=184.50
+  rep=3 wall=2.958s src=ui_footer prompt=1205.20 gen=172.90
+Saved /home/azuser/g5_predecomm/llama_cli_check.csv
+TASK2_LLAMA_CLI_RC=0 TASK2_LLAMA_CLI_WALL_SEC=80.646
+
+=== [Objective 4 / Task 3] Native+SVE llama-bench Prefill Diagnostic Sweeps ===
+-> [Task 3A] Running pp329 sweep (-t 1,2,4,8,16 -p 329 -n 0 -ngl 0 -r 5)...
+TASK3A_PP329_RC=0 TASK3A_PP329_WALL_SEC=89.070
+-> [Task 3B] Running pp sweep (-t 1,4,16 -p 16,32,64,128,256,329,512 -n 0 -ngl 0 -fa 0,1 -r 3)...
+TASK3B_PP_SWEEP_RC=0 TASK3B_PP_SWEEP_WALL_SEC=296.321
+-> [Task 3C] Running ub sweep at pp512, t=4 (-ub 16,32,64,128,256,512 -p 512 -n 0 -t 4 -ngl 0 -r 3)...
+TASK3C_PP512_UB_RC=0 TASK3C_PP512_UB_WALL_SEC=68.467
+TASK3_TOTAL_LLAMA_BENCH_WALL_SEC=453.962
+
+=== [Objective 5] Post-run Analysis, Side-by-Side Deltas & Verbatim Outputs ===
+--- Pass 1 vs Pass 2 Delta Table (notes/05 §3.7, |P2 - P1| / min(P1, P2) >= 5.0% flagged) ---
+variant         t metric         P1       P2  signed_%  abs_min_% status
+exact           1 decode      14.71    14.76    +0.34%      0.34% PASS  
+exact           1 prefill     18.53    18.60    +0.38%      0.38% PASS  
+exact           2 decode      28.94    28.97    +0.10%      0.10% PASS  
+exact           2 prefill     37.14    36.96    -0.48%      0.49% PASS  
+exact           4 decode      55.33    55.20    -0.23%      0.24% PASS  
+exact           4 prefill     71.28    70.94    -0.48%      0.48% PASS  
+exact           8 decode     101.71   100.78    -0.91%      0.92% PASS  
+exact           8 prefill    129.36   128.89    -0.36%      0.36% PASS  
+exact          16 decode     172.21   174.03    +1.06%      1.06% PASS  
+exact          16 prefill    213.84   216.64    +1.31%      1.31% PASS  
+fast            1 decode      30.70    30.67    -0.10%      0.10% PASS  
+fast            1 prefill     92.69    93.82    +1.22%      1.22% PASS  
+fast            2 decode      55.87    55.87    +0.00%      0.00% PASS  
+fast            2 prefill    160.39   159.86    -0.33%      0.33% PASS  
+fast            4 decode     100.66   101.41    +0.75%      0.75% PASS  
+fast            4 prefill    278.94   283.57    +1.66%      1.66% PASS  
+fast            8 decode     170.84   169.46    -0.81%      0.81% PASS  
+fast            8 prefill    448.45   442.28    -1.38%      1.40% PASS  
+fast           16 decode     247.92   253.65    +2.31%      2.31% PASS  
+fast           16 prefill    610.85   620.03    +1.50%      1.50% PASS  
+fast_no_i8mm    1 decode      30.14    30.20    +0.20%      0.20% PASS  
+fast_no_i8mm    1 prefill     68.83    68.26    -0.83%      0.84% PASS  
+fast_no_i8mm    2 decode      55.50    55.47    -0.05%      0.05% PASS  
+fast_no_i8mm    2 prefill    123.70   123.59    -0.09%      0.09% PASS  
+fast_no_i8mm    4 decode     100.13   100.17    +0.04%      0.04% PASS  
+fast_no_i8mm    4 prefill    223.18   222.90    -0.13%      0.13% PASS  
+fast_no_i8mm    8 decode     168.17   166.34    -1.09%      1.10% PASS  
+fast_no_i8mm    8 prefill    373.38   373.61    +0.06%      0.06% PASS  
+fast_no_i8mm   16 decode     250.50   251.31    +0.32%      0.32% PASS  
+fast_no_i8mm   16 prefill    555.94   555.30    -0.12%      0.12% PASS  
+thp_fast        1 decode      30.09    29.89    -0.66%      0.67% PASS  
+thp_fast        1 prefill     89.47    88.99    -0.54%      0.54% PASS  
+thp_fast        2 decode      56.39    56.29    -0.18%      0.18% PASS  
+thp_fast        2 prefill    159.04   159.04    +0.00%      0.00% PASS  
+thp_fast        4 decode     103.16   102.78    -0.37%      0.37% PASS  
+thp_fast        4 prefill    281.28   282.53    +0.44%      0.44% PASS  
+thp_fast        8 decode     174.45   175.49    +0.60%      0.60% PASS  
+thp_fast        8 prefill    456.11   458.27    +0.47%      0.47% PASS  
+thp_fast       16 decode     265.55   270.27    +1.78%      1.78% PASS  
+thp_fast       16 prefill    643.70   651.69    +1.24%      1.24% PASS  
+llama_bench     1 decode      29.15    29.25    +0.34%      0.34% PASS  
+llama_bench     1 prefill     42.00    41.97    -0.07%      0.07% PASS  
+llama_bench     2 decode      52.88    53.39    +0.96%      0.96% PASS  
+llama_bench     2 prefill     84.00    83.79    -0.25%      0.25% PASS  
+llama_bench     4 decode      92.27    92.47    +0.22%      0.22% PASS  
+llama_bench     4 prefill    167.55   167.38    -0.10%      0.10% PASS  
+llama_bench     8 decode     147.48   150.83    +2.27%      2.27% PASS  
+llama_bench     8 prefill    289.15   289.12    -0.01%      0.01% PASS  
+llama_bench    16 decode     215.96   219.55    +1.66%      1.66% PASS  
+llama_bench    16 prefill    565.38   565.01    -0.07%      0.07% PASS  
+
+Total cells: 50 | Max |P2-P1|/min(P1,P2): 2.31% | Flagged (>=5.0%): 0
+
+--- Pass 1 vs Pass 2 GEN_TOKENS SHA-256 Determinism Verification ---
+variant         t P1_unique_sha    P2_unique_sha     n1  n2 match
+exact           1 3a43c5fa4464     3a43c5fa4464       7   7 PASS 
+exact           2 3a43c5fa4464     3a43c5fa4464       7   7 PASS 
+exact           4 3a43c5fa4464     3a43c5fa4464       7   7 PASS 
+exact           8 3a43c5fa4464     3a43c5fa4464       7   7 PASS 
+exact          16 3a43c5fa4464     3a43c5fa4464       7   7 PASS 
+fast            1 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+fast            2 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+fast            4 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+fast            8 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+fast           16 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+fast_no_i8mm    1 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+fast_no_i8mm    2 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+fast_no_i8mm    4 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+fast_no_i8mm    8 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+fast_no_i8mm   16 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+thp_fast        1 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+thp_fast        2 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+thp_fast        4 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+thp_fast        8 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+thp_fast       16 f3f8c124e17e     f3f8c124e17e       7   7 PASS 
+Overall GEN_TOKENS SHA-256 P1==P2 parity: PASS
+
+--- Task 3 Diagnostic Summary: pp329 (auto flash_attn) vs Pass 2 asm-llm ---
+ t  llama_pp329   per_core  asm_exact   asm_fast  fast/llama
+ 1        44.60      44.60      18.60      93.82       2.10x
+ 2        89.04      44.52      36.96     159.86       1.80x
+ 4       177.70      44.42      70.94     283.57       1.60x
+ 8       289.84      36.23     128.89     442.28       1.53x
+16       497.56      31.10     216.64     620.03       1.25x
+
+--- Task 3 Diagnostic Summary: formatted llama_pp_sweep.csv (pp16..512 x fa=0,1) ---
+ fa   t n_prompt n_ubatch     avg_ts   stddev   per_core
+  0   1       16      512      56.54     0.08      56.54
+  0   1       32      512      59.32     0.05      59.32
+  0   1       64      512      60.83     0.04      60.83
+  0   1      128      512      61.76     0.01      61.76
+  0   1      256      512      62.26     0.02      62.26
+  0   1      329      512      39.90     0.01      39.90
+  0   1      512      512      39.98     0.04      39.98
+  0   4       16      512     214.81     0.29      53.70
+  0   4       32      512     230.24     0.18      57.56
+  0   4       64      512     238.41     0.02      59.60
+  0   4      128      512     244.64     0.23      61.16
+  0   4      256      512     246.47     0.08      61.62
+  0   4      329      512     157.46     0.04      39.37
+  0   4      512      512     157.42     0.09      39.36
+  0  16       16      512     740.80     1.43      46.30
+  0  16       32      512     833.40     1.89      52.09
+  0  16       64      512     900.98     1.90      56.31
+  0  16      128      512     933.49     0.47      58.34
+  0  16      256      512     950.48     0.54      59.41
+  0  16      329      512     618.09     0.39      38.63
+  0  16      512      512     618.91     2.95      38.68
+  1   1       16      512     110.53     0.23     110.53
+  1   1       32      512     116.54     0.18     116.54
+  1   1       64      512      88.81     0.03      88.81
+  1   1      128      512      77.54     0.11      77.54
+  1   1      256      512      60.78     0.05      60.78
+  1   1      329      512      44.69     0.08      44.69
+  1   1      512      512      42.02     0.03      42.02
+  1   4       16      512     422.66     0.59     105.67
+  1   4       32      512     458.76     1.36     114.69
+  1   4       64      512     352.63     0.08      88.16
+  1   4      128      512     309.61     0.30      77.40
+  1   4      256      512     242.76     0.07      60.69
+  1   4      329      512     178.38     0.07      44.60
+  1   4      512      512     167.57     0.10      41.89
+  1  16       16      512    1318.59     6.19      82.41
+  1  16       32      512    1557.63     1.20      97.35
+  1  16       64      512     686.64     1.19      42.91
+  1  16      128      512     765.71     1.46      47.86
+  1  16      256      512     844.51     8.04      52.78
+  1  16      329      512     498.94     0.07      31.18
+  1  16      512      512     565.93     0.15      35.37
+
+--- Task 3 Diagnostic Summary: formatted llama_pp512_ub.csv (pp512 t=4 ubatch sweep) ---
+n_batch n_ubatch   fa     avg_ts   stddev   per_core
+   2048       16   -1     217.90     0.18      54.48
+   2048       32   -1     222.11     0.53      55.53
+   2048       64   -1     165.28     0.19      41.32
+   2048      128   -1     166.83     0.07      41.71
+   2048      256   -1     167.59     0.02      41.90
+   2048      512   -1     167.70     0.06      41.92
+
+=== VERBATIM FILES ===
+>>> BEGIN /home/azuser/g5_cobalt100_pass2/report.md <<<
+# Gate-5 Benchmark Report — `azure-cobalt100`
+
+## Platform Fingerprint
+| Field | Value |
+|---|---|
+| **Family / Cloud** | `azure-cobalt100` (`azure`) |
+| **Timestamp (UTC)** | `2026-12-08T18:15:43Z` |
+| **OS / Kernel** | Ubuntu 24.04.5 LTS — `Linux llmrem 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64` |
+| **Page Size / THP** | `4096 B` / `always [madvise] never` |
+| **CPU / MIDR** | `Neoverse-N2` (`0x00000000410fd490`, `nproc=16`, `aff=16`) |
+| **Caches** | L1d `None`, L2 `None` (sysfs `1024K`), L3 `None` |
+| **HWCAP / ISA** | `0xeeffffff` / `0x73f7` (`dotprod=True`, `lse=True`, **`i8mm=True`**, `sve2=True`) |
+| **NUMA / Cgroup** | nodes=`0` (count=`1`, auto-interleave=`False`) / cgroup `v2` (`cpu.max=None`) |
+| **BW Probe (2 GB)** | status=`ok`, medians(GB/s)=`{'1': 22.38, '16': 220.9}`, est_weights=`0.633496 GB` |
+| **Repo / Binaries** | `e254bc4` (dirty=`False`), `asm-llm=29120 B`, `thp=29232 B` |
+| **Model (.asmbin)** | `v2` `fp16` (`dim=1024`, `layers=28`, `sha256=14dc92c18dfd4182…`) |
+| **Model Mount** | `/mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always` |
+| **llama-bench** | `f6d944f6d` |
+
+## Decode Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama | fast %BW |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 14.76 | 30.67 | 30.20 | 29.89 | 1.02x | 29.25 | 1.05x | 86.8% |
+| 2 | 28.97 | 55.87 | 55.47 | 56.29 | 1.01x | 53.39 | 1.05x | 16.0% |
+| 4 | 55.20 | 101.41 | 100.17 | 102.78 | 1.01x | 92.47 | 1.10x | 29.1% |
+| 8 | 100.78 | 169.46 | 166.34 | 175.49 | 1.02x | 150.83 | 1.12x | 48.6% |
+| 16 | 174.03 | 253.65 | 251.31 | 270.27 | 1.01x | 219.55 | 1.16x | 72.7% |
+
+## Prefill Throughput (tok/s, median)
+| Threads | exact | --fast | --fast --no-i8mm | THP=1 --fast | i8mm/sdot | llama-bench | fast/llama |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 18.60 | 93.82 | 68.26 | 88.99 | 1.37x | 41.97 | 2.24x |
+| 2 | 36.96 | 159.86 | 123.59 | 159.04 | 1.29x | 83.79 | 1.91x |
+| 4 | 70.94 | 283.57 | 222.90 | 282.53 | 1.27x | 167.38 | 1.69x |
+| 8 | 128.89 | 442.28 | 373.61 | 458.27 | 1.18x | 289.12 | 1.53x |
+| 16 | 216.64 | 620.03 | 555.30 | 651.69 | 1.12x | 565.01 | 1.10x |
+
+## Determinism & Parity Guard
+- PASS: fast == fast_no_i8mm == thp_fast identical across all reps/threads (sha=f3f8c124e17e)
+>>> END /home/azuser/g5_cobalt100_pass2/report.md <<<
+
+>>> BEGIN /home/azuser/g5_cobalt100_pass2/summary.csv <<<
+family,variant,threads,prefill_med_tok_s,decode_med_tok_s,decode_bw_floor_pct,det_ok
+azure-cobalt100,exact,1,18.60,14.76,41.8%,1
+azure-cobalt100,exact,2,36.96,28.97,8.3%,1
+azure-cobalt100,exact,4,70.94,55.20,15.8%,1
+azure-cobalt100,exact,8,128.89,100.78,28.9%,1
+azure-cobalt100,exact,16,216.64,174.03,49.9%,1
+azure-cobalt100,fast,1,93.82,30.67,86.8%,1
+azure-cobalt100,fast,2,159.86,55.87,16.0%,1
+azure-cobalt100,fast,4,283.57,101.41,29.1%,1
+azure-cobalt100,fast,8,442.28,169.46,48.6%,1
+azure-cobalt100,fast,16,620.03,253.65,72.7%,1
+azure-cobalt100,fast_no_i8mm,1,68.26,30.20,85.5%,1
+azure-cobalt100,fast_no_i8mm,2,123.59,55.47,15.9%,1
+azure-cobalt100,fast_no_i8mm,4,222.90,100.17,28.7%,1
+azure-cobalt100,fast_no_i8mm,8,373.61,166.34,47.7%,1
+azure-cobalt100,fast_no_i8mm,16,555.30,251.31,72.1%,1
+azure-cobalt100,thp_fast,1,88.99,29.89,84.6%,1
+azure-cobalt100,thp_fast,2,159.04,56.29,16.1%,1
+azure-cobalt100,thp_fast,4,282.53,102.78,29.5%,1
+azure-cobalt100,thp_fast,8,458.27,175.49,50.3%,1
+azure-cobalt100,thp_fast,16,651.69,270.27,77.5%,1
+azure-cobalt100,llama_bench,1,41.97,29.25,82.8%,NA
+azure-cobalt100,llama_bench,2,83.79,53.39,15.3%,NA
+azure-cobalt100,llama_bench,4,167.38,92.47,26.5%,NA
+azure-cobalt100,llama_bench,8,289.12,150.83,43.3%,NA
+azure-cobalt100,llama_bench,16,565.01,219.55,63.0%,NA
+>>> END /home/azuser/g5_cobalt100_pass2/summary.csv <<<
+
+>>> BEGIN /home/azuser/g5_cobalt100_pass2/bwprobe.csv <<<
+threads,rep,gb_s
+1,1,22.21
+1,2,22.49
+1,3,22.38
+16,1,242.82
+16,2,220.90
+16,3,213.61
+>>> END /home/azuser/g5_cobalt100_pass2/bwprobe.csv <<<
+
+>>> BEGIN /home/azuser/g5_cobalt100_pass2/fingerprint.txt <<<
+=== llm.asm_arm64 Platform Fingerprint (azure-cobalt100) ===
+Timestamp (UTC) : 2026-12-08T18:15:43Z
+Family ID       : azure-cobalt100 (cloud=azure)
+Hostname        : llmrem
+OS              : Ubuntu 24.04.5 LTS (noble)
+Kernel          : Linux llmrem 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64
+Page Size       : 4096 B
+CPU Model       : Neoverse-N2 (nproc=16, affinity=16, threads/core=1)
+MIDR_EL1        : 0x00000000410fd490 (imp=0x41 part=0xd49 r0p0 guess=Neoverse-N2)
+Caches          : L1d=None | L2=None (per-core sysfs=1024K) | L3=None (sysfs=131072K)
+HWCAP / HWCAP2  : 0xeeffffff / 0x73f7
+ISA Active      : dotprod=True lse=True i8mm=True bf16=True sve=True sve2=True
+CPUFreq         : gov=None cur=None kHz max=None kHz
+DMI             : vendor=Microsoft Corporation product=Virtual Machine board=Virtual Machine
+Cgroup          : mode=v2 v2_cpu_max=None v1_quota=None/None
+NUMA            : online=0 (nodes=1, auto_MPOL_INTERLEAVE=False)
+Memory          : total=65694136 kB avail=61720804 kB hugepagesize=2048 kB
+THP             : enabled=always [madvise] never | defrag=always defer defer+madvise [madvise] never | shmem=always within_size advise [never] deny force
+BW Probe (2 GB) : status=ok medians_GB_s={'1': 22.38, '16': 220.9} est_weight_GB=0.633496
+Repo Commit     : e254bc4c96b3439f1af5c98e581ddc38bd338dc2 (dirty=False)
+Toolchain (as)  : GNU assembler (GNU Binutils for Ubuntu) 2.42
+Toolchain (gcc) : gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Toolchain(clang): Ubuntu clang version 18.1.3 (1ubuntu1)
+Model (.asmbin) : /mnt/huge/qwen3-0.6b-q8_0.asmbin (643469504 B, sha256=14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796)
+  mount         : /mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always
+  header        : {'version': 2, 'dim': 1024, 'hidden_dim': 3072, 'n_layers': 28, 'n_heads': 16, 'n_kv_heads': 8, 'head_dim': 128, 'vocab_size': 151936, 'max_seq_len': 4096, 'flags': '0x7', 'scale_dtype': 'fp16'}
+Model (.gguf)   : /mnt/huge/qwen3-0.6b-q8_0.gguf (804753344 B, sha256=275a08044e591050642c97c46d817f50f75fd345044fa4da1c851ada8ec20ae2)
+  mount         : /mnt/huge tmpfs  rw,relatime,size=4194304k,inode64,huge=always
+
+--- numactl --hardware ---
+available: 1 nodes (0)
+node 0 cpus: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+node 0 size: 64154 MB
+node 0 free: 52547 MB
+node distances:
+node   0 
+  0:  10
+>>> END /home/azuser/g5_cobalt100_pass2/fingerprint.txt <<<
+
+>>> BEGIN /home/azuser/g5_predecomm/llama_cli_check.csv <<<
+threads,source,p_r1,p_r2,p_r3,prompt_eval_med_tps,e_r1,e_r2,e_r3,eval_med_tps,llama_bench_tg64_tps,delta_vs_lb_pct,abs_delta_pct,within_10pct
+1,ui_footer,103.80,103.90,103.90,103.90,27.60,27.40,27.70,27.60,29.25,-5.64%,5.64%,PASS
+2,ui_footer,202.90,202.00,204.30,202.90,49.30,47.70,49.20,49.20,53.39,-7.85%,7.85%,PASS
+4,ui_footer,392.70,393.30,392.40,392.70,84.20,84.80,83.70,84.20,92.47,-8.94%,8.94%,PASS
+8,ui_footer,719.80,720.30,715.40,719.80,135.70,132.80,131.20,132.80,150.83,-11.95%,11.95%,FLAG
+16,ui_footer,1176.30,1220.90,1205.20,1205.20,181.40,184.50,172.90,181.40,219.55,-17.38%,17.38%,FLAG
+>>> END /home/azuser/g5_predecomm/llama_cli_check.csv <<<
+
+>>> BEGIN /home/azuser/g5_predecomm/llama_pp329.csv <<<
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:36:42Z","7376004856","6507572","44.604120","0.039300"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","2","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:37:26Z","3694948148","586358","89.040493","0.014056"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:37:48Z","1851460471","1928634","177.697710","0.184815"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","8","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:38:00Z","1135115859","1389170","289.838602","0.354136"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:38:06Z","661220924","142052","497.564430","0.106007"
+>>> END /home/azuser/g5_predecomm/llama_pp329.csv <<<
+
+>>> BEGIN /home/azuser/g5_predecomm/llama_pp_sweep.csv <<<
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:38:11Z","282981933","406230","56.540790","0.081155"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:38:12Z","539421701","469437","59.322819","0.051556"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:38:14Z","1052078871","684951","60.831958","0.039547"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:38:19Z","2072409058","231376","61.763869","0.006761"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:38:27Z","4111573419","1496860","62.263274","0.022627"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:38:43Z","8246255438","2660122","39.896899","0.012860"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:39:16Z","12804950185","14223415","39.984570","0.044385"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:40:08Z","74483464","102011","214.813046","0.293059"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:40:08Z","138985666","108028","230.239663","0.178949"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:40:08Z","268439934","23482","238.414603","0.020855"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:40:10Z","523213267","496351","244.642261","0.232023"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:40:12Z","1038651906","338412","246.473353","0.080311"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:40:16Z","2089360679","576270","157.464443","0.043300"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:40:24Z","3252344007","1826389","157.424955","0.088398"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:40:37Z","21598229","42170","740.803292","1.427355"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:40:37Z","38396842","87069","833.404711","1.887525"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:40:38Z","71033680","150553","900.983726","1.902020"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:40:38Z","137119320","69456","933.493704","0.472914"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:40:38Z","269337254","152642","950.481417","0.538554"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:40:39Z","532288972","339017","618.085488","0.393612"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","0","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:40:42Z","827270141","3954994","618.912440","2.951125"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:40:45Z","144754999","298343","110.531900","0.227658"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:40:46Z","274579338","415262","116.542085","0.176072"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:40:47Z","720607040","247430","88.814016","0.030138"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:40:50Z","1650859643","2245424","77.535457","0.105360"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:40:56Z","4211585096","3692272","60.784746","0.053257"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:41:13Z","7361098910","13399443","44.694512","0.081289"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","1","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:41:43Z","12183585500","7455025","42.023764","0.025702"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:42:31Z","37855292","52579","422.662717","0.587236"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:42:31Z","69753742","206541","458.759430","1.359549"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:42:32Z","181494239","43859","352.628284","0.081106"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:42:32Z","413419036","401727","309.613416","0.299951"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:42:34Z","1054545752","321811","242.758567","0.074080"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:42:38Z","1844358190","750838","178.381856","0.072603"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:42:46Z","3055498810","1899233","167.566791","0.104123"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","16","0","0","2026-12-08T18:42:58Z","12134324","57267","1318.592984","6.187964"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","32","0","0","2026-12-08T18:42:58Z","20543983","16425","1557.634276","1.197495"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","64","0","0","2026-12-08T18:42:58Z","93208303","161034","686.635473","1.185114"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","128","0","0","2026-12-08T18:42:59Z","167165830","318712","765.708573","1.457225"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","256","0","0","2026-12-08T18:42:59Z","303151000","2884115","844.514652","8.042003"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","329","0","0","2026-12-08T18:43:00Z","659393765","90010","498.943153","0.068108"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","16","0x0","0","50","f16","f16","0","0","layer","0","0","1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:03Z","904709803","247091","565.927355","0.154548"
+>>> END /home/azuser/g5_predecomm/llama_pp_sweep.csv <<<
+
+>>> BEGIN /home/azuser/g5_predecomm/llama_pp512_ub.csv <<<
+build_commit,build_number,cpu_info,gpu_info,backends,model_filename,model_type,model_size,model_n_params,n_batch,n_ubatch,n_threads,cpu_mask,cpu_strict,poll,type_k,type_v,n_gpu_layers,n_cpu_moe,split_mode,main_gpu,no_kv_offload,flash_attn,devices,tensor_split,tensor_buft_overrides,load_mode,lazy_mode,embeddings,no_op_offload,no_host,repack,fit_target,fit_min_ctx,n_prompt,n_gen,n_depth,test_time,avg_ns,stddev_ns,avg_ts,stddev_ts
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","16","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:07Z","2349686493","1992144","217.901514","0.184599"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","32","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:17Z","2305212948","5491555","222.106133","0.528370"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","64","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:26Z","3097835950","3572759","165.276813","0.190491"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","128","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:39Z","3068904621","1307817","166.834791","0.071028"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","256","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:43:51Z","3055066649","300683","167.590453","0.016213"
+"f6d944f6d","12851","CPU","","CPU","/mnt/huge/qwen3-0.6b-q8_0.gguf","qwen3 0.6B Q8_0","798801920","751632384","2048","512","4","0x0","0","50","f16","f16","0","0","layer","0","0","-1","auto","0.00","none","auto","auto","0","0","0","1","0","0","512","0","0","2026-12-08T18:44:03Z","3053128872","1163596","167.696835","0.063903"
+>>> END /home/azuser/g5_predecomm/llama_pp512_ub.csv <<<
+
+=== Final System & Repo Hygiene Check ===
+git_status_post=''
+/home/azuser/g5_cobalt100/summary.csv: OK
+/home/azuser/g5_cobalt100/report.md: OK
+/home/azuser/g5_cobalt100/raw_runs.csv: OK
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  9.2G   19G  33% /
+tmpfs            32G     0   32G   0% /dev/shm
+tmpfs            13G  1.1M   13G   1% /run
+tmpfs           5.0M     0  5.0M   0% /run/lock
+/dev/sda16      891M   99M  730M  12% /boot
+/dev/sda15       98M  6.4M   92M   7% /boot/efi
+tmpfs           6.3G   12K  6.3G   1% /run/user/1000
+tmpfs           4.0G  1.4G  2.7G  34% /mnt/huge
+               total        used        free      shared  buff/cache   available
+Mem:            62Gi       2.5Gi        52Gi       1.4Gi       9.5Gi        60Gi
+Swap:             0B          0B          0B
+MemTotal:       65694136 kB
+MemFree:        55181600 kB
+MemAvailable:   63094644 kB
+Shmem:           1419320 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1415168 kB
+ShmemPmdMapped:        0 kB
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+ 18:44:15 up  2:02,  2 users,  load average: 4.23, 3.26, 2.98
+UTC End (pre-tee-close): 2026-12-08T18:44:15Z

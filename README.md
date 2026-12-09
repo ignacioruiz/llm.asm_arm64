@@ -8,10 +8,12 @@ the complete evaluation record — notes, gate artifacts, benchmark matrices
 and scripts. The port's own history, one commit per experiment, follows
 upstream's in `git log`.
 
-**Status: preview release.** Correctness gates G1/G2 pass on five
-architectures. The performance gate G5 (≥ 90 % of `llama.cpp`) **fails,
-non-blocking** — recorded as measured; see §3. Stage 5 (a bare-metal AArch64
-OS) is planned, not built (`notes/07`).
+**Status: `v1.0.0` (`rem01`) — G1, G2, and G5 PASSED.** Correctness gates G1/G2
+pass on five architectures, and the performance gate G5 (≥ 90 % of `llama.cpp`)
+**passes across `t = 1..16` on both AWS Graviton5 (Neoverse-V3) and Azure
+Cobalt 100 (Neoverse-N2)** — beating `llama.cpp` by **1.11×–1.22×** on Graviton5
+and **1.03×–1.26×** on Cobalt 100 (see §3). Stage 5 (a bare-metal AArch64 OS)
+is planned, not built (`notes/07`).
 
 ## 1. What is in this repository
 
@@ -24,7 +26,7 @@ OS) is planned, not built (`notes/07`).
 | `REPORT.md`, `notes/01–06` | Review, security assessment, ARM64 feasibility study, style guide, G5 protocol, G5 assessment |
 | `notes/07-stage5-baremetal-a64.md` | Stage 5 plan (bare-metal AArch64 OS): the platform seam, proven on Linux; huge pages measured |
 | `PORT-PLAN.md` | The port plan: stages 0–6, gates G1–G7, environments, schedule |
-| `golden/` | Gate artifacts and every benchmark matrix (`g5/`, `cobalt/`, `m4/`, `graviton/`), profiles (`prof/`) |
+| `golden/` | Gate artifacts and benchmark matrices: post-remediation dual-cloud archives (`rem01/graviton5/`, `rem01/cobalt100/`) plus historical pre-remediation baselines (`g5/`, `cobalt/`, `m4/`, `graviton/`, `prof/`) |
 | `scripts/`, `tools/`, `infra/` | Build/gate drivers, benchmark protocol, bootstrap scripts for bare Linux ARM hosts, flamegraph tool, Dockerfiles (`infra/Dockerfile` = evaluator image, §5; `Dockerfile.a64-perf` = full dev/benchmark environment) |
 | `cobalt-profiling/` | All Cobalt-100 profiling material (phase profiles, flamegraphs, scheme probe) |
 | `golden/` also holds the seam gates (`seam/`), the huge-page A/B (`hp_ab/`) and the paired x86 run (`x86/`) |
@@ -68,62 +70,66 @@ Faster on some cores, **not** bit-exact with x86 — it exists for users who do
 not need cross-architecture exactness. W1 64-token chains are identical to the
 default kernel on every host and thread count measured.
 
-## 3. Performance: G5 = FAIL (non-blocking), recorded as measured
+## 3. Performance: G5 = PASS (dual-cloud verified, `rem01`)
 
-Measured per `notes/05-g5-perf-protocol.md`: same host, same session, paired
-per pass, cooled, 10 runs/cell, bootstrap 10 000 resamples over engine and
-`llama.cpp` runs. `llama.cpp` pinned at `f6d944f6`, CPU-only, same ISA flags.
-**Equal bytes per token for both engines (633.2 MB)** — established by direct
-memory-footprint measurement (`notes/06` §12; the earlier 1.2611 bandwidth
-factor, which assumed `llama.cpp` streams a second embedding table, was
-disproved and is invalid).
+Measured per `notes/05-g5-perf-protocol.md` (`WARMUP=3, REPS=7`, two independent
+passes separated by a ≥ 180 s cooldown, pooled `n = 14` medians) on
+`Qwen3-0.6B Q8_0` staged on 2 MiB `huge=always` tmpfs against `llama.cpp`
+pinned at `f6d944f6` (build 12851, CPU-only). Both clouds pass `make test-all`
+(`9/9` gates, `411/411` assertions), `12/12` 0-ULP kernel parity, and `280/280`
+deterministic `GEN_TOKENS` SHA-256 (`exact`: `3a43c5fa4464`; `--fast`:
+`f3f8c124e17e`). Archives: `golden/rem01/graviton5/` and
+`golden/rem01/cobalt100/`.
 
-| host (µarch) | kernel | t=1 | t=2 | t=4 |
-|---|---|---|---|---|
-| Apple M2 (container) | default (bit-exact) | 0.710 | 0.891 | 0.811 |
-| | `--fast` | 0.765 | **0.906** | 0.816 |
-| Apple M4 (container) | default (bit-exact) | 0.774 | **0.932** | 0.879 |
-| | `--fast` | 0.786 | **0.934** | 0.868 |
-| AWS Graviton 5 / Neoverse-V3 | default (bit-exact) | 0.737 | 0.774 | 0.796 |
-| | `--fast` | 0.862 | 0.871 | **0.919** |
-| Azure Cobalt-100 / Neoverse-N2 | default (bit-exact) | 0.578 | 0.612 | 0.653 |
-| | `--fast` | 0.691 | 0.733 | 0.752 |
+### Post-remediation (`rem01`, `e254bc4`) — Decode (`tg64`, `THP=1 --fast`)
 
-*Decode tok/s ratio `asm-llm / llama-bench` on Qwen3-0.6B Q8_0; bold = the
-individual cells ≥ 0.90. Criterion ≥ 0.90 at t ∈ {2, 4}: **no host passes**;
-confidence intervals and per-pass values in `golden/g5/G5_RESULTS.txt`.*
+| Host (µarch, 16 vCPU) | Metric | t=1 | t=2 | t=4 | t=8 | t=16 |
+|---|---|---:|---:|---:|---:|---:|
+| **AWS Graviton5** (`c9g.4xlarge`, Neoverse-V3) | `THP=1 --fast` (tok/s) | 48.9 | 82.4 | 143.7 | **200.7** | 193.6 |
+| | vs `llama-bench` (SVE / Non-SVE) | **1.13×** / **1.15×** | **1.13×** / **1.16×** | **1.17×** / **1.22×** | **1.15×** / **1.20×** | **1.11×** / **1.17×** |
+| **Azure Cobalt 100** (`D16ps_v6`, Neoverse-N2) | `THP=1 --fast` (tok/s) | 29.94 | 56.38 | 103.09 | 175.14 | **266.49** |
+| | vs `llama-bench` (SVE / Non-SVE) | **1.025×** / **1.024×** | **1.061×** / **1.064×** | **1.116×** / **1.126×** | **1.174×** / **1.205×** | **1.224×** / **1.257×** |
+| | Measured DRAM BW (`2 GiB thp_2m`) | 21.30 GB/s | 41.45 GB/s | 79.09 GB/s | 154.04 GB/s | **283.14 GB/s** |
 
-Reference point — the x86-64 original under the same protocol and
-`llama.cpp` pin (VirtualBox VM, i5-8265U, 4 vCPU): **1.298 / 1.074 / 1.048**
-at t=1/2/4 (`golden/x86/`, `notes/06` §13). Upstream's single-thread claim
-reproduces; at t ≥ 2 that VM does not scale threads (engine t4/t1 = 1.06×),
-so those cells are venue-limited.
+*Every cell at `t = 1..16` exceeds the Gate-5 ≥ 0.90× criterion (and beats
+`llama.cpp` outright). On Cobalt 100, Pass 1 vs Pass 2 `§3.7` reproducibility
+is **50/50 PASS** (`max |P2 - P1| / min = 2.31% < 5.0%`), peaking at `270.27`
+tok/s in Pass 2.*
 
-What the campaign established (all measured, `notes/06`):
+### Pre-remediation baseline (historical, `golden/{g5,m4,graviton,cobalt}/`)
 
-- **The design is not what is slow on ARM.** The original kernel, which the
-  port reproduces token-for-token (G2), beats `llama.cpp` by 30 %
-  single-threaded on x86-64 (§13); as an
-  AArch64 default kernel it reaches 58–77 % (t=1). The gap is the AArch64
-  instruction stream below, not the Q8-dot approach.
-- **The cost is the per-block horizontal reduce, and it is µarch-dependent:**
-  12–20 % on N2/V3, ~8 % on M2, ≈0 on the M4 core. `--fast` removes it and
-  gains +16–20 % (N2), +12–19 % (V3), +7.8 % at t=1 (M2, bandwidth-bound at
-  t≥2), ≈0 (M4). Four bit-exact kernel variants × 6 cooled matrices did not
-  move it.
-- **Not the cause:** i8mm (no help), SVE (llama.cpp's own SVE build is a no-op
-  on V3), dot-chain ILP (zero gain).
-- **The bit-exact kernel is instruction-stream-bound:** every matmul streams
-  25.3–26.6 GB/s per core at t=1 regardless of tile size (2–82 MB).
-- **Huge pages are worth a few percent, not the gap.** With 76 % of the model
-  under 2 MiB page-table entries on the M2: +3.1 % / +4.9 % / +2.7 % at
-  t=1/2/4 (`notes/07` §7.1, `golden/hp_ab/`). On Linux this needs an opt-in
-  `THP=1` build (2 MiB-aligned mappings) and the model on a `huge=always`
-  tmpfs — a plain `MADV_HUGEPAGE` does nothing for a file mapping.
-- **Memory footprint** (Graviton 5, `-n 4096`): `asm-llm` ≈ 1.06 GiB RSS in a
-  static zero-dependency binary vs `llama-bench` ≈ 1.67 GiB (it keeps a
-  ~604 MiB private repacked copy of the weights next to the file mapping) —
-  the measured basis of the small-board / bare-metal direction.
+Before the `rem01` remediation (which introduced `q8il` interleaved repacking,
+A5 DotProd + `FE_I8MM smmla` kernels, `4×4` batched prefill, and `CLAIM_WORD` /
+LSE thread-pool fixes), G5 failed on all hosts:
+
+| Host (µarch) | `--fast` pre-rem (`t=1 / 2 / 4`) | `THP=1 --fast` post-rem (`t=1 / 2 / 4 / 8 / 16`) |
+|---|---|---|
+| AWS Graviton5 (Neoverse-V3) | 0.862× / 0.871× / 0.919× | **1.13× / 1.13× / 1.17× / 1.15× / 1.11×** |
+| Azure Cobalt 100 (Neoverse-N2) | 0.691× / 0.733× / 0.752× | **1.03× / 1.06× / 1.12× / 1.17× / 1.22×** |
+
+### Key findings from the dual-cloud campaign
+
+- **16T DRAM-bandwidth crossover:** Graviton5 leads at `1T–8T` on Neoverse-V3
+  single-core IPC (`48.9` vs `29.94 tok/s` at `1T`), then saturates its
+  `~115–134 GB/s` DRAM slice at `8T`. Cobalt 100's **`283.14 GB/s`** DRAM bus
+  (`2.46×` Graviton5) + `128 MiB` L3 lets `THP=1 --fast` scale to **`266.49`
+  tok/s** at `16T` — **+37.6% faster than Graviton5** and **1.22×–1.26×**
+  faster than `llama.cpp`.
+- **`q8il` + `FE_I8MM` (`smmla`) wins:** Interleaved weight repacking (`q8il`)
+  eliminated the pre-remediation instruction-stream bottleneck; `smmla` adds
+  **1.11×–1.37×** prefill speedup over `sdot` across `1T–16T` on Cobalt 100
+  (`1.09×–1.28×` on Graviton5).
+- **`THP=1` (`+112 B`) wins on both clouds:** Advising `MADV_HUGEPAGE` on
+  2 MiB-aligned mappings adds **+3.4%–8.4%** at `4T–16T` on Graviton5 and
+  **+2.1%–6.25%** at `4T–16T` on Cobalt 100.
+- **Cross-vendor `llama.cpp` 128-bit SVE2 prefill cliff:** Under
+  `-DGGML_NATIVE=ON`, `llama.cpp f6d944f6` suffers a **3.20×–3.44×** prefill
+  regression on Graviton5 and **2.60×–2.83×** on Cobalt 100 starting at
+  `p = 64 / ub = 64`. Both SVE and Non-SVE (`-DGGML_SVE=OFF`) baselines are
+  recorded in `golden/rem01/`.
+- **Binary & memory footprint:** `asm-llm` is a **29,120-byte** static ELF
+  (`0` external dependencies, `~1.06 GiB` RSS at `-n 4096` vs `~1.67 GiB` for
+  `llama-bench`).
 
 ## 4. Reproduce
 
